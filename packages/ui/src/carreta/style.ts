@@ -63,6 +63,25 @@ export const TYPE = {
 
 export type TypeStepName = keyof typeof TYPE;
 
+/** The Fira and Epilogue weights the type steps use (§2 Type). */
+export type WeightClass =
+  | "font-normal"
+  | "font-medium"
+  | "font-semibold"
+  | "font-bold"
+  | "font-extrabold";
+
+const WEIGHT_CLASS = /\bfont-(normal|medium|semibold|bold|extrabold)\b/;
+
+/**
+ * A type step at another weight (a stamp is `fine` at 600, §5.3): the step's
+ * weight class is replaced, not overridden, so the two never compete in the
+ * built CSS. Write the weight as a literal at the call site so Tailwind sees it.
+ */
+export function stepWithWeight(step: TypeStepName, weight: WeightClass): string {
+  return TYPE[step].replace(WEIGHT_CLASS, weight);
+}
+
 /**
  * The one focus ring (§2.3): 3 px in `--yt-ring`, 2 px off the control. On a
  * coloured band, set the band's ring with `BAND_RING` on the band itself.

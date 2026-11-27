@@ -12,9 +12,9 @@ import {
   type StatusWordOptions,
   statusWord,
 } from "@yuntera/core";
-import type { ReactNode } from "react";
+import type { AriaRole, ReactNode } from "react";
 import { type Locale, type RootProps, rootAttrs } from "./root";
-import { cx, KEEP } from "./style";
+import { cx, KEEP, stepWithWeight } from "./style";
 
 /**
  * The look of a stamp (`.tag` classes of carreta.css):
@@ -88,15 +88,20 @@ export type TagProps = RootProps & {
   solid?: boolean;
   /** §4.3: the word, required («Por preparar»). Never a code. */
   children: ReactNode;
+  /** A tooltip a caller of today's `Badge` set (kept by the adapter); never the only place of a word. */
+  title?: string;
+  /** A role a caller of today's `Badge` set (e.g. "status"); a stamp has none by default. */
+  role?: AriaRole;
 };
 
 /** A stamp: a sign and its word (§4.3). Prefer `StatusTag` for a database status. */
-export function Tag({ tone, solid = false, children, className, ...root }: TagProps) {
+export function Tag({ tone, solid = false, children, title, role, className, ...root }: TagProps) {
   const sign = SIGN[tone];
   return (
     <span
       className={cx(
-        "inline-flex max-w-full items-center gap-1.5 rounded-(--yt-radius-tag) border-[1.5px] px-2 py-0.5 align-middle font-(family-name:--yt-font-text) text-[13px]/[18px] font-semibold",
+        "inline-flex max-w-full items-center gap-1.5 rounded-(--yt-radius-tag) border-[1.5px] px-2 py-0.5 align-middle",
+        stepWithWeight("fine", "font-semibold"),
         KEEP.words,
         solid && tone === "half"
           ? "border-(--yt-primary) bg-(--yt-primary) text-(--yt-on-primary)"
@@ -104,6 +109,8 @@ export function Tag({ tone, solid = false, children, className, ...root }: TagPr
         className,
       )}
       data-tone={tone}
+      title={title}
+      role={role}
       {...rootAttrs(root)}
     >
       {sign ? (
@@ -161,7 +168,8 @@ export function CountBadge({ count, label, className, ...root }: CountBadgeProps
   return (
     <span
       className={cx(
-        "inline-grid h-6 min-w-6 place-items-center rounded-(--yt-radius-tag) bg-(--yt-primary) px-1.5 font-(family-name:--yt-font-text) text-[14px]/[20px] font-bold text-(--yt-on-primary) tabular-nums",
+        "inline-grid h-6 min-w-6 place-items-center rounded-(--yt-radius-tag) bg-(--yt-primary) px-1.5 text-(--yt-on-primary) tabular-nums",
+        stepWithWeight("small", "font-bold"),
         className,
       )}
       {...rootAttrs(root)}

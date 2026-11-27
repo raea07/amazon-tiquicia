@@ -12,9 +12,15 @@ import {
   statusWord,
   statusWordMap,
 } from "@yuntera/core";
-import { orderStatusTagProps, priceProps, SWITCHES, shipmentStatusTagProps } from "./adapters";
+import {
+  legacyDiscountWords,
+  orderStatusTagProps,
+  priceProps,
+  SWITCHES,
+  shipmentStatusTagProps,
+} from "./adapters";
 import { CarretaPrice, type CarretaPriceProps } from "./carreta/money";
-import { StatusTag } from "./carreta/tag";
+import { StatusTag, Tag } from "./carreta/tag";
 import { Badge, cx, type Tone } from "./primitives";
 
 /**
@@ -39,8 +45,20 @@ export type PriceProps = CarretaPriceProps | LegacyPriceProps;
 
 export function Price(props: PriceProps) {
   if (props.locale) return <CarretaPrice {...props} />;
-  if (SWITCHES.price) return <CarretaPrice {...priceProps(props)} className={props.className} />;
+  if (SWITCHES.price) return <SwitchedPrice {...props} />;
   return <LegacyPrice {...props} />;
+}
+
+/** Today's Price props drawn as the Carreta price, keeping today's discount stamp as a Tag. */
+function SwitchedPrice(props: LegacyPriceProps) {
+  const discount = legacyDiscountWords(props);
+  if (!discount) return <CarretaPrice {...priceProps(props)} className={props.className} />;
+  return (
+    <span className={cx("inline-flex flex-wrap items-baseline gap-x-2", props.className)}>
+      <CarretaPrice {...priceProps(props)} />
+      <Tag tone="discount">{discount}</Tag>
+    </span>
+  );
 }
 
 function LegacyPrice({ amountMinor, listAmountMinor, size = "md", className }: LegacyPriceProps) {

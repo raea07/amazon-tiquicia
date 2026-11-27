@@ -21,6 +21,7 @@ import {
   CarretaPrice,
   carretaButtonClass,
   invoiceStatusTagProps,
+  legacyDiscountWords,
   Notice,
   noticeKindOfAlert,
   noticePropsOfAlert,
@@ -131,6 +132,34 @@ describe("§2.5.6 Badge({tone}) → Tag", () => {
       html(<Tag tone="warn">Por atender</Tag>),
     );
   });
+
+  it("with the switch on, Badge keeps every attribute a caller can set today on the root", () => {
+    SWITCHES.badge = true;
+    const out = html(
+      <Badge
+        tone="info"
+        id="b1"
+        title="Desde ayer"
+        role="status"
+        aria-hidden="true"
+        aria-label="En camino desde ayer"
+        data-testid="badge"
+      >
+        En camino
+      </Badge>,
+    );
+    const open = out.slice(0, out.indexOf(">"));
+    for (const attr of [
+      'id="b1"',
+      'title="Desde ayer"',
+      'role="status"',
+      'aria-hidden="true"',
+      'aria-label="En camino desde ayer"',
+      'data-testid="badge"',
+    ]) {
+      expect(open, attr).toContain(attr);
+    }
+  });
 });
 
 describe("§2.5.6 status badges → StatusTag", () => {
@@ -231,6 +260,49 @@ describe("§5.12 today's Price → the Carreta price", () => {
     });
     expect(priceProps({ amountMinor: 200, listAmountMinor: 100 }).regular).toBeUndefined();
     expect(priceProps({ amountMinor: 200, listAmountMinor: null }).regular).toBeUndefined();
+  });
+
+  it.each([
+    [8000, 10000, "\u221220%"],
+    [9500, 10000, "\u22125%"],
+    [9600, 10000, null],
+    [100, 100, null],
+    [200, 100, null],
+    [100, null, null],
+    [100, undefined, null],
+    [1, 3, "\u221267%"],
+  ] as const)(
+    "legacyDiscountWords(%i, %s) → %s, as today's Badge",
+    (amountMinor, listAmountMinor, words) => {
+      expect(legacyDiscountWords({ amountMinor, listAmountMinor })).toBe(words);
+      // today's Price draws exactly these words in its discount badge, or none
+      const legacy = html(<Price amountMinor={amountMinor} listAmountMinor={listAmountMinor} />);
+      if (words) expect(legacy).toContain(`>${words}</span>`);
+      else expect(legacy).not.toContain("%<");
+    },
+  );
+
+  it("with the switch on, Price keeps today's discount stamp as a Tag tone discount", () => {
+    SWITCHES.price = true;
+    const out = html(<Price amountMinor={8000} listAmountMinor={10000} className="mt-1" />);
+    expect(out).toBe(
+      html(
+        <span className="inline-flex flex-wrap items-baseline gap-x-2 mt-1">
+          <CarretaPrice
+            amountMinor={8000}
+            locale="es"
+            regular={{ amountMinor: 10000, label: "Precio regular:" }}
+          />
+          <Tag tone="discount">{"\u221220%"}</Tag>
+        </span>,
+      ),
+    );
+    expect(out).toContain("\u221220%");
+    expect(out).toContain('data-tone="discount"');
+    // under 5 % there is no stamp, as today
+    expect(html(<Price amountMinor={9600} listAmountMinor={10000} />)).not.toContain(
+      'data-tone="discount"',
+    );
   });
 
   it("with the switch on, Price renders the Carreta price; with `locale` it always does", () => {

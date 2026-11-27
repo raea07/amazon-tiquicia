@@ -11,12 +11,14 @@ import { describe, expect, it } from "vitest";
 import {
   ArrivalDate,
   Breadcrumbs,
+  CARRETA_BUTTON_SIZES,
   CarretaButton,
   CarretaPrice,
   Check,
   Choice,
   CodeBlock,
   CountBadge,
+  carretaButtonClass,
   DangerZone,
   DeliveryStrip,
   DetailLayout,
@@ -80,6 +82,26 @@ describe("Tag and StatusTag (§4.3, §5.3)", () => {
     expect(out).toContain(`data-tone="${tone}"`);
     expect(out).toContain("<span>Palabra</span>");
     expectRoot(out);
+  });
+
+  it("a stamp is the fine step at 600 (§5.3), with one weight and one size", () => {
+    const classes = (html(<Tag tone="ok">Listo</Tag>).match(/class="([^"]*)"/)?.[1] ?? "").split(
+      " ",
+    );
+    expect(classes).toContain("text-[13px]/[18px]");
+    expect(classes).toContain("font-semibold");
+    expect(classes).not.toContain("font-normal");
+    expect(html(<ArrivalDate form="stamp">Llega antes</ArrivalDate>)).not.toContain("font-normal");
+  });
+
+  it("title and role reach the root (kept by the Badge adapter)", () => {
+    const out = html(
+      <Tag tone="half" title="Desde ayer" role="status">
+        En camino
+      </Tag>,
+    );
+    expect(out.slice(0, out.indexOf(">"))).toContain('title="Desde ayer"');
+    expect(out.slice(0, out.indexOf(">"))).toContain('role="status"');
   });
 
   it("the sign is hidden from assistive technology; plain, brand and discount have none", () => {
@@ -182,6 +204,30 @@ describe("CarretaButton (§5.1)", () => {
     expect(out).not.toContain("Agregar al carrito");
   });
 
+  it("has the four sizes of §5.1: 48, 44, and 56 and 64 for the web field app", () => {
+    const of = (size: "default" | "sm" | "lg" | "xl") =>
+      html(
+        <CarretaButton kind="primary" size={size}>
+          Entregar
+        </CarretaButton>,
+      );
+    expect(CARRETA_BUTTON_SIZES).toEqual(["default", "sm", "lg", "xl"]);
+    expect(of("default")).toContain("min-h-12 ");
+    expect(of("default")).toContain("text-[16px]/[20px]");
+    expect(of("sm")).toContain("min-h-11 ");
+    expect(of("sm")).toContain("text-[15px]/[20px]");
+    expect(of("lg")).toContain("min-h-14 ");
+    expect(of("lg")).toContain("text-[17px]/[22px]");
+    expect(of("xl")).toContain("min-h-16 w-full");
+    expect(of("xl")).toContain("text-[20px]/[24px]");
+    expect(of("xl")).toContain('data-size="xl"');
+    // one font size per button: the size's step, never two competing ones
+    for (const size of CARRETA_BUTTON_SIZES) {
+      const classes = carretaButtonClass({ kind: "outline", size });
+      expect(classes.match(/(^| )text-\[\d+px\]/g)?.length, size).toBe(1);
+    }
+  });
+
   it("disabled and aria-disabled pass through", () => {
     expect(
       html(
@@ -237,6 +283,63 @@ describe("Fields (§5.2, §5.24, §10)", () => {
       ),
     ).toContain('<select id="d"');
     expect(html(<FieldTextArea id="s" name="s" label="Señas" />)).toContain('<textarea id="s"');
+  });
+
+  it("the read-only look needs the readonly attribute: a select or a disabled input keeps its edge", () => {
+    const input = html(<FieldInput id="a" name="a" label="A" />).replaceAll("&amp;", "&");
+    const classes = input.match(/<input[^>]*class="([^"]*)"/)?.[1]?.split(" ") ?? [];
+    // `read-only:` would also match every <select> and every disabled input (§5.2)
+    expect(classes.filter((c) => c.startsWith("read-only:"))).toEqual([]);
+    expect(classes).toContain("[&[readonly]]:bg-(--yt-band)");
+    expect(classes).toContain("[&[readonly]]:border-(--yt-band)");
+    expect(classes).toContain("disabled:border-dashed");
+    const select = html(
+      <FieldSelect id="d" name="d" label="Distrito">
+        <option value="1">Uno</option>
+      </FieldSelect>,
+    );
+    expect(select).toContain("border-(--yt-edge)");
+    expect(select).not.toMatch(/read-only:/);
+  });
+
+  it("Check can be a plain radio row (§5.2 .check.radio) with a name, a value and a count", () => {
+    const radio = html(
+      <Check
+        type="radio"
+        id="orden-precio"
+        name="orden"
+        value="precio"
+        label="Precio: menor a mayor"
+        count="12"
+        data-testid="sort-price"
+      />,
+    );
+    expect(radio).toContain('type="radio"');
+    expect(radio).toContain('name="orden"');
+    expect(radio).toContain('value="precio"');
+    expect(radio).toContain('data-type="radio"');
+    expect(radio).toContain("rounded-(--yt-radius-round)");
+    expect(radio).toContain('<label for="orden-precio"');
+    expect(radio).toContain(">12<");
+    expect(radio).not.toContain("checked");
+    expect(radio).toMatch(/<input[^>]*data-testid="sort-price"/);
+  });
+
+  it("ScanField: the label names the input; no root id replaces it", () => {
+    const scan = html(
+      <ScanField
+        inputId="scan"
+        name="codigo"
+        label="Escanee"
+        buttonLabel="Buscar"
+        data-testid="scan-root"
+        {...({ id: "wrap" } as object)}
+      />,
+    );
+    expect(scan).toContain('<label for="scan"');
+    expect(scan).toContain('<input id="scan"');
+    expect(scan).not.toContain('"wrap"');
+    expect(scan.slice(0, scan.indexOf(">"))).toContain('data-testid="scan-root"');
   });
 
   it("Check starts unticked; Choice is a radio with its title", () => {
@@ -317,9 +420,27 @@ describe("Our own delivery (§4.1, §4.2, §4.5, §5.5, §5.6)", () => {
         label="Dónde va su pedido"
         wheelLabel="Aquí va su pedido"
         stations={[
-          { key: "a", label: "Confirmado", position: "done", positionWord: "Hecho" },
-          { key: "b", label: "En camino", position: "now", positionWord: "Ahora" },
-          { key: "c", label: "Entregado", position: "todo", positionWord: "Falta" },
+          {
+            key: "a",
+            label: "Confirmado",
+            position: "done",
+            positionWord: "Hecho",
+            stepLabel: "Paso 1 de 3: ",
+          },
+          {
+            key: "b",
+            label: "En camino",
+            position: "now",
+            positionWord: "Ahora",
+            stepLabel: "Paso 2 de 3: ",
+          },
+          {
+            key: "c",
+            label: "Entregado",
+            position: "todo",
+            positionWord: "Falta",
+            stepLabel: "Paso 3 de 3: ",
+          },
         ]}
         {...ROOT}
       />,
@@ -329,16 +450,38 @@ describe("Our own delivery (§4.1, §4.2, §4.5, §5.5, §5.6)", () => {
     expect(out).toContain('aria-current="step"');
     expect(out).toContain('aria-label="Aquí va su pedido"');
     expect(out).toContain("Falta");
+    expect(out).toContain('<span class="sr-only">Paso 3 de 3: </span>');
     expectRoot(out);
     const steps = html(
       <RouteLine
         form="steps"
         label="Pasos"
         wheelLabel="no se dibuja"
-        stations={[{ key: "1", label: "Paso 1", position: "now" }]}
+        stations={[
+          {
+            key: "1",
+            label: "Entrega",
+            position: "done",
+            positionWord: "Hecho",
+            stepLabel: "Paso 1 de 2: ",
+          },
+          {
+            key: "2",
+            label: "Pago",
+            position: "now",
+            positionWord: "Ahora",
+            stepLabel: "Paso 2 de 2: ",
+          },
+        ]}
       />,
     );
     expect(steps).not.toContain("no se dibuja");
+    // §4.5 `.linea.pasos`: the position word is drawn and every station says its place.
+    expect(steps).toContain("Ahora");
+    expect(steps).toContain("Hecho");
+    expect(steps).toContain('<span class="sr-only">Paso 1 de 2: </span>');
+    expect(steps).toContain('<span class="sr-only">Paso 2 de 2: </span>');
+    expect(steps.indexOf("Paso 2 de 2: ")).toBeLessThan(steps.indexOf("Ahora"));
   });
 });
 
@@ -394,6 +537,24 @@ describe("Shop pieces (§5.7, §5.9, §5.33)", () => {
     );
     expect(out.match(/<a /g)?.length).toBe(1);
     expect(out).toContain("₡4\u202F500");
+    const rated = html(
+      <ProductCard
+        href="/p/cafe"
+        name="Café"
+        image={<span>foto</span>}
+        amountMinor={450000}
+        locale="es"
+        rating={{ score: 4.5, value: "4,5 de 5", count: "(12 reseñas)" }}
+      />,
+    );
+    // §5.7: decorative stars (hidden from assistive technology and under 900 px), the words written
+    expect(rated).toMatch(/<svg viewBox="0 0 74 14"[^>]*aria-hidden="true"/);
+    expect(rated).toContain('data-score="4.5"');
+    expect(rated).toContain("hidden shrink-0");
+    expect(rated).toContain("min-[900px]:inline-block");
+    expect(rated).toContain('width="66.6"');
+    expect(rated).toContain("4,5 de 5");
+    expect(rated).toContain("(12 reseñas)");
     expect(out).toContain("Entregado por Yuntera");
     expectRoot(out);
   });

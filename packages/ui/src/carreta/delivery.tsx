@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "./icon";
 import { type RootProps, rootAttrs } from "./root";
-import { BAND_RING, cx, FOCUS_RING_INSET, KEEP, TYPE } from "./style";
+import { BAND_RING, cx, FOCUS_RING_INSET, KEEP, stepWithWeight, TYPE } from "./style";
 
 export type WheelProps = RootProps & {
   /** §4.1 sizes: 24 strip (phone), 28 strip (desktop), 32 route-line marker, 48 unpainted empty state. */
@@ -131,7 +131,10 @@ export function ArrivalDate({ children, form, className, ...root }: ArrivalDateP
     <span
       className={cx(
         form === "stamp"
-          ? "inline-flex items-center rounded-(--yt-radius-tag) border-[1.5px] border-(--yt-brand) px-2 py-0.5 text-[13px]/[18px] font-semibold"
+          ? cx(
+              "inline-flex items-center rounded-(--yt-radius-tag) border-[1.5px] border-(--yt-brand) px-2 py-0.5",
+              stepWithWeight("fine", "font-semibold"),
+            )
           : "font-semibold",
         "text-(--yt-brand)",
         KEEP.words,
@@ -183,7 +186,13 @@ export interface RouteStation {
   label: ReactNode;
   /** §4.5: done, now or to do. */
   position: StationPosition;
-  /** §4.5: the position word above the station («Hecho», «Ahora», «Falta»); not drawn in `steps`. */
+  /**
+   * §4.5 `.linea .sr`: the hidden words before the station that say where it
+   * sits («Paso 2 de 3: », «Parada 3 de 8: »), written by the caller from
+   * packages/i18n. Required: a screen reader hears every station's place.
+   */
+  stepLabel: string;
+  /** §4.5: the position word above the station («Hecho», «Ahora», «Falta»), in every form. */
   positionWord?: string;
   /** §4.5: the station's time, from core `formatDay`/`formatTime`. */
   time?: string;
@@ -263,8 +272,9 @@ export function RouteLine({
               )}
             </span>
             <span className="flex min-w-0 flex-col">
-              {station.positionWord && form !== "steps" ? (
-                <span className="text-[13px]/[18px] font-bold text-(--yt-ink-muted)">
+              <span className="sr-only">{station.stepLabel}</span>
+              {station.positionWord ? (
+                <span className={cx(stepWithWeight("fine", "font-bold"), "text-(--yt-ink-muted)")}>
                   {station.positionWord}
                 </span>
               ) : null}

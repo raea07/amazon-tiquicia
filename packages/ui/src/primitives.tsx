@@ -300,14 +300,18 @@ export function Badge({
   ...props
 }: ComponentProps<"span"> & { tone?: Tone }) {
   if (SWITCHES.badge) {
-    const { children, id, "aria-label": ariaLabel } = props;
-    const testId = (props as { "data-testid"?: string })["data-testid"];
+    const { children, id, title, role } = props;
+    // id, data-testid and every aria-* pass through (Tag's rootAttrs), and title and role too.
+    const passed = Object.fromEntries(
+      Object.entries(props).filter(([key]) => key.startsWith("aria-") || key === "data-testid"),
+    );
     return (
       <Tag
+        {...passed}
         {...tagPropsOfBadge({ tone, children })}
         id={id}
-        aria-label={ariaLabel}
-        data-testid={testId}
+        title={title}
+        role={role}
         className={className}
       />
     );

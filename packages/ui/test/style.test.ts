@@ -67,3 +67,20 @@ describe("Carreta components use only the Carreta semantic custom properties", (
     });
   }
 });
+
+describe("Carreta components take their type from TYPE, never a hand-written size", () => {
+  const dir = fileURLToPath(new URL("../src/carreta", import.meta.url));
+  const files = readdirSync(dir).filter(
+    (f) => (f.endsWith(".ts") || f.endsWith(".tsx")) && f !== "style.ts",
+  );
+  /** The lockup draws the wordmark at a size of its own (§5.22), not a text step. */
+  const ALLOWED: Record<string, string[]> = { "structure.tsx": ["text-[24px]/[28px]"] };
+
+  for (const file of files) {
+    it(file, () => {
+      const source = readFileSync(`${dir}/${file}`, "utf8");
+      const sizes = source.match(/\btext-\[\d+px\]\/\[\d+px\]/g) ?? [];
+      expect(sizes.filter((size) => !(ALLOWED[file] ?? []).includes(size))).toEqual([]);
+    });
+  }
+});

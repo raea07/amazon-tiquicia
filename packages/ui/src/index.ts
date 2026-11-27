@@ -7,6 +7,7 @@ export {
   buttonSizeOf,
   invoiceStatusTagProps,
   LEGACY_REGULAR_PRICE_LABEL,
+  legacyDiscountWords,
   noticeKindOfAlert,
   noticePropsOfAlert,
   orderStatusTagProps,
@@ -21,6 +22,7 @@ export {
 export {
   BUTTON_KINDS,
   type ButtonKind,
+  CARRETA_BUTTON_SIZES,
   CarretaButton,
   type CarretaButtonOptions,
   type CarretaButtonProps,
@@ -135,9 +137,11 @@ export {
   FOCUS_RING,
   FOCUS_RING_INSET,
   KEEP,
+  stepWithWeight,
   TARGET,
   TYPE,
   type TypeStepName,
+  type WeightClass,
 } from "./carreta/style";
 export {
   CountBadge,

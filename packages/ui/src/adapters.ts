@@ -177,8 +177,9 @@ export const LEGACY_REGULAR_PRICE_LABEL = "Precio regular:";
 /**
  * `Price({amountMinor, listAmountMinor, size})` → `CarretaPrice`: lg → xl,
  * sm and md → default; a higher list price → `regular` with today's words.
- * Today's discount Badge becomes a separate `Tag tone="discount"` placed by
- * the caller (§5.7), so the adapter drops it.
+ * Today's discount Badge is not a price prop: `legacyDiscountWords` gives its
+ * words, and the switched `Price` draws them as `Tag tone="discount"` beside
+ * the price (§5.7), so no screen loses the stamp.
  */
 export function priceProps(old: {
   amountMinor: number;
@@ -194,4 +195,21 @@ export function priceProps(old: {
       ? { regular: { amountMinor: list, label: LEGACY_REGULAR_PRICE_LABEL } }
       : {}),
   };
+}
+
+/**
+ * The words of today's discount Badge, or null: «−20%» when the list price is
+ * higher by 5 % or more (rounded as today), null otherwise. The switched
+ * `Price` draws them in a `Tag tone="discount"`. Step 3 callers pass the
+ * stamp themselves (`ProductCard` `discount`, written with core
+ * `formatQuantity`), and this adapter goes in step 6.
+ */
+export function legacyDiscountWords(old: {
+  amountMinor: number;
+  listAmountMinor?: number | null;
+}): string | null {
+  const list = old.listAmountMinor;
+  if (typeof list !== "number" || list <= old.amountMinor) return null;
+  const percentOff = Math.round((1 - old.amountMinor / list) * 100);
+  return percentOff >= 5 ? `\u2212${percentOff}%` : null;
 }

@@ -33,8 +33,13 @@ export type ProductCardProps = RootProps & {
   unitPrice?: string;
   /** §5.7: the optional plain stamp on the photo («Hecho en Costa Rica»). */
   madeHere?: string;
-  /** §5.7: the rating as words: the number («4,5 de 5») and the count («(12 reseñas)»); stars are decorative. */
-  rating?: { value: string; count: string };
+  /**
+   * §5.7: the rating. `score` (0 to 5, e.g. core `ratingScore`) draws the
+   * decorative stars (hidden from assistive technology, and hidden under
+   * 900 px); `value` («4,5 de 5») and `count` («(12 reseñas)») are the
+   * written words that carry it.
+   */
+  rating?: { score: number; value: string; count: string };
   /** §5.7: «Vendido por Café Doña Marta» as text (the card is already a link). */
   soldBy?: string;
   /** §4.2, §5.7: «Entregado por Yuntera» (`delivered`) or the arrival date (`date`) in achiote. */
@@ -76,7 +81,8 @@ export function ProductCard({
         </a>
       </h3>
       {rating ? (
-        <p className={cx(TYPE.small, "text-(--yt-ink)")}>
+        <p className={cx(TYPE.small, "inline-flex flex-wrap items-center gap-x-2 text-(--yt-ink)")}>
+          <RatingStars score={rating.score} />
           <span className="font-semibold">{rating.value}</span>{" "}
           <span className="text-(--yt-ink-muted)">{rating.count}</span>
         </p>
@@ -95,6 +101,51 @@ export function ProductCard({
         </p>
       ) : null}
     </article>
+  );
+}
+
+const STAR_POINTS = "7,1 8.8,5 13,5.4 9.8,8.2 10.8,12.5 7,10.3 3.2,12.5 4.2,8.2 1,5.4 5.2,5";
+const STAR_OFFSETS = [0, 15, 30, 45, 60] as const;
+
+/**
+ * Five decorative stars, 74 × 14 (§5.7 `.stars`): outlines, and the filled
+ * share of `score` out of 5 clipped by an inner svg (no ids, so many cards on
+ * one page never share a clip). Hidden under 900 px, where the words suffice.
+ */
+function RatingStars({ score }: { score: number }) {
+  const share = Math.min(5, Math.max(0, Number.isFinite(score) ? score : 0)) / 5;
+  const filled = Math.round(74 * share * 100) / 100;
+  return (
+    <svg
+      viewBox="0 0 74 14"
+      width="74"
+      height="14"
+      aria-hidden="true"
+      focusable="false"
+      data-score={Math.round(share * 50) / 10}
+      className="hidden shrink-0 text-(--yt-ink) min-[900px]:inline-block"
+    >
+      {STAR_OFFSETS.map((x) => (
+        <polygon
+          key={`o${x}`}
+          points={STAR_POINTS}
+          transform={`translate(${x} 0)`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+        />
+      ))}
+      <svg width={filled} height="14" viewBox={`0 0 ${filled} 14`} aria-hidden="true">
+        {STAR_OFFSETS.map((x) => (
+          <polygon
+            key={`f${x}`}
+            points={STAR_POINTS}
+            transform={`translate(${x} 0)`}
+            fill="currentColor"
+          />
+        ))}
+      </svg>
+    </svg>
   );
 }
 

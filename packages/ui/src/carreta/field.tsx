@@ -3,6 +3,14 @@
  * field, the hint under the label, the error message ABOVE the input in the
  * same words as the error summary, and the typed value kept by the caller
  * (`defaultValue` from `ActionState.values`).
+ *
+ * Where the pass-through attributes go: in `FieldInput`, `FieldSelect`,
+ * `FieldTextArea`, `Check` and `Choice`, `id`, `data-testid`, `name` and any
+ * `aria-*` or other input attribute go to the CONTROL (the element a journey
+ * fills or a label names), and `className` goes to the outer element. `Field`,
+ * `Fieldset` and `ScanField` put `data-testid` and `aria-*` on their outer
+ * element; `ScanField` takes `inputId` and `inputTestId` for its input and
+ * has no root `id`.
  */
 
 import type {
@@ -85,7 +93,9 @@ const CONTROL = cx(
   "hover:border-(--yt-ink)",
   "aria-invalid:border-3 aria-invalid:border-(--yt-danger)",
   "disabled:border-dashed disabled:bg-(--yt-band) disabled:text-(--yt-ink-muted)",
-  "read-only:border-transparent read-only:bg-(--yt-band)",
+  // `[readonly]`, not `:read-only`: the pseudo-class also matches every <select>
+  // and every disabled input, which would lose their edge (§5.2).
+  "[&[readonly]]:border-(--yt-band) [&[readonly]]:bg-(--yt-band)",
 );
 
 type InputOwn = FieldShellProps & {
@@ -207,30 +217,75 @@ export function FieldTextArea({
   );
 }
 
-export type CheckProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id" | "children"> & {
-  /** The checkbox's id (its label points at it). */
+type CheckOwn = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type" | "id" | "children" | "name" | "value"
+> & {
+  /** The control's id (its label points at it). */
   id: string;
   /** §5.2 `.check`: the words of the choice. */
   label: ReactNode;
   /** One sentence under the label (what happens when ticked). */
   description?: ReactNode;
-  /** A stable hook for the journeys (§20.5), on the checkbox. */
+  /** §5.2 `.check .count`: a muted number at the end of the row (a filter's matches, «12»). */
+  count?: ReactNode;
+  /** A stable hook for the journeys (§20.5), on the control. */
   "data-testid"?: string;
   className?: string;
 };
 
-/** A checkbox row (§5.2, §5.27): 24 px box, the whole row ≥ 44 px. Starts unticked unless the caller says otherwise. */
-export function Check({ id, label, description, className, ...input }: CheckProps) {
+export type CheckProps = CheckOwn &
+  (
+    | {
+        /** §5.2 `.check`: a square box (default). */
+        type?: "checkbox";
+        name?: string;
+        value?: string;
+      }
+    | {
+        /** §5.2 `.check.radio`: a round box, one of a group (a sort list, a payment row without a sentence). */
+        type: "radio";
+        /** The group's field name. */
+        name: string;
+        /** The value sent. */
+        value: string;
+      }
+  );
+
+/**
+ * A checkbox or plain radio row (§5.2, §5.27): 24 px box (round for a radio),
+ * the whole row ≥ 44 px. Starts unticked unless the caller says otherwise.
+ * For a radio with a bold title and a sentence, use `Choice`.
+ */
+export function Check({
+  id,
+  label,
+  description,
+  count,
+  className,
+  type = "checkbox",
+  ...input
+}: CheckProps) {
   return (
-    <div className={cx("flex min-h-11 items-start gap-3 py-2.5", className)}>
+    <div
+      className={cx(
+        "flex min-h-11 items-start gap-3 py-2.5 has-disabled:text-(--yt-ink-muted)",
+        className,
+      )}
+      data-type={type}
+    >
       <input
-        type="checkbox"
+        type={type}
         id={id}
-        className={cx("mt-0 size-6 shrink-0 accent-(--yt-primary)", FOCUS_RING)}
+        className={cx(
+          "mt-0 size-6 shrink-0 accent-(--yt-primary)",
+          type === "radio" ? "rounded-(--yt-radius-round)" : "rounded-(--yt-radius-tag)",
+          FOCUS_RING,
+        )}
         aria-describedby={description ? `${id}-description` : undefined}
         {...input}
       />
-      <div className="flex flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <label htmlFor={id} className={cx(TYPE.body, "text-(--yt-ink)")}>
           {label}
         </label>
@@ -240,6 +295,11 @@ export function Check({ id, label, description, className, ...input }: CheckProp
           </p>
         ) : null}
       </div>
+      {count !== undefined ? (
+        <span className={cx(TYPE.small, "ml-auto text-(--yt-ink-muted) tabular-nums")}>
+          {count}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -332,8 +392,8 @@ export function Fieldset({
   );
 }
 
-export type ScanFieldProps = RootProps & {
-  /** The input's id. */
+export type ScanFieldProps = Omit<RootProps, "id"> & {
+  /** The input's id; the label, hint and error point at it (there is no separate root id). */
   inputId: string;
   /** §5.24: the field's name in the form. */
   name: string;
@@ -365,10 +425,12 @@ export function ScanField({
   inputTestId,
   buttonTestId,
   className,
-  ...root
+  ...rest
 }: ScanFieldProps) {
+  // Field's `id` is the input's: a root `id` passed at run time must not replace it.
+  const { id: _ignored, ...root } = rest as typeof rest & { id?: string };
   return (
-    <Field id={inputId} label={label} hint={hint} error={error} className={className} {...root}>
+    <Field {...root} id={inputId} label={label} hint={hint} error={error} className={className}>
       <div className="flex">
         <input
           id={inputId}
