@@ -17,6 +17,7 @@
     "@yuntera/brand": "workspace:*",
     "@yuntera/core": "workspace:*",
     "@yuntera/db": "workspace:*",
+    "@yuntera/i18n": "workspace:*",
     "@yuntera/next-kit": "workspace:*",
     "@yuntera/ui": "workspace:*",
     "next": "16.4.6",
