@@ -38,7 +38,7 @@ export const SWITCHES: Record<"button" | "badge" | "statusBadges" | "alert" | "p
   /** `OrderStatusBadge`, `ShipmentStatusBadge` → `StatusTag` (§2.5.6); next-kit's `InvoiceStatusBadge` uses `invoiceStatusTagProps`. */
   statusBadges: true,
   /** `Alert({tone, title})` → `Notice` (§2.5.6). */
-  alert: false,
+  alert: true,
   /** `Price({amountMinor, listAmountMinor, size})` without `locale` → the Carreta price (§5.12). */
   price: false,
 };

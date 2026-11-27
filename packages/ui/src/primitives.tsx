@@ -10,6 +10,7 @@
  */
 
 import type {
+  AriaAttributes,
   ButtonHTMLAttributes,
   ComponentProps,
   InputHTMLAttributes,
@@ -35,6 +36,7 @@ import {
   carretaButtonClass,
 } from "./carreta/button";
 import { Notice } from "./carreta/notice";
+import { rootAttrs } from "./carreta/root";
 import { cx } from "./carreta/style";
 import { Tag } from "./carreta/tag";
 
@@ -341,17 +343,23 @@ export function Alert({
   children,
   className,
   "data-testid": testId,
-}: {
+  ...root
+}: AriaAttributes & {
   tone?: AlertTone;
   title?: string;
   children?: ReactNode;
   className?: string;
   /** A stable hook for the browser journeys (SISTEMA §20.5). */
   "data-testid"?: string;
+  /** An anchor (an error summary link, a form result that takes the focus). */
+  id?: string;
 }) {
+  // id and every aria-* reach the root, like data-testid (§20.5: find a message without its words).
+  const passed = rootAttrs(root);
   if (SWITCHES.alert) {
     return (
       <Notice
+        {...passed}
         {...noticePropsOfAlert({ tone, title, children })}
         className={className}
         data-testid={testId}
@@ -364,6 +372,7 @@ export function Alert({
       role={tone === "danger" ? "alert" : "status"}
       className={cx("rounded-md border px-4 py-3 text-sm", ALERT_TONE[tone], className)}
       data-testid={testId}
+      {...passed}
     >
       {title ? <p className="font-semibold">{title}</p> : null}
       {children ? <div className={title ? "mt-1" : undefined}>{children}</div> : null}

@@ -50,7 +50,7 @@ describe("which adapters are switched on (each switch is its own commit)", () =>
       button: true,
       badge: true,
       statusBadges: true,
-      alert: false,
+      alert: true,
       price: false,
     });
   });
@@ -335,6 +335,53 @@ describe("§2.5.6 Alert({tone, title}) → Notice", () => {
       children: "Listo.",
     });
     expect(noticePropsOfAlert({ tone: "danger" })).toEqual({ kind: "err" });
+  });
+
+  // One test per row of §2.5.6 (Alert): today's props render the Notice.
+  it.each([
+    [undefined, "info"],
+    ["success", "ok"],
+    ["info", "info"],
+    ["warning", "warn"],
+    ["danger", "err"],
+  ] as const)("row: Alert tone=%s renders Notice %s", (tone, kind) => {
+    SWITCHES.alert = true;
+    expect(
+      html(
+        <Alert tone={tone} title="Lo que pasó" className="mt-4">
+          Lo que puede hacer.
+        </Alert>,
+      ),
+    ).toBe(
+      html(
+        <Notice kind={kind} title="Lo que pasó" className="mt-4">
+          Lo que puede hacer.
+        </Notice>,
+      ),
+    );
+  });
+
+  it("errors interrupt (role alert), everything else waits (role status), as today", () => {
+    SWITCHES.alert = true;
+    expect(html(<Alert tone="danger">x</Alert>)).toContain('role="alert"');
+    for (const tone of ["success", "info", "warning"] as const) {
+      expect(html(<Alert tone={tone}>x</Alert>)).toContain('role="status"');
+    }
+  });
+
+  it("id, data-testid and aria-* reach the root, with the switch on and off", () => {
+    for (const on of [true, false]) {
+      SWITCHES.alert = on;
+      const out = html(
+        <Alert tone="info" id="aviso" data-testid="aviso" aria-labelledby="t">
+          x
+        </Alert>,
+      );
+      const open = out.slice(0, out.indexOf(">"));
+      for (const attr of ['id="aviso"', 'data-testid="aviso"', 'aria-labelledby="t"']) {
+        expect(open, attr).toContain(attr);
+      }
+    }
   });
 
   it("with the switch on, Alert renders the Notice", () => {
