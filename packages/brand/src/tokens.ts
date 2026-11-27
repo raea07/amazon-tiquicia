@@ -268,6 +268,16 @@ export const headerHeightMax = {
   desktop: 124,
 } as const;
 
+/**
+ * The shop header as measured on the reference pages, in px (§6: 119 under
+ * 900 px, 122 from 900 px). The fallback of `--yt-header-h` until the shell
+ * measures its own header and writes the real height there.
+ */
+export const headerHeight = {
+  phone: 119,
+  desktop: 122,
+} as const;
+
 /** Each web app's theme colour (browser bar, installed app title bar), as a `light` key (§15). */
 export const appThemeColor = {
   web: "page",

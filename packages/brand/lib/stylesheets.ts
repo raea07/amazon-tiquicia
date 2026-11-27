@@ -3,7 +3,7 @@ import { color, font, fontSize, radius, semantic, shadow } from "../src/legacy";
 import {
   dark,
   elevation,
-  headerHeightMax,
+  headerHeight,
   light,
   motion,
   palette,
@@ -84,9 +84,19 @@ function rootProperties(): string[] {
   push("target-app", `${target.app}px`);
   push("target-driver", `${target.driverAction}px`);
   push("target-driver-fixed", `${target.driverPrimary}px`);
-  // A fallback: the shell measures its real header and writes it here.
-  push("header-h", `${headerHeightMax.phone}px`);
+  // A fallback: the shell measures its real header and writes it here. The
+  // desktop value follows in `headerHeightLines()`, as carreta.css has it.
+  push("header-h", `${headerHeight.phone}px`);
   return lines;
+}
+
+/** The measured header height from 900 px wide (carreta.css, §6), after the `:root` block. */
+function headerHeightLines(): string[] {
+  return [
+    "@media (min-width: 900px) {",
+    `  :root { --yt-header-h: ${headerHeight.desktop}px; }`,
+    "}",
+  ];
 }
 
 /** Tailwind names for the Carreta radii and elevation (none exists today). */
@@ -110,6 +120,7 @@ export function renderLegacyTokensCss(): string {
     ":root {",
     ...rootProperties(),
     "}",
+    ...headerHeightLines(),
     "@theme inline {",
     ...carretaOnlyColors.map((name) => `  --color-${name}: var(--yt-${name});`),
     ...carretaShapeThemeLines(),
@@ -157,6 +168,7 @@ export function renderCarretaTokensCss(): string {
     ":root {",
     ...rootProperties(),
     "}",
+    ...headerHeightLines(),
     "/* Dark appearance, outside @theme. The ring is declared again: a custom",
     "   property that points at another one is resolved where it is declared. */",
     ':root[data-theme="dark"] {',
