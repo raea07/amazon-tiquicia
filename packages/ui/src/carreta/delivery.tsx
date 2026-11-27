@@ -5,10 +5,10 @@
  * (achiote), so the ratchet can keep `brand` out of every screen.
  */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "./icon";
 import { type RootProps, rootAttrs } from "./root";
-import { BAND_RING, cx, FOCUS_RING_INSET, KEEP, stepWithWeight, TYPE } from "./style";
+import { BAND_RING, cx, FOCUS_RING, FOCUS_RING_INSET, KEEP, stepWithWeight, TYPE } from "./style";
 
 export type WheelProps = RootProps & {
   /** §4.1 sizes: 24 strip (phone), 28 strip (desktop), 32 route-line marker, 48 unpainted empty state. */
@@ -100,14 +100,22 @@ export function DeliveryStrip({
     >
       <div className="shell flex min-h-13 flex-wrap items-center gap-3 py-2">
         <Wheel size={24} painted label={wheelLabel} className="min-[900px]:size-7" />
-        <p className={cx(TYPE.small, "min-w-0 flex-[1_1_12em] font-medium", KEEP.breakWord)}>
+        {/* `.strip p`: 500 14/20, 15/20 from 900 px (the small step's size, then the label's) */}
+        <p
+          className={cx(
+            stepWithWeight("small", "font-medium"),
+            "min-w-0 flex-[1_1_12em] min-[900px]:text-[15px] min-[900px]:leading-5",
+            KEEP.breakWord,
+          )}
+        >
           <strong className="font-bold">{order}</strong> {arrival}
           <span className="hidden min-[900px]:inline"> {ownDrivers}</span>
         </p>
         <a
           href={zoneLink.href}
           className={cx(
-            "inline-flex min-h-11 items-center px-2 font-semibold whitespace-nowrap text-inherit underline",
+            stepWithWeight("small", "font-semibold"),
+            "inline-flex min-h-11 items-center px-2 whitespace-nowrap text-inherit underline underline-offset-3 min-[900px]:text-[15px]",
             FOCUS_RING_INSET,
           )}
         >
@@ -135,7 +143,8 @@ export function ArrivalDate({ children, form, className, ...root }: ArrivalDateP
               "inline-flex items-center rounded-(--yt-radius-tag) border-[1.5px] border-(--yt-brand) px-2 py-0.5",
               stepWithWeight("fine", "font-semibold"),
             )
-          : "font-semibold",
+          : // `.yt-line`: 600 14/20 in achiote
+            stepWithWeight("small", "font-semibold"),
         "text-(--yt-brand)",
         KEEP.words,
         className,
@@ -217,6 +226,43 @@ export type RouteLineProps = RootProps & {
   wheelLabel: string | null;
 };
 
+/**
+ * The classes of one station (carreta.css `.linea li`, `.linea.v li`): its
+ * padding, and the stretch of line drawn from it to the next station (a 4 px
+ * ink line once done, 2 px dashed edge still to do). Each set is written out
+ * in full so Tailwind sees every class.
+ */
+const STATION = {
+  across: {
+    base: "pt-12 pr-2 before:absolute before:left-0 before:content-['']",
+    done: "before:top-[18px] before:right-0 before:border-t-4 before:border-solid before:border-(--yt-ink)",
+    now: "before:top-[18px] before:w-4 before:border-t-4 before:border-solid before:border-(--yt-ink)",
+    todo: "before:top-[19px] before:right-0 before:border-t-2 before:border-dashed before:border-(--yt-edge)",
+    marker: "top-1.5",
+  },
+  down: {
+    base: "min-h-13 pb-4 pl-12 before:absolute before:bottom-0 before:content-['']",
+    done: "before:top-[30px] before:left-[13px] before:border-l-4 before:border-solid before:border-(--yt-ink)",
+    now: "before:top-[34px] before:left-[14px] before:border-l-2 before:border-dashed before:border-(--yt-edge)",
+    todo: "before:top-[30px] before:left-[14px] before:border-l-2 before:border-dashed before:border-(--yt-edge)",
+    marker: "top-0",
+  },
+  /** Order tracking: down under 600 px, across from 600 px (§4.5). */
+  track: {
+    base: "min-h-13 pb-4 pl-12 before:absolute before:bottom-0 before:content-[''] min-[600px]:min-h-0 min-[600px]:pt-12 min-[600px]:pr-2 min-[600px]:pb-0 min-[600px]:pl-0 min-[600px]:before:bottom-auto min-[600px]:before:left-0 min-[600px]:before:border-l-0",
+    done: "before:top-[30px] before:left-[13px] before:border-l-4 before:border-solid before:border-(--yt-ink) min-[600px]:before:top-[18px] min-[600px]:before:right-0 min-[600px]:before:border-t-4",
+    now: "before:top-[34px] before:left-[14px] before:border-l-2 before:border-dashed before:border-(--yt-edge) min-[600px]:before:top-[18px] min-[600px]:before:w-4 min-[600px]:before:border-t-4 min-[600px]:before:border-solid min-[600px]:before:border-(--yt-ink)",
+    todo: "before:top-[30px] before:left-[14px] before:border-l-2 before:border-dashed before:border-(--yt-edge) min-[600px]:before:top-[19px] min-[600px]:before:right-0 min-[600px]:before:border-t-2",
+    marker: "top-0 min-[600px]:top-1.5",
+  },
+} as const;
+
+const MARKER: Record<StationPosition, string> = {
+  done: "border-(--yt-ink) bg-(--yt-ink) text-(--yt-page)",
+  now: "border-4 border-(--yt-ink) bg-(--yt-page) text-(--yt-ink)",
+  todo: "border-(--yt-edge) bg-(--yt-page) text-(--yt-ink)",
+};
+
 /** One route line with stations (§4.5, §5.6). Each station has its words: never colour or shape alone. */
 export function RouteLine({
   form,
@@ -226,69 +272,98 @@ export function RouteLine({
   className,
   ...root
 }: RouteLineProps) {
-  const vertical = form === "stops";
+  const set = form === "stops" ? STATION.down : form === "track" ? STATION.track : STATION.across;
   return (
     <ol
       aria-label={label}
       data-form={form}
+      style={{ "--n": String(stations.length) } as CSSProperties}
       className={cx(
         "m-0 grid list-none p-0",
-        vertical || form === "track" ? "grid-cols-1" : "grid-flow-col auto-cols-fr",
-        form === "track" && "min-[600px]:grid-flow-col min-[600px]:auto-cols-fr",
+        form === "stops" && "grid-cols-1",
+        form === "steps" && "grid-cols-[repeat(var(--n),minmax(0,1fr))]",
+        form === "track" && "grid-cols-1 min-[600px]:grid-cols-[repeat(var(--n),minmax(0,1fr))]",
         className,
       )}
       {...rootAttrs(root)}
     >
       {stations.map((station, index) => {
         const showWheel = form !== "steps" && station.position === "now" && wheelLabel;
+        const last = index === stations.length - 1;
         return (
           <li
             key={station.key}
             data-position={station.position}
             data-testid={station["data-testid"]}
             aria-current={station.position === "now" ? "step" : undefined}
-            className={cx("relative flex min-w-0 gap-2 pt-2 pr-2", TYPE.small, KEEP.breakWord)}
+            className={cx(
+              "relative min-w-0",
+              TYPE.small,
+              KEEP.breakWord,
+              set.base,
+              set[station.position],
+              last && "before:hidden",
+            )}
           >
-            <span aria-hidden={showWheel ? undefined : true} className="shrink-0">
-              {showWheel ? (
+            {showWheel ? (
+              <span
+                className={cx("absolute -left-px z-1", form === "stops" ? "-top-px" : "top-[5px]")}
+              >
                 <Wheel size={32} painted label={wheelLabel} />
-              ) : (
-                <span
-                  className={cx(
-                    "grid size-[30px] place-items-center rounded-(--yt-radius-round) border-[2.5px] font-bold",
-                    station.position === "done"
-                      ? "border-(--yt-ink) bg-(--yt-ink) text-(--yt-page)"
-                      : station.position === "now"
-                        ? "border-4 border-(--yt-ink) bg-(--yt-page) text-(--yt-ink)"
-                        : "border-(--yt-edge) bg-(--yt-page) text-(--yt-ink)",
-                  )}
-                >
-                  {station.position === "done" ? (
-                    <Icon name="check" size={14} />
-                  ) : form === "steps" ? (
-                    index + 1
-                  ) : null}
-                </span>
-              )}
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="sr-only">{station.stepLabel}</span>
-              {station.positionWord ? (
-                <span className={cx(stepWithWeight("fine", "font-bold"), "text-(--yt-ink-muted)")}>
-                  {station.positionWord}
-                </span>
-              ) : null}
-              {station.href ? (
-                <a href={station.href} className="text-(--yt-link) underline">
-                  {station.label}
-                </a>
-              ) : (
-                <span className="text-(--yt-ink)">{station.label}</span>
-              )}
-              {station.time ? (
-                <span className={cx("text-(--yt-ink-muted)", KEEP.nowrap)}>{station.time}</span>
-              ) : null}
-            </span>
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className={cx(
+                  "absolute left-0 z-1 grid size-[30px] place-items-center rounded-(--yt-radius-round) border-[2.5px]",
+                  stepWithWeight("small", "font-bold"),
+                  set.marker,
+                  MARKER[station.position],
+                )}
+              >
+                {station.position === "done" ? (
+                  <Icon name="check" size={14} />
+                ) : form === "steps" ? (
+                  index + 1
+                ) : null}
+              </span>
+            )}
+            <span className="sr-only">{station.stepLabel}</span>
+            {station.positionWord ? (
+              <span
+                className={cx(
+                  "block",
+                  stepWithWeight("fine", "font-bold"),
+                  station.position === "now" ? "text-(--yt-ink)" : "text-(--yt-ink-muted)",
+                )}
+              >
+                {station.positionWord}
+              </span>
+            ) : null}
+            {station.href ? (
+              <a
+                href={station.href}
+                className={cx(
+                  "inline-flex min-h-11 items-center text-(--yt-link) underline underline-offset-3",
+                  station.position === "todo" ? "font-medium" : "font-semibold",
+                  FOCUS_RING,
+                )}
+              >
+                {station.label}
+              </a>
+            ) : (
+              <span
+                className={cx(
+                  "block text-(--yt-ink)",
+                  station.position === "todo" ? "font-medium" : "font-semibold",
+                )}
+              >
+                {station.label}
+              </span>
+            )}
+            {station.time ? (
+              <span className={cx("block text-(--yt-ink-muted)", KEEP.nowrap)}>{station.time}</span>
+            ) : null}
           </li>
         );
       })}

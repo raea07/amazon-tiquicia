@@ -1,7 +1,7 @@
 /**
  * §4.3 and §5.3: the status stamp and the count badge. Shape + word, never
  * colour alone, never a pill: 2 px radius, Fira 600 13/18, wraps between
- * words only.
+ * words only (carreta.css `.tag`, `.count-badge`).
  */
 
 import {
@@ -54,19 +54,55 @@ export function tagToneOfStatus(tone: StatusTone): TagTone {
   return tone === "plain" ? "notYet" : tone;
 }
 
-/** What each tone draws before the word (hidden from assistive technology: the word says it). */
-const SIGN: Record<TagTone, string | null> = {
-  notYet: "○",
-  half: "◐",
-  done: "✓",
-  ok: "✓",
-  warn: "!",
-  err: "!",
-  ended: "–",
+/**
+ * The sign each tone draws before the word (§4.3, carreta.css `.tag::before`).
+ * It is drawn with shapes, never with a character, so the stamp's text (what
+ * a journey or a screen reader reads) is the word alone.
+ */
+type SignShape = "disc" | "half" | "check" | "bang" | "bar";
+
+const SIGN: Record<TagTone, SignShape | null> = {
+  notYet: "disc",
+  half: "half",
+  done: "check",
+  ok: "check",
+  warn: "bang",
+  err: "bang",
+  ended: "bar",
   plain: null,
   brand: null,
   discount: null,
 };
+
+const SIGN_CLASS: Record<Exclude<SignShape, "bang">, string> = {
+  disc: "size-2 rounded-(--yt-radius-round) border-2 border-current",
+  half: "size-2 rounded-(--yt-radius-round) border-2 border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]",
+  check: "h-1.5 w-2.5 -translate-y-px -rotate-45 border-b-[2.5px] border-l-[2.5px] border-current",
+  bar: "h-[2.5px] w-2.5 bg-current",
+};
+
+/** One sign, hidden from assistive technology: the word beside it says it. */
+function Sign({ shape }: { shape: SignShape }) {
+  if (shape === "bang") {
+    return (
+      <svg
+        viewBox="0 0 4 12"
+        width="4"
+        height="12"
+        aria-hidden="true"
+        focusable="false"
+        className="shrink-0"
+        data-sign="bang"
+      >
+        <rect x="0.6" y="0" width="2.8" height="8" rx="1.2" fill="currentColor" />
+        <circle cx="2" cy="10.5" r="1.5" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <span aria-hidden="true" className={cx("shrink-0", SIGN_CLASS[shape])} data-sign={shape} />
+  );
+}
 
 const TONE_CLASS: Record<TagTone, string> = {
   notYet: "border-(--yt-edge) bg-(--yt-page) text-(--yt-ink)",
@@ -81,10 +117,15 @@ const TONE_CLASS: Record<TagTone, string> = {
   discount: "border-(--yt-primary) bg-(--yt-primary) text-(--yt-on-primary)",
 };
 
+/** Tones whose stamp is already filled; `solid` puts the others on primary. */
+const FILLED: ReadonlySet<TagTone> = new Set(["done", "ok", "warn", "err", "discount"]);
+
+const SOLID_CLASS = "border-(--yt-primary) bg-(--yt-primary) text-(--yt-on-primary)";
+
 export type TagProps = RootProps & {
   /** §4.3: the sign and colour of the stamp. */
   tone: TagTone;
-  /** §4.3: `.half.solid`, the headline state of a page (a half disc on primary). Only with `half`. */
+  /** §4.3: `.tag.solid`, the headline state of a page (`.half.solid`): the stamp on primary. */
   solid?: boolean;
   /** §4.3: the word, required («Por preparar»). Never a code. */
   children: ReactNode;
@@ -97,27 +138,23 @@ export type TagProps = RootProps & {
 /** A stamp: a sign and its word (§4.3). Prefer `StatusTag` for a database status. */
 export function Tag({ tone, solid = false, children, title, role, className, ...root }: TagProps) {
   const sign = SIGN[tone];
+  const isSolid = solid && !FILLED.has(tone);
   return (
     <span
       className={cx(
         "inline-flex max-w-full items-center gap-1.5 rounded-(--yt-radius-tag) border-[1.5px] px-2 py-0.5 align-middle",
         stepWithWeight("fine", "font-semibold"),
         KEEP.words,
-        solid && tone === "half"
-          ? "border-(--yt-primary) bg-(--yt-primary) text-(--yt-on-primary)"
-          : TONE_CLASS[tone],
+        isSolid ? SOLID_CLASS : TONE_CLASS[tone],
         className,
       )}
       data-tone={tone}
+      data-solid={isSolid ? "" : undefined}
       title={title}
       role={role}
       {...rootAttrs(root)}
     >
-      {sign ? (
-        <span aria-hidden="true" className="shrink-0 font-extrabold leading-none">
-          {sign}
-        </span>
-      ) : null}
+      {sign ? <Sign shape={sign} /> : null}
       <span>{children}</span>
     </span>
   );

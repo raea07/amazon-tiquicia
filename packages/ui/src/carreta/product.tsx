@@ -9,7 +9,7 @@ import { ArrivalDate } from "./delivery";
 import { Icon } from "./icon";
 import { CarretaPrice } from "./money";
 import { type Locale, type RootProps, rootAttrs } from "./root";
-import { cx, FOCUS_RING, KEEP, TYPE } from "./style";
+import { cx, FOCUS_RING, FOCUS_RING_INSET, KEEP, stepWithWeight, TYPE } from "./style";
 import { Tag } from "./tag";
 
 export type ProductCardProps = RootProps & {
@@ -65,18 +65,28 @@ export function ProductCard({
   ...root
 }: ProductCardProps) {
   return (
-    <article className={cx("relative flex flex-col gap-1", className)} {...rootAttrs(root)}>
-      <div className="relative aspect-square bg-(--yt-photo)">
+    <article className={cx("relative flex min-w-0 flex-col gap-1", className)} {...rootAttrs(root)}>
+      <div className="relative mb-2 aspect-square overflow-hidden rounded-(--yt-radius-photo) bg-(--yt-photo)">
         {image}
         {madeHere ? (
-          <Tag tone="plain" className="absolute top-2 left-2">
+          <Tag tone="plain" className="absolute top-2 left-2 max-w-[calc(100%-16px)]">
             {madeHere}
           </Tag>
         ) : null}
       </div>
-      {brand ? <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{brand}</p> : null}
-      <h3 className={cx(TYPE.body, "font-medium text-(--yt-ink)", KEEP.anywhere)}>
-        <a href={href} className={cx("after:absolute after:inset-0 hover:underline", FOCUS_RING)}>
+      {brand ? (
+        <p className={cx(stepWithWeight("small", "font-medium"), "text-(--yt-ink-muted)")}>
+          {brand}
+        </p>
+      ) : null}
+      <h3 className={cx(stepWithWeight("body", "font-medium"), "text-(--yt-ink)", KEEP.anywhere)}>
+        <a
+          href={href}
+          className={cx(
+            "text-(--yt-ink) no-underline after:absolute after:inset-0 after:content-[''] hover:underline hover:underline-offset-3",
+            FOCUS_RING,
+          )}
+        >
           {name}
         </a>
       </h3>
@@ -87,7 +97,7 @@ export function ProductCard({
           <span className="text-(--yt-ink-muted)">{rating.count}</span>
         </p>
       ) : null}
-      <div className="flex flex-wrap items-baseline gap-2">
+      <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <CarretaPrice amountMinor={amountMinor} locale={locale} regular={regular} mayBreak />
         {discount ? <Tag tone="discount">{discount}</Tag> : null}
       </div>
@@ -190,14 +200,23 @@ export function QuantityStepper({
   ...root
 }: QuantityStepperProps) {
   const box = size === "line" ? "size-11" : "size-12";
+  // `.qty`: one bordered group; the buttons have no edge of their own, so the
+  // ring is drawn inside them (§2.3 inset ring).
   const button = cx(
     box,
-    "grid place-items-center rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page) text-(--yt-ink)",
-    FOCUS_RING,
-    "disabled:border-dashed disabled:bg-(--yt-band) disabled:text-(--yt-ink-muted)",
+    "grid cursor-pointer place-items-center border-0 bg-transparent text-(--yt-ink)",
+    "active:translate-y-px",
+    FOCUS_RING_INSET,
+    "disabled:cursor-not-allowed disabled:bg-(--yt-band) disabled:text-(--yt-ink-muted) disabled:translate-y-0",
   );
   return (
-    <div className={cx("inline-flex items-center gap-2", className)} {...rootAttrs(root)}>
+    <div
+      className={cx(
+        "inline-flex flex-none items-center rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page)",
+        className,
+      )}
+      {...rootAttrs(root)}
+    >
       <button
         type="submit"
         name={name}
@@ -210,7 +229,7 @@ export function QuantityStepper({
       </button>
       <output
         aria-label={valueLabel}
-        className={cx(TYPE.body, "min-w-8 text-center font-semibold tabular-nums")}
+        className={cx(TYPE.h3, "min-w-10 text-center text-(--yt-ink) tabular-nums")}
       >
         {value}
       </output>
@@ -255,22 +274,27 @@ export function VariantChoice({ legend, options, className, ...root }: VariantCh
   return (
     <nav aria-label={legend} className={cx("flex flex-col gap-2", className)} {...rootAttrs(root)}>
       <p className={cx(TYPE.label, "text-(--yt-ink)")}>{legend}</p>
-      <ul className="flex flex-col gap-2">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {options.map((option) => {
           const body = (
             <>
-              <span className={cx(TYPE.body, "font-semibold")}>{option.name}</span>
+              <span className={stepWithWeight("body", "font-bold")}>{option.name}</span>
               <span className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{option.sentence}</span>
             </>
           );
           const box = cx(
-            "flex min-h-11 flex-col rounded-(--yt-radius-control) p-4 text-(--yt-ink)",
-            option.current ? "border-3 border-(--yt-ink)" : "border-2 border-(--yt-edge)",
+            "flex min-h-14 flex-col rounded-(--yt-radius-control) text-(--yt-ink) no-underline hover:border-(--yt-ink)",
+            option.current
+              ? "border-3 border-(--yt-primary) p-[13px_15px]"
+              : "border-2 border-(--yt-edge) p-4",
           );
           return (
             <li key={option.key}>
               {option.unavailable ? (
-                <span className={cx(box, "border-dashed")} aria-disabled="true">
+                <span
+                  className={cx(box, "border-dashed bg-(--yt-band) text-(--yt-ink-muted)")}
+                  aria-disabled="true"
+                >
                   {body}
                 </span>
               ) : (

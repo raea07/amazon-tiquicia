@@ -70,7 +70,7 @@ export function SellerBlock({
           <a
             href={href}
             className={cx(
-              "inline-flex min-h-11 items-center font-semibold text-(--yt-link) underline",
+              "inline-flex min-h-11 items-center font-semibold text-(--yt-ink) underline underline-offset-3 hover:decoration-2",
               FOCUS_RING,
               KEEP.breakWord,
             )}

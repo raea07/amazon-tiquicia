@@ -35,6 +35,9 @@ export function CarretaPrice({
   locale: _locale,
   ...root
 }: CarretaPriceProps) {
+  // The one place that draws an amount as a figure (§5.12); written by core formatPrice.
+  const amountText = formatPrice(amountMinor);
+  const regularText = regular ? formatPrice(regular.amountMinor) : "";
   return (
     <span
       className={cx("inline-flex flex-wrap items-baseline gap-x-2", className)}
@@ -47,12 +50,12 @@ export function CarretaPrice({
           mayBreak ? KEEP.anywhere : KEEP.nowrap,
         )}
       >
-        {formatPrice(amountMinor)}
+        {amountText}
       </span>
       {regular && regular.amountMinor > amountMinor ? (
         <span className={cx(TYPE.small, "text-(--yt-ink-muted) tabular-nums", KEEP.nowrap)}>
           <span className="sr-only">{regular.label} </span>
-          <s>{formatPrice(regular.amountMinor)}</s>
+          <s>{regularText}</s>
         </span>
       ) : null}
     </span>

@@ -321,7 +321,7 @@ describe("Fields (§5.2, §5.24, §10)", () => {
     expect(radio).toContain("rounded-(--yt-radius-round)");
     expect(radio).toContain('<label for="orden-precio"');
     expect(radio).toContain(">12<");
-    expect(radio).not.toContain("checked");
+    expect(radio).not.toContain(" checked=");
     expect(radio).toMatch(/<input[^>]*data-testid="sort-price"/);
   });
 
@@ -345,7 +345,7 @@ describe("Fields (§5.2, §5.24, §10)", () => {
   it("Check starts unticked; Choice is a radio with its title", () => {
     const check = html(<Check id="c" name="promos" label="Ofertas por correo" />);
     expect(check).toContain('type="checkbox"');
-    expect(check).not.toContain("checked");
+    expect(check).not.toContain(" checked=");
     const choice = html(
       <Choice id="r1" name="pago" value="sinpe" title="SINPE Móvil" sentence="Paga al instante." />,
     );

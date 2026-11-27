@@ -21,7 +21,7 @@ import type {
 } from "react";
 import { Icon } from "./icon";
 import { type RootProps, rootAttrs } from "./root";
-import { cx, FOCUS_RING, TYPE } from "./style";
+import { cx, FOCUS_RING, KEEP, stepWithWeight, TYPE } from "./style";
 
 /** The `aria-describedby` of a control: its error first, then its hint. */
 export function fieldDescribedBy(id: string, hint?: ReactNode, error?: string | null) {
@@ -60,8 +60,8 @@ export function Field({
   ...root
 }: FieldProps) {
   return (
-    <div className={cx("flex flex-col gap-1", className)} {...rootAttrs(root)}>
-      <label htmlFor={id} className={cx(TYPE.label, "text-(--yt-ink)")}>
+    <div className={cx("flex min-w-0 flex-col gap-2", className)} {...rootAttrs(root)}>
+      <label htmlFor={id} className={cx(TYPE.label, "text-(--yt-ink)", KEEP.breakWord)}>
         {label}
         {optionalMark ? (
           <span className="ml-1 font-normal text-(--yt-ink-muted)">{optionalMark}</span>
@@ -75,7 +75,7 @@ export function Field({
       {error ? (
         <p
           id={`${id}-error`}
-          className={cx(TYPE.label, "flex items-start gap-1 text-(--yt-danger)")}
+          className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}
         >
           <Icon name="alerta" size={20} />
           {error}
@@ -86,10 +86,11 @@ export function Field({
   );
 }
 
-const CONTROL = cx(
-  "block w-full min-h-12 rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page) px-3 text-(--yt-ink)",
-  TYPE.body,
+/** The box of every control, without its edge colour and type (the scan field sets its own). */
+const CONTROL_BOX = cx(
+  "block w-full min-w-0 min-h-12 rounded-(--yt-radius-control) border-2 bg-(--yt-page) px-3 text-(--yt-ink)",
   FOCUS_RING,
+  "placeholder:text-(--yt-ink-muted)",
   "hover:border-(--yt-ink)",
   "aria-invalid:border-3 aria-invalid:border-(--yt-danger)",
   "disabled:border-dashed disabled:bg-(--yt-band) disabled:text-(--yt-ink-muted)",
@@ -97,6 +98,9 @@ const CONTROL = cx(
   // and every disabled input, which would lose their edge (§5.2).
   "[&[readonly]]:border-(--yt-band) [&[readonly]]:bg-(--yt-band)",
 );
+
+/** `.input`, `.select`, `.textarea` (§5.2): 48 px, 2 px edge, Fira 16. */
+const CONTROL = cx(CONTROL_BOX, "border-(--yt-edge)", TYPE.body);
 
 type InputOwn = FieldShellProps & {
   /** A stable hook for the journeys (§20.5), on the control. */
@@ -167,7 +171,7 @@ export function FieldSelect({
       <div className="relative">
         <select
           id={id}
-          className={cx(CONTROL, "appearance-none pr-10")}
+          className={cx(CONTROL, "appearance-none pr-12")}
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescribedBy(id, hint, error)}
           required={optionalMark ? undefined : true}
@@ -177,7 +181,7 @@ export function FieldSelect({
         </select>
         <Icon
           name="abajo"
-          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-(--yt-ink)"
+          className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-(--yt-ink)"
         />
       </div>
     </Field>
@@ -207,7 +211,7 @@ export function FieldTextArea({
     >
       <textarea
         id={id}
-        className={cx(CONTROL, "min-h-28 py-3")}
+        className={cx(CONTROL, "min-h-28 resize-y py-3")}
         aria-invalid={error ? true : undefined}
         aria-describedby={fieldDescribedBy(id, hint, error)}
         required={optionalMark ? undefined : true}
@@ -253,6 +257,51 @@ export type CheckProps = CheckOwn &
   );
 
 /**
+ * The drawn box of a checkbox or radio (carreta.css `.check .box`): the native
+ * input stays (it is what a label, a form and a journey use), without its
+ * native look: 24 px, 2 px edge, on = primary fill; the mark is drawn over it
+ * in on-primary, so it follows the dark appearance.
+ */
+const BOX_INPUT = (round: boolean) =>
+  cx(
+    "peer absolute inset-0 m-0 size-6 cursor-pointer appearance-none border-2 border-(--yt-edge) bg-(--yt-page)",
+    round ? "rounded-(--yt-radius-round)" : "rounded-(--yt-radius-tag)",
+    "checked:border-(--yt-primary) checked:bg-(--yt-primary)",
+    "hover:border-(--yt-ink)",
+    "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-(--yt-band)",
+    "aria-invalid:border-3 aria-invalid:border-(--yt-danger)",
+    FOCUS_RING,
+  );
+
+function ChoiceBox({ round, children }: { round: boolean; children: ReactNode }) {
+  return (
+    <span className="relative grid size-6 shrink-0 place-items-center">
+      {children}
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        aria-hidden="true"
+        focusable="false"
+        className="pointer-events-none absolute inset-0 hidden text-(--yt-on-primary) peer-checked:block"
+      >
+        {round ? (
+          <circle cx="12" cy="12" r="5" fill="currentColor" />
+        ) : (
+          <path
+            d="M6.5 12.5l3.5 3.5 7.5-8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="square"
+          />
+        )}
+      </svg>
+    </span>
+  );
+}
+
+/**
  * A checkbox or plain radio row (§5.2, §5.27): 24 px box (round for a radio),
  * the whole row ≥ 44 px. Starts unticked unless the caller says otherwise.
  * For a radio with a bold title and a sentence, use `Choice`.
@@ -269,24 +318,30 @@ export function Check({
   return (
     <div
       className={cx(
-        "flex min-h-11 items-start gap-3 py-2.5 has-disabled:text-(--yt-ink-muted)",
+        "flex min-h-11 gap-3 has-disabled:text-(--yt-ink-muted)",
+        description ? "items-start py-2" : "items-center",
         className,
       )}
       data-type={type}
     >
-      <input
-        type={type}
-        id={id}
-        className={cx(
-          "mt-0 size-6 shrink-0 accent-(--yt-primary)",
-          type === "radio" ? "rounded-(--yt-radius-round)" : "rounded-(--yt-radius-tag)",
-          FOCUS_RING,
-        )}
-        aria-describedby={description ? `${id}-description` : undefined}
-        {...input}
-      />
+      <ChoiceBox round={type === "radio"}>
+        <input
+          type={type}
+          id={id}
+          className={BOX_INPUT(type === "radio")}
+          aria-describedby={description ? `${id}-description` : undefined}
+          {...input}
+        />
+      </ChoiceBox>
       <div className="flex min-w-0 flex-1 flex-col">
-        <label htmlFor={id} className={cx(TYPE.body, "text-(--yt-ink)")}>
+        <label
+          htmlFor={id}
+          className={cx(
+            stepWithWeight("label", "font-normal"),
+            "cursor-pointer text-(--yt-ink) has-disabled:cursor-not-allowed",
+            KEEP.breakWord,
+          )}
+        >
           {label}
         </label>
         {description ? (
@@ -329,18 +384,18 @@ export function Choice({ id, title, sentence, className, ...input }: ChoiceProps
     <label
       htmlFor={id}
       className={cx(
-        "flex min-h-11 cursor-pointer items-start gap-3 rounded-(--yt-radius-control) border-2 border-(--yt-edge) p-4 has-checked:border-3 has-checked:border-(--yt-ink)",
+        "flex min-h-14 cursor-pointer items-start gap-3 rounded-(--yt-radius-control) border-2 border-(--yt-edge) p-4 text-(--yt-ink)",
+        // chosen: a 3 px primary edge; the padding gives back the extra pixel (§5.2)
+        "has-checked:border-3 has-checked:border-(--yt-primary) has-checked:p-[13px_15px]",
+        "has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:bg-(--yt-band) has-disabled:text-(--yt-ink-muted)",
         className,
       )}
     >
-      <input
-        type="radio"
-        id={id}
-        className={cx("size-6 shrink-0 accent-(--yt-primary)", FOCUS_RING)}
-        {...input}
-      />
-      <span className="flex flex-col">
-        <span className={cx(TYPE.body, "font-semibold text-(--yt-ink)")}>{title}</span>
+      <ChoiceBox round>
+        <input type="radio" id={id} className={BOX_INPUT(true)} {...input} />
+      </ChoiceBox>
+      <span className={cx("flex min-w-0 flex-col", KEEP.breakWord)}>
+        <span className={stepWithWeight("body", "font-bold")}>{title}</span>
         {sentence ? (
           <span className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{sentence}</span>
         ) : null}
@@ -373,16 +428,22 @@ export function Fieldset({
 }: FieldsetProps) {
   return (
     <fieldset
-      className={cx("flex flex-col gap-2", className)}
+      className={cx("m-0 flex min-w-0 flex-col gap-3 border-0 p-0", className)}
       aria-invalid={error ? true : undefined}
       {...rootAttrs(root)}
     >
-      <legend className={cx(size === "section" ? TYPE.section : TYPE.label, "text-(--yt-ink)")}>
+      <legend
+        className={cx(
+          size === "section" ? TYPE.section : TYPE.label,
+          "mb-2 p-0 text-(--yt-ink)",
+          KEEP.breakWord,
+        )}
+      >
         {legend}
       </legend>
       {hint ? <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{hint}</p> : null}
       {error ? (
-        <p className={cx(TYPE.label, "flex items-start gap-1 text-(--yt-danger)")}>
+        <p className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}>
           <Icon name="alerta" />
           {error}
         </p>
@@ -444,14 +505,21 @@ export function ScanField({
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescribedBy(inputId, hint, error)}
           data-testid={inputTestId}
-          className={cx(CONTROL, "relative rounded-r-none focus-visible:z-10")}
+          className={cx(
+            CONTROL_BOX,
+            // `.scan .input`: 56 px, 18 px words, an ink edge
+            "relative min-h-14 rounded-r-none border-(--yt-ink) focus-visible:z-10",
+            stepWithWeight("h3", "font-normal"),
+          )}
         />
         <button
           type="submit"
           data-testid={buttonTestId}
           className={cx(
-            "min-h-12 rounded-r-(--yt-radius-control) border-2 border-(--yt-primary) bg-(--yt-primary) px-4 text-(--yt-on-primary)",
+            "min-h-14 shrink-0 cursor-pointer rounded-r-(--yt-radius-control) border-2 border-(--yt-primary) bg-(--yt-primary) px-4 text-(--yt-on-primary)",
+            "hover:underline hover:underline-offset-3 active:translate-y-px active:shadow-[inset_0_3px_0_rgba(0,0,0,.25)]",
             TYPE.button,
+            KEEP.words,
             FOCUS_RING,
           )}
         >

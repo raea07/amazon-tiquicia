@@ -7,23 +7,23 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 import { type RootProps, rootAttrs } from "./root";
-import { BAND_RING, cx, TYPE } from "./style";
+import { BAND_RING, cx, FOCUS_RING, KEEP, stepWithWeight } from "./style";
 
 export type NoticeKind = "ok" | "info" | "warn" | "err" | "offline";
 
 export const NOTICE_KINDS: readonly NoticeKind[] = ["ok", "info", "warn", "err", "offline"];
 
 const KIND_CLASS: Record<NoticeKind, string> = {
-  ok: "border-t-3 border-(--yt-success) py-4",
-  info: "border-t-3 border-(--yt-ink) py-4",
+  ok: "border-t-3 border-(--yt-success) py-4 text-(--yt-ink)",
+  info: "border-t-3 border-(--yt-ink) py-4 text-(--yt-ink)",
   warn: cx("bg-(--yt-warning) p-4 text-(--yt-on-warning)", BAND_RING.warning),
-  err: "rounded-(--yt-radius-control) border-3 border-(--yt-danger) p-4",
-  offline: "border-t-3 border-(--yt-ink-muted) bg-(--yt-band) p-4",
+  err: "rounded-(--yt-radius-control) border-3 border-(--yt-danger) p-4 text-(--yt-ink)",
+  offline: "border-t-3 border-(--yt-ink-muted) bg-(--yt-band) p-4 text-(--yt-ink)",
 };
 
 const KIND_ICON: Record<NoticeKind, IconName> = {
   ok: "check",
-  info: "alerta",
+  info: "ayuda",
   warn: "alerta",
   err: "alerta",
   offline: "sin-red",
@@ -65,19 +65,26 @@ export function Notice({
       role={role === "none" ? undefined : role}
       tabIndex={tabIndex}
       data-kind={kind}
-      className={cx("flex gap-3", TYPE.label, "font-normal", KIND_CLASS[kind], className)}
+      className={cx(
+        "flex gap-3",
+        stepWithWeight("label", "font-normal"),
+        KIND_CLASS[kind],
+        className,
+      )}
       {...rootAttrs(root)}
     >
       <Icon
         name={KIND_ICON[kind]}
         size={24}
-        className={
-          kind === "ok" ? "text-(--yt-success)" : kind === "err" ? "text-(--yt-danger)" : undefined
-        }
+        className={cx(
+          "-mt-px",
+          kind === "ok" && "text-(--yt-success)",
+          kind === "err" && "text-(--yt-danger)",
+        )}
       />
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col">
         {title ? (
-          <p className={cx("font-semibold", kind === "err" && "text-(--yt-danger)")}>{title}</p>
+          <p className={cx("font-bold", kind === "err" && "text-(--yt-danger)")}>{title}</p>
         ) : null}
         {children ? <div>{children}</div> : null}
         {action ? <div className="mt-1">{action}</div> : null}
@@ -120,7 +127,13 @@ export function ErrorSummary({
       )}
       {...rootAttrs(root)}
     >
-      <h2 className={cx("flex items-center gap-2 text-(--yt-danger)", TYPE.h3, "font-bold")}>
+      <h2
+        className={cx(
+          "flex items-center gap-2 text-(--yt-danger)",
+          stepWithWeight("h3", "font-bold"),
+          KEEP.breakWord,
+        )}
+      >
         <Icon name="alerta" size={24} />
         {title}
       </h2>
@@ -129,7 +142,10 @@ export function ErrorSummary({
           <li key={error.fieldId}>
             <a
               href={`#${error.fieldId}`}
-              className="inline-flex min-h-11 items-center font-semibold text-(--yt-danger) underline"
+              className={cx(
+                "inline-flex min-h-11 items-center font-semibold text-(--yt-danger) underline underline-offset-3",
+                FOCUS_RING,
+              )}
             >
               {error.message}
             </a>
