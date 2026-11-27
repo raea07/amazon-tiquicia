@@ -1,5 +1,33 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { DEFAULT_LOCALE, isLocale, LOCALES, type Locale, type Messages, t } from "./index";
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  LOCALES,
+  type Locale,
+  type Messages,
+  storyWords,
+  t,
+} from "./index";
+
+/** Every key path of a message object, with the kind of each leaf. */
+function shape(value: unknown, prefix = ""): string[] {
+  if (typeof value === "string") return [`${prefix}:string`];
+  if (typeof value === "function") return [`${prefix}:function/${value.length}`];
+  return Object.entries(value as Record<string, unknown>)
+    .flatMap(([key, inner]) => shape(inner, prefix ? `${prefix}.${key}` : key))
+    .sort();
+}
+
+/** Every string a message object can produce (functions called with sample arguments). */
+function strings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value === "function") {
+    const args = Array.from({ length: value.length }, (_, i) => (i === 0 ? 2 : `x${i}`));
+    return [String((value as (...a: unknown[]) => unknown)(...args))];
+  }
+  return Object.values(value as Record<string, unknown>).flatMap(strings);
+}
 
 describe("@yuntera/i18n", () => {
   it("has Spanish and English, Spanish first and by default", () => {
@@ -14,8 +42,57 @@ describe("@yuntera/i18n", () => {
     expect(isLocale(undefined)).toBe(false);
   });
 
-  it("gives the same keys in both languages", () => {
-    expect(Object.keys(t("en")).sort()).toEqual(Object.keys(t("es")).sort());
+  it("gives the same keys, and the same kind of value, in both languages", () => {
+    expect(shape(t("en"))).toEqual(shape(t("es")));
+    expect(shape(storyWords("en"))).toEqual(shape(storyWords("es")));
+  });
+
+  it("holds the shared words the shells used to default to (§19.6)", () => {
+    expect(t("es").shell.skipToContent).toBe("Saltar al contenido");
+    expect(t("es").shell.sections).toBe("Secciones");
+    expect(t("es").busy.loading).toBe("Cargando…");
+    expect(t("es").password.show).toBe("Mostrar");
+    expect(t("es").password.hide).toBe("Ocultar");
+    expect(t("en").shell.skipToContent).toBe("Skip to content");
+  });
+
+  it("joins a count and its noun with a no-break space (§3 rule 8)", () => {
+    expect(t("es").bulk.chosen(2, "pedido", "pedidos")).toBe("2 pedidos elegidos");
+    expect(t("es").bulk.chosen(1, "producto", "productos")).toBe("1 producto elegido");
+    expect(t("en").bulk.chosen(3, "parcel", "parcels")).toBe("3 parcels chosen");
+    expect(t("es").form.errorSummary(1)).toBe("Revise 1 dato para continuar");
+    expect(t("es").form.errorSummary(2)).toBe("Revise 2 datos para continuar");
+  });
+
+  it("keeps the lockup descriptors in Spanish in English (§19.7)", () => {
+    expect(t("en").lockup).toEqual(t("es").lockup);
+  });
+
+  it("never writes a long weekday or month in short form, nor a bare ASCII minus in money", () => {
+    for (const locale of LOCALES) {
+      for (const text of [...strings(t(locale)), ...strings(storyWords(locale))]) {
+        expect(text).not.toMatch(/\b(lun|mar|mié|jue|vie|sáb|dom|ene|feb|nov|dic)\.\s/i);
+        expect(text).not.toMatch(/₡-/);
+      }
+    }
+  });
+
+  it("story data names no real contact: no e-mail other than the example, no phone, no code", () => {
+    for (const locale of LOCALES) {
+      for (const text of strings(storyWords(locale))) {
+        expect(text).not.toMatch(/\b\d{4}[- ]?\d{4}\b/); // a phone number
+        expect(text).not.toMatch(/@(?!ejemplo\.com|example\.com)/);
+      }
+    }
+  });
+
+  it("keeps every message file free of run-time imports, so plain Node can require it", () => {
+    for (const file of ["shared/es.ts", "shared/en.ts", "stories/es.ts", "stories/en.ts"]) {
+      const source = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
+      for (const line of source.split("\n").filter((l) => /^import\b/.test(l))) {
+        expect(line).toMatch(/^import type\b/);
+      }
+    }
   });
 
   it("types English from Spanish: same keys, strings and sentence builders", () => {

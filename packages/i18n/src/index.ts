@@ -9,11 +9,17 @@
  * database, the e-mails and the journeys share them.
  *
  * Shaped like packages/core: the source is consumed directly by Next.js and
- * Metro, with no build step, and the module has no run-time import.
+ * Metro, with no build step. The message files themselves have no run-time
+ * import, so plain Node can require them by path.
  */
 
-/** The two languages of the apps. Spanish is the default everywhere. */
-export type Locale = "es" | "en";
+import type { Locale, Messages } from "./messages";
+import { en as sharedEn } from "./shared/en";
+import { es as sharedEs } from "./shared/es";
+import { en as storiesEn } from "./stories/en";
+import { es as storiesEs } from "./stories/es";
+
+export type { Locale, Messages } from "./messages";
 
 export const LOCALES: readonly Locale[] = ["es", "en"];
 
@@ -25,33 +31,25 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /**
- * The type of a language's words, made from the Spanish object: the same
- * keys at every level; a string stays a string, and a function that builds a
- * sentence keeps its parameters («(n: number) => string»).
+ * Words several apps show: what the shared components of packages/ui,
+ * next-kit and expo-kit take as props (the shell, loading words, overlays,
+ * tables, pager, the password field…). One file per language in `src/shared/`.
  */
-export type Messages<T> = {
-  readonly [K in keyof T]: T[K] extends string
-    ? string
-    : T[K] extends (...args: infer A) => string
-      ? (...args: A) => string
-      : Messages<T[K]>;
-};
-
-/**
- * Words several apps show (the shells' «Saltar al contenido», «Secciones»,
- * «Cargando…»). Empty until the next-kit owner fills it in step 2b; the
- * owner may move each language into `src/shared/es.ts` and `en.ts`.
- */
-const sharedEs = {} as const;
-
-const sharedEn: Messages<typeof sharedEs> = {};
-
-/** The shared words in one language. */
 export type SharedMessages = Messages<typeof sharedEs>;
 
+/** The words and invented sample data of the story pages (`/sistema-interno`). */
+export type StoryMessages = Messages<typeof storiesEs>;
+
 const shared: Readonly<Record<Locale, SharedMessages>> = { es: sharedEs, en: sharedEn };
+
+const stories: Readonly<Record<Locale, StoryMessages>> = { es: storiesEs, en: storiesEn };
 
 /** The shared words of a language: `t("es")`. */
 export function t(locale: Locale): SharedMessages {
   return shared[locale];
+}
+
+/** The story pages' words and invented sample data in a language. */
+export function storyWords(locale: Locale): StoryMessages {
+  return stories[locale];
 }
