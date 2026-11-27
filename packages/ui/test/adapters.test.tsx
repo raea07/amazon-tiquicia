@@ -49,7 +49,7 @@ describe("which adapters are switched on (each switch is its own commit)", () =>
     expect(SWITCHES).toEqual({
       button: true,
       badge: true,
-      statusBadges: false,
+      statusBadges: true,
       alert: false,
       price: false,
     });
@@ -271,6 +271,39 @@ describe("§2.5.6 status badges → StatusTag", () => {
         viewer: "staff",
         locale: "es",
       });
+    });
+  }
+
+  // One test per row of §2.5.6 (status badges) and per status: today's props render StatusTag.
+  for (const status of statusValues("order_status")) {
+    it(`row: OrderStatusBadge ${status} renders StatusTag, as the shopper and as staff`, () => {
+      SWITCHES.statusBadges = true;
+      expect(html(<OrderStatusBadge status={status} />)).toBe(
+        html(<StatusTag kind="order_status" value={status} viewer="shopper" locale="es" />),
+      );
+      expect(html(<OrderStatusBadge status={status} viewer="staff" />)).toBe(
+        html(<StatusTag kind="order_status" value={status} viewer="staff" locale="es" />),
+      );
+    });
+  }
+
+  for (const status of statusValues("shipment_status")) {
+    it(`row: ShipmentStatusBadge ${status} renders StatusTag, as staff and as the shopper`, () => {
+      SWITCHES.statusBadges = true;
+      expect(html(<ShipmentStatusBadge status={status} />)).toBe(
+        html(<StatusTag kind="shipment_status" value={status} viewer="staff" locale="es" />),
+      );
+      expect(html(<ShipmentStatusBadge status={status} viewer="shopper" />)).toBe(
+        html(<StatusTag kind="shipment_status" value={status} viewer="shopper" locale="es" />),
+      );
+    });
+  }
+
+  for (const status of statusValues("invoice_status")) {
+    it(`row: invoiceStatusTagProps ${status} renders the staff word (next-kit draws it)`, () => {
+      expect(html(<StatusTag {...invoiceStatusTagProps({ status })} />)).toBe(
+        html(<StatusTag kind="invoice_status" value={status} viewer="staff" locale="es" />),
+      );
     });
   }
 
