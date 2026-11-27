@@ -35,9 +35,10 @@ import {
   type CarretaButtonProps,
   carretaButtonClass,
 } from "./carreta/button";
+import { Icon } from "./carreta/icon";
 import { Notice } from "./carreta/notice";
 import { rootAttrs } from "./carreta/root";
-import { cx } from "./carreta/style";
+import { cx, FOCUS_RING, TYPE } from "./carreta/style";
 import { Tag } from "./carreta/tag";
 
 export type { ButtonSize, ButtonVariant, Tone };
@@ -72,7 +73,10 @@ const BUTTON_SIZE: Record<ButtonSize, string> = {
  * was.
  */
 export function touchLinkClass(className?: string): string {
-  return cx("inline-flex min-h-11 -my-3 items-center text-link underline", className);
+  return cx(
+    "inline-flex min-h-11 -my-3 items-center text-(--yt-link) underline underline-offset-3",
+    className,
+  );
 }
 
 /** Today's options of `buttonClass` (§2.5.5 maps them; accepted until step 4 ends). */
@@ -137,10 +141,20 @@ export function Button(props: ButtonProps) {
 
 // ── Form fields ─────────────────────────────────────────────────────────────
 
-const CONTROL =
-  "block w-full min-h-11 rounded-md border border-border-strong bg-surface px-3 text-base text-ink " +
-  "placeholder:text-anil-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus " +
-  "aria-invalid:border-danger disabled:bg-surface-muted disabled:text-ink-muted";
+/**
+ * Today's fields keep their props and their DOM, and take the Carreta look
+ * of §5.2 (carreta.css `.input`): 48 px, a 2 px edge, Fira 16, hover ink
+ * edge, the ring, a dashed band when disabled, 3 px rojo with aria-invalid.
+ */
+const CONTROL = cx(
+  "block w-full min-w-0 min-h-12 rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page) px-3 text-(--yt-ink)",
+  TYPE.body,
+  FOCUS_RING,
+  "placeholder:text-(--yt-ink-muted) hover:border-(--yt-ink)",
+  "aria-invalid:border-3 aria-invalid:border-(--yt-danger)",
+  "disabled:border-dashed disabled:bg-(--yt-band) disabled:text-(--yt-ink-muted)",
+  "[&[readonly]]:border-(--yt-band) [&[readonly]]:bg-(--yt-band)",
+);
 
 interface FieldShellProps {
   label: string;
@@ -161,22 +175,30 @@ function FieldShell({
   children,
 }: FieldShellProps & { id: string; children: ReactNode }) {
   return (
-    <div className={cx("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-ink">
+    // §5.2: label above, the hint under the label, the error ABOVE the input.
+    <div className={cx("flex min-w-0 flex-col gap-2", className)}>
+      <label htmlFor={id} className={cx(TYPE.label, "text-(--yt-ink)")}>
         {label}
-        {optional ? <span className="ml-1 font-normal text-ink-muted">(opcional)</span> : null}
+        {optional ? (
+          <span className="ml-1 font-normal text-(--yt-ink-muted)">(opcional)</span>
+        ) : null}
       </label>
-      {children}
       {hint && !error ? (
-        <p id={`${id}-hint`} className="text-sm text-ink-muted">
+        <p id={`${id}-hint`} className={cx(TYPE.small, "text-(--yt-ink-muted)")}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-danger">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}
+        >
+          <Icon name="alerta" size={20} />
           {error}
         </p>
       ) : null}
+      {children}
     </div>
   );
 }
@@ -275,7 +297,7 @@ export function TextAreaField({
       <textarea
         id={id}
         rows={rows}
-        className={cx(CONTROL, "py-2")}
+        className={cx(CONTROL, "resize-y py-3")}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         required={!optional}
@@ -381,12 +403,7 @@ export function Alert({
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={cx("rounded-lg border border-border bg-surface shadow-sm", className)}
-      {...props}
-    />
-  );
+  return <div className={cx("border border-(--yt-rule) bg-(--yt-page)", className)} {...props} />;
 }
 
 export function EmptyState({
@@ -399,10 +416,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
-      <WheelGlyph className="size-12 text-celeste-300" />
-      <h2 className="font-display text-xl font-bold text-ink">{title}</h2>
-      {children ? <p className="max-w-md text-ink-muted">{children}</p> : null}
+    <div className="flex flex-col items-center gap-3 border-t border-(--yt-rule) px-6 py-12 text-center text-(--yt-ink)">
+      <WheelGlyph className="size-12 text-(--yt-wheel-rim)" />
+      <h2 className={cx(TYPE.section, "text-(--yt-ink) [overflow-wrap:break-word]")}>{title}</h2>
+      {children ? (
+        <p className={cx(TYPE.body, "max-w-md text-(--yt-ink-muted)")}>{children}</p>
+      ) : null}
       {action}
     </div>
   );
@@ -410,7 +429,13 @@ export function EmptyState({
 
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-arena-200", className)} />
+    <div
+      aria-hidden="true"
+      className={cx(
+        "animate-pulse rounded-(--yt-radius-tag) bg-(--yt-band) motion-reduce:animate-none",
+        className,
+      )}
+    />
   );
 }
 
@@ -440,8 +465,11 @@ export function WheelGlyph({ className, spin = false }: { className?: string; sp
 
 export function Spinner({ label = "Cargando…" }: { label?: string }) {
   return (
-    <span role="status" className="inline-flex items-center gap-2 text-ink-muted">
-      <WheelGlyph spin className="size-5 text-brand" />
+    <span
+      role="status"
+      className={cx("inline-flex items-center gap-2 text-(--yt-ink-muted)", TYPE.body)}
+    >
+      <WheelGlyph spin className="size-5 text-(--yt-ink)" />
       <span>{label}</span>
     </span>
   );

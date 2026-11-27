@@ -21,6 +21,7 @@ import {
   shipmentStatusTagProps,
 } from "./adapters";
 import { CarretaPrice, type CarretaPriceProps } from "./carreta/money";
+import { TYPE } from "./carreta/style";
 import { StatusTag, Tag } from "./carreta/tag";
 import { Badge, cx, type Tone } from "./primitives";
 
@@ -102,7 +103,11 @@ export function Stars({
   className?: string;
 }) {
   if (ratingCount === 0) {
-    return <span className={cx("text-sm text-ink-muted", className)}>Sin reseñas todavía</span>;
+    return (
+      <span className={cx(TYPE.small, "text-(--yt-ink-muted)", className)}>
+        Sin reseñas todavía
+      </span>
+    );
   }
   const average = ratingSum / ratingCount;
   const label = `${average.toLocaleString("es-CR", { maximumFractionDigits: 1 })} de 5`;
@@ -110,25 +115,29 @@ export function Stars({
 
   return (
     <span
-      className={cx("inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm", className)}
+      className={cx(
+        "inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-(--yt-ink)",
+        TYPE.small,
+        className,
+      )}
     >
       <span aria-hidden="true" className="inline-flex shrink-0">
         {[1, 2, 3, 4, 5].map((star) => (
           <svg key={star} viewBox="0 0 20 20" className="size-4" aria-hidden="true">
-            <path d={STAR_PATH} fill="var(--color-arena-300)" />
+            <path d={STAR_PATH} fill="none" stroke="currentColor" strokeWidth="1.2" />
             {filled >= star - 0.5 ? (
               <path
                 d={STAR_PATH}
-                fill="var(--color-rating)"
+                fill="currentColor"
                 className={filled >= star ? undefined : "[clip-path:inset(0_50%_0_0)]"}
               />
             ) : null}
           </svg>
         ))}
       </span>
-      <span className="whitespace-nowrap font-semibold text-ink">{label}</span>
+      <span className="whitespace-nowrap font-semibold">{label}</span>
       {showCount ? (
-        <span className="whitespace-nowrap text-ink-muted">
+        <span className="whitespace-nowrap text-(--yt-ink-muted)">
           ({ratingCount} {ratingCount === 1 ? "reseña" : "reseñas"})
         </span>
       ) : null}
