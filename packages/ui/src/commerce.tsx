@@ -5,6 +5,7 @@
 
 import {
   bayesianRating,
+  formatDay,
   formatPrice,
   type OrderStatus,
   type ShipmentStatus,
@@ -199,13 +200,34 @@ export function ShipmentStatusBadge({
   );
 }
 
-/** Dates as people write them in Costa Rica: "lunes 23 de noviembre". */
+/**
+ * A day as people write it (§10.4 long form), on the Costa Rica clock:
+ * «lunes 23 de noviembre», never abbreviated, no comma. A wrapper of core
+ * `formatDay` (§10.4 step 1), kept with today's signature so no page changes:
+ *
+ * - options with a `day` (every call that names a day): the long form, with
+ *   the year when the options ask for one («lunes 23 de noviembre de 2026»),
+ *   and the time after a comma when they ask for an hour;
+ * - options without a `day` (a month, «noviembre de 2026»): not a day, so
+ *   still written by `Intl` as before.
+ *
+ * Date-only strings (YYYY-MM-DD) are calendar dates and never shift.
+ */
 export function formatDate(
   value: string,
   options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" },
 ): string {
-  // Date-only strings are calendar dates, not instants: format them in UTC so
-  // the day never shifts with the viewer's timezone.
+  if (options.day === undefined) return formatMonth(value, options);
+  return formatDay(value, {
+    form: "long",
+    year: options.year !== undefined,
+    time: options.hour !== undefined,
+    locale: "es",
+  });
+}
+
+/** A month and year as before («noviembre de 2026»), in the Costa Rica calendar. */
+function formatMonth(value: string, options: Intl.DateTimeFormatOptions): string {
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
   return new Intl.DateTimeFormat("es-CR", {
     ...options,
@@ -213,5 +235,11 @@ export function formatDate(
   }).format(new Date(dateOnly ? `${value}T00:00:00Z` : value));
 }
 
+/**
+ * A moment with its day and time (§10.4): «viernes 27 de noviembre, 6:33 p. m.».
+ * The long form, because a page that uses this may be prerendered and cached,
+ * where no «now» exists to write «hoy» or «ayer»; the short form needs a `now`
+ * from a part of the page that is drawn per request (core `formatDay`).
+ */
 export const formatDateTime = (value: string) =>
-  formatDate(value, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  formatDay(value, { form: "long", time: true, locale: "es" });

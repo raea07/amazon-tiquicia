@@ -232,3 +232,14 @@ for (const value of ["2026-11-27", "2026-11-27T16:31:00Z", "2026-12-02T03:05:00Z
 }
 cases["formatDate options"] = () =>
   formatDate("2026-11-27T16:31:00Z", { day: "numeric", month: "long", year: "numeric" });
+// The other option sets the apps pass today (grep of apps/*/src at step 2).
+cases["formatDate weekday short day month short"] = () =>
+  formatDate("2026-12-02", { weekday: "short", day: "numeric", month: "short" });
+cases["formatDate day month short"] = () =>
+  formatDate("2026-11-27T16:31:00Z", { day: "numeric", month: "short" });
+cases["formatDate day month long"] = () =>
+  formatDate("2026-11-27", { day: "numeric", month: "long" });
+cases["formatDate day month short year"] = () =>
+  formatDate("2026-01-05T15:00:00Z", { day: "numeric", month: "short", year: "numeric" });
+cases["formatDate month year"] = () =>
+  formatDate("2025-03-14T15:00:00Z", { month: "long", year: "numeric" });
