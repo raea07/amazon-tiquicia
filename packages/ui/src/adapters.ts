@@ -40,7 +40,7 @@ export const SWITCHES: Record<"button" | "badge" | "statusBadges" | "alert" | "p
   /** `Alert({tone, title})` → `Notice` (§2.5.6). */
   alert: true,
   /** `Price({amountMinor, listAmountMinor, size})` without `locale` → the Carreta price (§5.12). */
-  price: false,
+  price: true,
 };
 
 // ── §2.5.5 Button kinds and sizes (web rows) ────────────────────────────────

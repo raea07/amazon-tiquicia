@@ -51,7 +51,7 @@ describe("which adapters are switched on (each switch is its own commit)", () =>
       badge: true,
       statusBadges: true,
       alert: true,
-      price: false,
+      price: true,
     });
   });
 });
@@ -438,6 +438,19 @@ describe("§5.12 today's Price → the Carreta price", () => {
       else expect(legacy).not.toContain("%<");
     },
   );
+
+  // One test per size of today's Price: the old props render the Carreta price.
+  it.each([
+    [undefined, "default"],
+    ["sm", "default"],
+    ["md", "default"],
+    ["lg", "xl"],
+  ] as const)("row: Price size=%s renders CarretaPrice %s", (size, carreta) => {
+    SWITCHES.price = true;
+    expect(html(<Price amountMinor={1950000} size={size} className="mt-1" />)).toBe(
+      html(<CarretaPrice amountMinor={1950000} locale="es" size={carreta} className="mt-1" />),
+    );
+  });
 
   it("with the switch on, Price keeps today's discount stamp as a Tag tone discount", () => {
     SWITCHES.price = true;
