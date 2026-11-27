@@ -128,7 +128,7 @@ const calendar = () =>
   const rowText = await text(row);
   log("listed:", rowText.slice(0, 200));
   check(
-    rowText.includes("GAM") && /\bEl [a-záéíóú]+, \d{1,2} de [a-z]+ ·/.test(rowText),
+    rowText.includes("GAM") && /\bEl [a-záéíóú]+ \d{1,2} de [a-z]+ ·/.test(rowText),
     "the closure is listed as one day",
   );
   await staff.screenshot({ path: SHOTS + "/csd1-closed.png", fullPage: true });
