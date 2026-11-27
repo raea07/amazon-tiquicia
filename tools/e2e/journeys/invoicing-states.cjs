@@ -118,9 +118,12 @@ const mode = (value) =>
     await ops.open(finance, "/comprobantes");
     return ops.mainText(finance);
   };
+  // Every order of this journey has the section. It streams in after the
+  // heading (a Suspense boundary of its own), so it is waited for, not counted
+  // once: a count right after the heading can find it not shown yet.
   const invoicesOf = async (orderPath) => {
     await web.openOrderPath(shopper, orderPath);
-    return web.orderDocumentsIfAny(shopper);
+    return web.orderDocuments(shopper);
   };
   async function order(slug, method, factura) {
     await web.open(shopper, `/p/${slug}`, "load");

@@ -646,17 +646,11 @@ Object.assign(module.exports, {
   cancelOrder,
 });
 
-/** The order page's «Comprobantes electrónicos» as one line, or "" when the page has none. */
-async function orderDocumentsIfAny(page) {
-  const section = main(page).getByRole("region", { name: "Comprobantes electrónicos" });
-  return (await section.count()) > 0 ? text(section) : "";
-}
-
 /** Waits for the order page's «Comprobantes electrónicos». */
 const waitForOrderDocuments = (page) =>
   main(page).getByRole("region", { name: "Comprobantes electrónicos" }).waitFor();
 
-Object.assign(module.exports, { orderDocumentsIfAny, waitForOrderDocuments });
+Object.assign(module.exports, { waitForOrderDocuments });
 
 // ── Reportar un problema ───────────────────────────────────────────────────
 
