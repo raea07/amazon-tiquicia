@@ -43,7 +43,7 @@ export function Wheel({ size, painted, label, className, ...root }: WheelProps) 
       data-wheel={painted ? "painted" : "unpainted"}
       {...rootAttrs(root)}
     >
-      {painted ? <circle cx="24" cy="24" r="19" fill="var(--yt-brand)" /> : null}
+      {painted ? <circle cx="24" cy="24" r="19" fill="var(--yt-app-shop)" /> : null}
       <circle cx="24" cy="24" r="20" fill="none" stroke="var(--yt-wheel-rim)" strokeWidth="4" />
       {spokes.map((angle) => (
         <line

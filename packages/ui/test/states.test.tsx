@@ -409,7 +409,7 @@ describe("Notice and error summary (§5.4)", () => {
 describe("Our own delivery (§4.1, §4.2, §5.5, §5.6)", () => {
   it("wheel: painted in brand and warning with a wheel-rim edge; unpainted all rim", () => {
     const painted = html(<Wheel size={24} painted label={null} />);
-    expect(painted).toContain("var(--yt-brand)");
+    expect(painted).toContain("var(--yt-app-shop)");
     expect(painted).toContain("var(--yt-wheel-rim)");
     expect(painted).toContain('aria-hidden="true"');
     expect(html(<Wheel size={48} painted={false} label="Nada todavía" />)).not.toContain(

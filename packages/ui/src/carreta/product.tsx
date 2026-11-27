@@ -212,7 +212,7 @@ export function QuantityStepper({
   return (
     <div
       className={cx(
-        "inline-flex flex-none items-center rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page)",
+        "inline-flex w-fit flex-none items-center rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page)",
         className,
       )}
       {...rootAttrs(root)}
