@@ -34,7 +34,7 @@ export const SWITCHES: Record<"button" | "badge" | "statusBadges" | "alert" | "p
   /** `Button` and `buttonClass` with `variant` (§2.5.5). */
   button: true,
   /** `Badge({tone})` → `Tag` (§2.5.6). */
-  badge: false,
+  badge: true,
   /** `OrderStatusBadge`, `ShipmentStatusBadge` → `StatusTag` (§2.5.6); next-kit's `InvoiceStatusBadge` uses `invoiceStatusTagProps`. */
   statusBadges: false,
   /** `Alert({tone, title})` → `Notice` (§2.5.6). */

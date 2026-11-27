@@ -48,7 +48,7 @@ describe("which adapters are switched on (each switch is its own commit)", () =>
   it("has exactly these switches on", () => {
     expect(SWITCHES).toEqual({
       button: true,
-      badge: false,
+      badge: true,
       statusBadges: false,
       alert: false,
       price: false,
@@ -176,6 +176,31 @@ describe("§2.5.6 Badge({tone}) → Tag", () => {
 
   it("Badge without a tone is neutral → notYet", () => {
     expect(tagPropsOfBadge({ children: "Nuevo" })).toEqual({ tone: "notYet", children: "Nuevo" });
+  });
+
+  // One test per row of §2.5.6 (Badge): today's props render the Tag.
+  it.each([
+    [undefined, "notYet"],
+    ["neutral", "notYet"],
+    ["info", "half"],
+    ["success", "ok"],
+    ["warning", "warn"],
+    ["danger", "err"],
+    ["promo", "plain"],
+  ] as const)("row: Badge tone=%s renders Tag %s", (tone, tag) => {
+    SWITCHES.badge = true;
+    expect(html(<Badge tone={tone}>Palabra</Badge>)).toBe(html(<Tag tone={tag}>Palabra</Tag>));
+  });
+
+  it("with the switch on, a Badge's className still places it", () => {
+    SWITCHES.badge = true;
+    expect(html(<Badge className="ml-2">x</Badge>)).toBe(
+      html(
+        <Tag tone="notYet" className="ml-2">
+          x
+        </Tag>,
+      ),
+    );
   });
 
   it("with the switch on, Badge renders the Tag", () => {
