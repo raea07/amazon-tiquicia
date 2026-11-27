@@ -1,0 +1,595 @@
+/**
+ * The API-first contract of the Carreta components (step 2a): each renders
+ * the right element, role, accessible name and state attributes, shows only
+ * the words it is given, and passes `id`, `data-testid` and `aria-*` to its
+ * root. The look (and a render test per state of §5) comes with the ui
+ * owner's fill; these tests must keep passing through it.
+ */
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  ArrivalDate,
+  Breadcrumbs,
+  CarretaButton,
+  CarretaPrice,
+  Check,
+  Choice,
+  CodeBlock,
+  CountBadge,
+  DangerZone,
+  DeliveryStrip,
+  DetailLayout,
+  Disclosure,
+  ErrorSummary,
+  Facts,
+  FieldInput,
+  FieldSelect,
+  Fieldset,
+  FieldTextArea,
+  HistoryList,
+  ICON_NAMES,
+  Icon,
+  KeyValue,
+  Lockup,
+  Monogram,
+  NOTICE_KINDS,
+  Notice,
+  PageHead,
+  Pager,
+  ProductCard,
+  QuantityStepper,
+  QueueItem,
+  RefusedScan,
+  RouteLine,
+  Rows,
+  ScanField,
+  SellerBlock,
+  ShopFace,
+  SkipLink,
+  StateBlock,
+  StatusTag,
+  TAG_TONES,
+  TabsRow,
+  Tag,
+  TaskRow,
+  UploadSlot,
+  VariantChoice,
+  Wheel,
+} from "../src/index";
+
+const html = renderToStaticMarkup;
+const ROOT = { id: "x-id", "data-testid": "x-test", "aria-describedby": "x-desc" } as const;
+
+/** The root element's opening tag carries the three pass-through attributes. */
+function expectRoot(markup: string) {
+  const open = markup.slice(0, markup.indexOf(">") + 1);
+  expect(open).toContain('id="x-id"');
+  expect(open).toContain('data-testid="x-test"');
+  expect(open).toContain('aria-describedby="x-desc"');
+}
+
+describe("Tag and StatusTag (§4.3, §5.3)", () => {
+  it.each(TAG_TONES)("tone %s: a span with the word and the tone", (tone) => {
+    const out = html(
+      <Tag tone={tone} {...ROOT}>
+        Palabra
+      </Tag>,
+    );
+    expect(out.startsWith("<span")).toBe(true);
+    expect(out).toContain(`data-tone="${tone}"`);
+    expect(out).toContain("<span>Palabra</span>");
+    expectRoot(out);
+  });
+
+  it("the sign is hidden from assistive technology; plain, brand and discount have none", () => {
+    expect(html(<Tag tone="half">En camino</Tag>)).toContain('aria-hidden="true"');
+    expect(html(<Tag tone="plain">Hecho en Costa Rica</Tag>)).not.toContain("aria-hidden");
+  });
+
+  it("StatusTag reads the sign and the word from packages/core, by viewer and language", () => {
+    const seller = html(
+      <StatusTag kind="order_status" value="confirmed" viewer="seller" locale="es" {...ROOT} />,
+    );
+    expect(seller).toContain("Por preparar");
+    expect(seller).toContain('data-tone="notYet"');
+    expectRoot(seller);
+    const shopper = html(
+      <StatusTag kind="order_status" value="confirmed" viewer="shopper" locale="en" />,
+    );
+    expect(shopper).toContain("Order confirmed");
+    expect(shopper).toContain('data-tone="done"');
+    const rescheduled = html(
+      <StatusTag
+        kind="shipment_status"
+        value="delivery_failed"
+        viewer="staff"
+        locale="es"
+        details={{ attemptCount: 0 }}
+      />,
+    );
+    expect(rescheduled).toContain("Reprogramado");
+  });
+
+  it("CountBadge shows the number and reads its words", () => {
+    const out = html(<CountBadge count={3} label="3 productos en el carrito" {...ROOT} />);
+    expect(out).toContain('<span aria-hidden="true">3</span>');
+    expect(out).toContain('<span class="sr-only">3 productos en el carrito</span>');
+    expectRoot(out);
+  });
+});
+
+describe("Notice and ErrorSummary (§5.4, §5.26)", () => {
+  it.each(NOTICE_KINDS)("kind %s", (kind) => {
+    const out = html(
+      <Notice kind={kind} title="Lo que pasó" {...ROOT}>
+        Lo que puede hacer.
+      </Notice>,
+    );
+    expect(out).toContain(`data-kind="${kind}"`);
+    expect(out).toContain(kind === "err" ? 'role="alert"' : 'role="status"');
+    expect(out).toContain("Lo que pasó");
+    expect(out).toContain("Lo que puede hacer.");
+    expectRoot(out);
+  });
+
+  it("announce none drops the role; tabIndex -1 lets focus move to it", () => {
+    const out = html(<Notice kind="warn" title="Pague" announce="none" tabIndex={-1} />);
+    expect(out).not.toContain("role=");
+    expect(out).toContain('tabindex="-1"');
+  });
+
+  it("the error summary links each field by id", () => {
+    const out = html(
+      <ErrorSummary
+        title="Revise 2 datos para continuar"
+        errors={[
+          { fieldId: "correo", message: "Escriba su correo." },
+          { fieldId: "telefono", message: "Escriba 8 números." },
+        ]}
+        {...ROOT}
+      />,
+    );
+    expect(out).toContain('role="alert"');
+    expect(out).toContain('tabindex="-1"');
+    expect(out).toContain('href="#correo"');
+    expect(out).toContain('href="#telefono"');
+    expect(out).toContain("<h2");
+    expectRoot(out);
+  });
+});
+
+describe("CarretaButton (§5.1)", () => {
+  it("is a button of type button by default, with its kind", () => {
+    const out = html(
+      <CarretaButton kind="outline" data-testid="x-test" id="x-id" aria-describedby="x-desc">
+        Volver
+      </CarretaButton>,
+    );
+    expect(out.startsWith('<button type="button"')).toBe(true);
+    expect(out).toContain('data-kind="outline"');
+    expectRoot(out);
+  });
+
+  it("loading says what is happening and sets aria-busy", () => {
+    const out = html(
+      <CarretaButton kind="primary" type="submit" loading="Agregando…">
+        Agregar al carrito
+      </CarretaButton>,
+    );
+    expect(out).toContain('aria-busy="true"');
+    expect(out).toContain("Agregando…");
+    expect(out).not.toContain("Agregar al carrito");
+  });
+
+  it("disabled and aria-disabled pass through", () => {
+    expect(
+      html(
+        <CarretaButton kind="primary" disabled>
+          Pagar
+        </CarretaButton>,
+      ),
+    ).toContain('disabled=""');
+    expect(
+      html(
+        <CarretaButton kind="primary" aria-disabled="true">
+          Pagar
+        </CarretaButton>,
+      ),
+    ).toContain('aria-disabled="true"');
+  });
+});
+
+describe("Fields (§5.2, §5.24, §10)", () => {
+  it("FieldInput: label for the id, hint and error described, error above the input, aria-invalid", () => {
+    const out = html(
+      <FieldInput
+        id="correo"
+        name="correo"
+        label="Correo"
+        hint="Le escribimos aquí"
+        error="Escriba un correo como nombre@ejemplo.com."
+        defaultValue="maria@"
+        data-testid="email"
+      />,
+    );
+    expect(out).toContain('<label for="correo"');
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain('aria-describedby="correo-error correo-hint"');
+    expect(out.indexOf("correo-error")).toBeLessThan(out.indexOf("<input"));
+    expect(out).toContain('value="maria@"');
+    expect(out).toContain('data-testid="email"');
+    expect(out).toContain('required=""');
+  });
+
+  it("optionalMark shows its words and makes the field optional", () => {
+    const out = html(<FieldInput id="t" name="t" label="Teléfono" optionalMark="(opcional)" />);
+    expect(out).toContain("(opcional)");
+    expect(out).not.toContain("required");
+  });
+
+  it("FieldSelect and FieldTextArea", () => {
+    expect(
+      html(
+        <FieldSelect id="d" name="d" label="Distrito">
+          <option value="1">San Pedro</option>
+        </FieldSelect>,
+      ),
+    ).toContain('<select id="d"');
+    expect(html(<FieldTextArea id="s" name="s" label="Señas" />)).toContain('<textarea id="s"');
+  });
+
+  it("Check starts unticked; Choice is a radio with its title", () => {
+    const check = html(<Check id="c" name="promos" label="Ofertas por correo" />);
+    expect(check).toContain('type="checkbox"');
+    expect(check).not.toContain("checked");
+    const choice = html(
+      <Choice id="r1" name="pago" value="sinpe" title="SINPE Móvil" sentence="Paga al instante." />,
+    );
+    expect(choice).toContain('type="radio"');
+    expect(choice).toContain("SINPE Móvil");
+  });
+
+  it("Fieldset has its legend; ScanField submits with Enter as search", () => {
+    expect(
+      html(
+        <Fieldset legend="Entrega" {...ROOT}>
+          x
+        </Fieldset>,
+      ),
+    ).toContain("<legend");
+    const scan = html(
+      <ScanField
+        inputId="codigo"
+        name="codigo"
+        label="Escanee o escriba cualquier código"
+        buttonLabel="Buscar"
+        inputTestId="scan"
+        {...ROOT}
+      />,
+    );
+    expect(scan).toContain('enterKeyHint="search"');
+    expect(scan).toContain('type="submit"');
+    expect(scan).toContain('data-testid="scan"');
+  });
+});
+
+describe("Our own delivery (§4.1, §4.2, §4.5, §5.5, §5.6)", () => {
+  it("Wheel: named image, or hidden when the words beside it say it", () => {
+    const named = html(<Wheel size={32} painted label="Aquí va su pedido" {...ROOT} />);
+    expect(named).toContain('role="img"');
+    expect(named).toContain('aria-label="Aquí va su pedido"');
+    expect(html(<Wheel size={48} painted={false} label={null} />)).toContain('aria-hidden="true"');
+  });
+
+  it("DeliveryStrip: the sentence and a zone link", () => {
+    const out = html(
+      <DeliveryStrip
+        order="Pida hoy antes de las 2 p. m."
+        arrival="y le llega mañana, en el GAM."
+        ownDrivers="Con nuestros propios repartidores."
+        zoneLink={{ href: "/zona", label: "Cambiar zona" }}
+        wheelLabel={null}
+        {...ROOT}
+      />,
+    );
+    expect(out.startsWith("<section")).toBe(true);
+    expect(out).toContain("<strong");
+    expect(out).toContain('href="/zona"');
+    expectRoot(out);
+  });
+
+  it("ArrivalDate and CodeBlock", () => {
+    expect(html(<ArrivalDate form="line">llega el viernes 27</ArrivalDate>)).toContain(
+      "llega el viernes 27",
+    );
+    const code = html(
+      <CodeBlock code="0000" title="Su código de entrega" sentence="Una frase." {...ROOT} />,
+    );
+    expect(code).toContain('translate="no"');
+    expectRoot(code);
+  });
+
+  it("RouteLine: an ordered list with the current station marked", () => {
+    const out = html(
+      <RouteLine
+        form="track"
+        label="Dónde va su pedido"
+        wheelLabel="Aquí va su pedido"
+        stations={[
+          { key: "a", label: "Confirmado", position: "done", positionWord: "Hecho" },
+          { key: "b", label: "En camino", position: "now", positionWord: "Ahora" },
+          { key: "c", label: "Entregado", position: "todo", positionWord: "Falta" },
+        ]}
+        {...ROOT}
+      />,
+    );
+    expect(out.startsWith("<ol")).toBe(true);
+    expect(out).toContain('aria-label="Dónde va su pedido"');
+    expect(out).toContain('aria-current="step"');
+    expect(out).toContain('aria-label="Aquí va su pedido"');
+    expect(out).toContain("Falta");
+    expectRoot(out);
+    const steps = html(
+      <RouteLine
+        form="steps"
+        label="Pasos"
+        wheelLabel="no se dibuja"
+        stations={[{ key: "1", label: "Paso 1", position: "now" }]}
+      />,
+    );
+    expect(steps).not.toContain("no se dibuja");
+  });
+});
+
+describe("Money (§5.12)", () => {
+  it("writes the amount with core formatPrice; the regular price has its words", () => {
+    const out = html(
+      <CarretaPrice
+        amountMinor={1600000}
+        locale="es"
+        size="xl"
+        regular={{ amountMinor: 1950000, label: "Precio regular:" }}
+        {...ROOT}
+      />,
+    );
+    expect(out).toContain("₡16\u202F000");
+    expect(out).toContain("<s>₡19\u202F500</s>");
+    expect(out).toContain("Precio regular:");
+    expectRoot(out);
+  });
+});
+
+describe("Sellers as people (§4.4, §5.8)", () => {
+  it("SellerBlock links the name; Monogram is decorative; ShopFace has the H1", () => {
+    const block = html(
+      <SellerBlock
+        name="Café Ejemplo"
+        href="/tienda/cafe-ejemplo"
+        trade="Café de altura"
+        lead="Vendido por"
+        {...ROOT}
+      />,
+    );
+    expect(block).toContain('href="/tienda/cafe-ejemplo"');
+    expect(block).toContain("Vendido por");
+    expectRoot(block);
+    expect(html(<Monogram name="café" />)).toContain(">C<");
+    expect(html(<ShopFace name="Café Ejemplo" trade="Café de altura" />)).toContain("<h1");
+  });
+});
+
+describe("Shop pieces (§5.7, §5.9, §5.33)", () => {
+  it("ProductCard: one link, the price, the delivery words", () => {
+    const out = html(
+      <ProductCard
+        href="/p/cafe"
+        name="Café molido 340 g"
+        image={<span>foto</span>}
+        amountMinor={450000}
+        locale="es"
+        delivery={{ form: "delivered", text: "Entregado por Yuntera" }}
+        {...ROOT}
+      />,
+    );
+    expect(out.match(/<a /g)?.length).toBe(1);
+    expect(out).toContain("₡4\u202F500");
+    expect(out).toContain("Entregado por Yuntera");
+    expectRoot(out);
+  });
+
+  it("QuantityStepper: two submit buttons with names; − disabled at 1", () => {
+    const out = html(
+      <QuantityStepper
+        name="cantidad"
+        value={1}
+        max={5}
+        decreaseLabel="Quitar uno"
+        increaseLabel="Agregar uno"
+        valueLabel="Cantidad"
+        {...ROOT}
+      />,
+    );
+    expect(out).toContain('aria-label="Quitar uno"');
+    expect(out).toContain('value="0" aria-label="Quitar uno" disabled=""');
+    expect(out).toContain('value="2" aria-label="Agregar uno"');
+    expect(out).toContain("<output");
+    expectRoot(out);
+  });
+
+  it("VariantChoice: links, the current one marked", () => {
+    const out = html(
+      <VariantChoice
+        legend="Elija el color"
+        options={[
+          { key: "a", href: "?variante=a", name: "Negro", sentence: "₡19 500", current: true },
+          { key: "b", href: "?variante=b", name: "Rojo", sentence: "₡19 500", current: false },
+        ]}
+        {...ROOT}
+      />,
+    );
+    expect(out).toContain('aria-current="true"');
+    expect(out).toContain('aria-label="Elija el color"');
+  });
+});
+
+describe("Structure (§5.10, §5.11, §5.15–5.17, §5.20–5.22, §5.29, §11)", () => {
+  it("PageHead: one h1 at the level's step", () => {
+    const out = html(<PageHead title="Pedidos" level="tool" {...ROOT} />);
+    expect(out).toContain("<h1");
+    expectRoot(out);
+  });
+
+  it("Rows and Facts are definition lists", () => {
+    const items = [{ key: "p", term: "Peso", value: "340 g" }];
+    expect(html(<Rows items={items} {...ROOT} />).startsWith("<dl")).toBe(true);
+    expect(html(<Facts items={items} />)).toContain("<dl");
+  });
+
+  it("TabsRow marks the current view with aria-current", () => {
+    const out = html(
+      <TabsRow
+        label="Vistas"
+        items={[
+          { key: "a", href: "?v=a", label: "Por preparar", count: "(3)", current: true },
+          { key: "b", href: "?v=b", label: "Todos", current: false },
+        ]}
+        {...ROOT}
+      />,
+    );
+    expect(out).toContain('aria-current="page"');
+    expect(out).toContain('aria-label="Vistas"');
+  });
+
+  it("Breadcrumbs: the last item is the current page, as text", () => {
+    const out = html(
+      <Breadcrumbs
+        label="Está en"
+        items={[
+          { key: "a", label: "Inicio", href: "/" },
+          { key: "b", label: "Café" },
+        ]}
+      />,
+    );
+    expect(out).toContain('aria-current="page"');
+    expect(out.match(/<a /g)?.length).toBe(1);
+  });
+
+  it("Disclosure is a details with a summary", () => {
+    const out = html(
+      <Disclosure summary="Cambiar" {...ROOT}>
+        x
+      </Disclosure>,
+    );
+    expect(out.startsWith("<details")).toBe(true);
+    expect(out).toContain("<summary");
+  });
+
+  it("Pager: Anterior disabled on page 1, Siguiente a link", () => {
+    const out = html(
+      <Pager
+        label="Páginas"
+        summary="Mostrando 1–7 de 214 pedidos. Página 1 de 31."
+        previous={{ href: null, label: "Anterior" }}
+        next={{ href: "?pagina=2", label: "Siguiente" }}
+        {...ROOT}
+      />,
+    );
+    expect(out).toContain('aria-disabled="true"');
+    expect(out).toContain('href="?pagina=2"');
+    expect(out.startsWith("<nav")).toBe(true);
+  });
+
+  it("DetailLayout, DangerZone, HistoryList, QueueItem", () => {
+    expect(html(<DetailLayout main="m" side="s" {...ROOT} />)).toContain("<aside");
+    expect(
+      html(
+        <DangerZone title="Cancelar" sentence="No se puede deshacer.">
+          b
+        </DangerZone>,
+      ),
+    ).toContain("<h2");
+    expect(
+      html(
+        <HistoryList
+          title="Historial"
+          items={[{ key: "1", sentence: "Algo pasó.", when: "hoy" }]}
+        />,
+      ),
+    ).toContain("<ol");
+    expect(
+      html(
+        <QueueItem thumbnail="t" kind="Devolución" reason="Llegó roto" context="c" actions="a" />,
+      ),
+    ).toContain("<article");
+  });
+
+  it("TaskRow: a zero count collapses to one line with no link", () => {
+    const zero = html(
+      <TaskRow
+        name="Por preparar"
+        count={0}
+        link={{ href: "/pedidos", label: "Ver" }}
+        zeroText="No hay nada que preparar."
+        {...ROOT}
+      />,
+    );
+    expect(zero).not.toContain("<a ");
+    expect(zero).toContain("No hay nada que preparar.");
+    expectRoot(zero);
+    const some = html(
+      <TaskRow
+        name="Por preparar"
+        count={4}
+        link={{ href: "/pedidos", label: "Ver los pedidos" }}
+        urgent="Urgente"
+        zeroText="-"
+      />,
+    );
+    expect(some).toContain('href="/pedidos"');
+    expect(some).toContain('data-tone="warn"');
+  });
+
+  it("KeyValue, StateBlock, SkipLink, Lockup", () => {
+    expectRoot(html(<KeyValue term="Ventas" value="₡1" {...ROOT} />));
+    const error = html(<StateBlock picture="error" title="No encontramos la página" {...ROOT} />);
+    expect(error).toContain("<h2");
+    expect(error).not.toContain("data-wheel");
+    expect(html(<StateBlock picture="delivery" title="Todavía no tiene pedidos." />)).toContain(
+      'data-wheel="unpainted"',
+    );
+    expect(html(<SkipLink href="#contenido" label="Saltar al contenido" />)).toContain(
+      'href="#contenido"',
+    );
+    const lockup = html(
+      <Lockup wordmark="yuntera" descriptor="vende" href="/" label="yuntera vende, inicio" />,
+    );
+    expect(lockup).toContain('aria-label="yuntera vende, inicio"');
+  });
+
+  it("UploadSlot and RefusedScan", () => {
+    const up = html(
+      <UploadSlot state="uploading" title="Subiendo foto 2" percent={40} percentText="40 %" />,
+    );
+    expect(up).toContain('role="progressbar"');
+    expect(up).toContain('aria-valuenow="40"');
+    expect(html(<UploadSlot state="failed" title="No se pudo subir la foto 3." />)).toContain(
+      'role="alert"',
+    );
+    expect(
+      html(<RefusedScan title="No es de esta ruta." sentence="Revise." action="b" {...ROOT} />),
+    ).toContain('role="alert"');
+  });
+});
+
+describe("Icon (§12)", () => {
+  it.each(ICON_NAMES)("%s is hidden from assistive technology", (name) => {
+    const out = html(<Icon name={name} />);
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).toContain('viewBox="0 0 24 24"');
+  });
+
+  it("draws the 39 icons of the reference pages", () => {
+    expect(ICON_NAMES).toHaveLength(39);
+  });
+});

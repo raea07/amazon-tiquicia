@@ -18,15 +18,30 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 import { useId } from "react";
+import {
+  type AlertTone,
+  type ButtonSize,
+  type ButtonVariant,
+  buttonPropsOf,
+  noticePropsOfAlert,
+  SWITCHES,
+  type Tone,
+  tagPropsOfBadge,
+} from "./adapters";
+import {
+  CarretaButton,
+  type CarretaButtonOptions,
+  type CarretaButtonProps,
+  carretaButtonClass,
+} from "./carreta/button";
+import { Notice } from "./carreta/notice";
+import { cx } from "./carreta/style";
+import { Tag } from "./carreta/tag";
 
-export function cx(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(" ");
-}
+export type { ButtonSize, ButtonVariant, Tone };
+export { cx };
 
 // ── Buttons ─────────────────────────────────────────────────────────────────
-
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_BASE =
   "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors " +
@@ -58,30 +73,63 @@ export function touchLinkClass(className?: string): string {
   return cx("inline-flex min-h-11 -my-3 items-center text-link underline", className);
 }
 
-/** Class names for anything that should look like a button (a link, for instance). */
-export function buttonClass(
-  options: { variant?: ButtonVariant; size?: ButtonSize; block?: boolean; className?: string } = {},
-): string {
+/** Today's options of `buttonClass` (§2.5.5 maps them; accepted until step 4 ends). */
+export interface LegacyButtonOptions {
+  /** @deprecated §2.5.5: use `kind`. */
+  variant?: ButtonVariant;
+  /** @deprecated §2.5.5: sm → "sm", md and lg → "default". */
+  size?: ButtonSize;
+  block?: boolean;
+  className?: string;
+  kind?: undefined;
+}
+
+/**
+ * Class names for anything that should look like a button (a link, for
+ * instance). With `kind` (§5.1) it gives the Carreta button; with today's
+ * `variant` it gives today's look until the button adapter is switched on.
+ */
+export function buttonClass(options: CarretaButtonOptions | LegacyButtonOptions = {}): string {
+  if (options.kind) return carretaButtonClass(options);
   const { variant = "primary", size = "md", block = false, className } = options;
+  if (SWITCHES.button) {
+    return carretaButtonClass({ ...buttonPropsOf({ variant, size }), block, className });
+  }
   return cx(BUTTON_BASE, BUTTON_VARIANT[variant], BUTTON_SIZE[size], block && "w-full", className);
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/** Today's `Button` props (accepted until step 4 ends). */
+export interface LegacyButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** @deprecated §2.5.5: use `kind`. */
   variant?: ButtonVariant;
+  /** @deprecated §2.5.5: sm → "sm", md and lg → "default". */
   size?: ButtonSize;
   block?: boolean;
+  kind?: undefined;
+  "data-testid"?: string;
 }
 
-export function Button({
-  variant,
-  size,
-  block,
-  className,
-  type = "button",
-  ...props
-}: ButtonProps) {
+/** `Button` takes the Carreta props (§5.1, `kind` required) or today's (`variant`). */
+export type ButtonProps = CarretaButtonProps | LegacyButtonProps;
+
+export function Button(props: ButtonProps) {
+  if (props.kind) return <CarretaButton {...props} />;
+  const { variant, size, block, className, type = "button", kind: _kind, ...rest } = props;
+  if (SWITCHES.button) {
+    return (
+      <CarretaButton
+        {...rest}
+        {...buttonPropsOf({ variant, size })}
+        block={block}
+        className={className}
+        type={type}
+      >
+        {rest.children ?? null}
+      </CarretaButton>
+    );
+  }
   return (
-    <button type={type} className={buttonClass({ variant, size, block, className })} {...props} />
+    <button type={type} className={buttonClass({ variant, size, block, className })} {...rest} />
   );
 }
 
@@ -237,8 +285,6 @@ export function TextAreaField({
 
 // ── Feedback ────────────────────────────────────────────────────────────────
 
-export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "promo";
-
 const BADGE_TONE: Record<Tone, string> = {
   neutral: "bg-anil-100 text-anil-800",
   info: "bg-celeste-100 text-celeste-900",
@@ -253,6 +299,19 @@ export function Badge({
   className,
   ...props
 }: ComponentProps<"span"> & { tone?: Tone }) {
+  if (SWITCHES.badge) {
+    const { children, id, "aria-label": ariaLabel } = props;
+    const testId = (props as { "data-testid"?: string })["data-testid"];
+    return (
+      <Tag
+        {...tagPropsOfBadge({ tone, children })}
+        id={id}
+        aria-label={ariaLabel}
+        data-testid={testId}
+        className={className}
+      />
+    );
+  }
   return (
     <span
       className={cx(
@@ -265,7 +324,7 @@ export function Badge({
   );
 }
 
-const ALERT_TONE: Record<Exclude<Tone, "neutral" | "promo">, string> = {
+const ALERT_TONE: Record<AlertTone, string> = {
   info: "border-celeste-300 bg-celeste-50 text-celeste-950",
   success: "border-selva-300 bg-selva-50 text-selva-900",
   warning: "border-maiz-300 bg-maiz-50 text-maiz-900",
@@ -279,13 +338,22 @@ export function Alert({
   className,
   "data-testid": testId,
 }: {
-  tone?: Exclude<Tone, "neutral" | "promo">;
+  tone?: AlertTone;
   title?: string;
   children?: ReactNode;
   className?: string;
   /** A stable hook for the browser journeys (SISTEMA §20.5). */
   "data-testid"?: string;
 }) {
+  if (SWITCHES.alert) {
+    return (
+      <Notice
+        {...noticePropsOfAlert({ tone, title, children })}
+        className={className}
+        data-testid={testId}
+      />
+    );
+  }
   return (
     <div
       // Errors interrupt; everything else is announced politely.

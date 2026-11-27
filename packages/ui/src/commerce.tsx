@@ -5,31 +5,45 @@
 
 import {
   bayesianRating,
-  format,
-  money,
+  formatPrice,
   type OrderStatus,
   type ShipmentStatus,
   type StatusViewer,
   statusWord,
   statusWordMap,
 } from "@yuntera/core";
+import { orderStatusTagProps, priceProps, SWITCHES, shipmentStatusTagProps } from "./adapters";
+import { CarretaPrice, type CarretaPriceProps } from "./carreta/money";
+import { StatusTag } from "./carreta/tag";
 import { Badge, cx, type Tone } from "./primitives";
 
-/** Formats céntimos for display: ₡12 500. */
-export const formatPrice = (amountMinor: number) => format(money(amountMinor));
+/**
+ * Formats céntimos for display: ₡12 500. The one helper of packages/core
+ * (§3 rule 5), re-exported so today's imports keep working.
+ */
+export { formatPrice };
 
-export function Price({
-  amountMinor,
-  listAmountMinor,
-  size = "md",
-  className,
-}: {
+/** Today's Price props (no `locale`); mapped by `priceProps` once the price adapter is on. */
+export interface LegacyPriceProps {
   amountMinor: number;
   /** A higher "precio regular", shown struck through with the saving. */
   listAmountMinor?: number | null;
+  /** @deprecated §5.12: lg → "xl", sm and md → "default". */
   size?: "sm" | "md" | "lg";
   className?: string;
-}) {
+  locale?: undefined;
+}
+
+/** `Price` takes the Carreta props (§5.12, `locale` required) or today's. */
+export type PriceProps = CarretaPriceProps | LegacyPriceProps;
+
+export function Price(props: PriceProps) {
+  if (props.locale) return <CarretaPrice {...props} />;
+  if (SWITCHES.price) return <CarretaPrice {...priceProps(props)} className={props.className} />;
+  return <LegacyPrice {...props} />;
+}
+
+function LegacyPrice({ amountMinor, listAmountMinor, size = "md", className }: LegacyPriceProps) {
   const hasDiscount = typeof listAmountMinor === "number" && listAmountMinor > amountMinor;
   const percentOff = hasDiscount
     ? Math.round((1 - amountMinor / (listAmountMinor as number)) * 100)
@@ -127,6 +141,7 @@ export function OrderStatusBadge({
   status: OrderStatus;
   viewer?: StatusViewer;
 }) {
+  if (SWITCHES.statusBadges) return <StatusTag {...orderStatusTagProps({ status, viewer })} />;
   return (
     <Badge tone={ORDER_TONE[status]}>{statusWord("order_status", status, { viewer }).word}</Badge>
   );
@@ -158,6 +173,7 @@ export function ShipmentStatusBadge({
   status: ShipmentStatus;
   viewer?: StatusViewer;
 }) {
+  if (SWITCHES.statusBadges) return <StatusTag {...shipmentStatusTagProps({ status, viewer })} />;
   return (
     <Badge tone={SHIPMENT_TONE[status]}>
       {statusWord("shipment_status", status, { viewer }).word}
