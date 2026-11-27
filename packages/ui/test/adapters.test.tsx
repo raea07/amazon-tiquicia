@@ -44,10 +44,10 @@ afterEach(() => {
   Object.assign(SWITCHES, saved);
 });
 
-describe("every switch is off in the API commit (no screen changed)", () => {
-  it("has all five switches off", () => {
+describe("which adapters are switched on (each switch is its own commit)", () => {
+  it("has exactly these switches on", () => {
     expect(SWITCHES).toEqual({
-      button: false,
+      button: true,
       badge: false,
       statusBadges: false,
       alert: false,
@@ -100,6 +100,58 @@ describe("§2.5.5 Button kinds and sizes (web)", () => {
         </CarretaButton>,
       ),
     );
+  });
+
+  // One test per row of §2.5.5 (web): today's props render the Carreta button.
+  it.each([
+    [undefined, undefined, "primary", "default"],
+    ["primary", "md", "primary", "default"],
+    ["secondary", "md", "outline", "default"],
+    ["ghost", "md", "linkButton", "default"],
+    ["danger", "md", "danger", "default"],
+    ["primary", "sm", "primary", "sm"],
+    ["secondary", "sm", "outline", "sm"],
+    ["ghost", "sm", "linkButton", "sm"],
+    ["primary", "lg", "primary", "default"],
+    ["secondary", "lg", "outline", "default"],
+  ] as const)(
+    "row: Button variant=%s size=%s renders CarretaButton %s %s",
+    (variant, size, kind, carreta) => {
+      SWITCHES.button = true;
+      expect(
+        html(
+          <Button variant={variant} size={size} name="accion" value="1">
+            Guardar
+          </Button>,
+        ),
+      ).toBe(
+        html(
+          <CarretaButton kind={kind} size={carreta} name="accion" value="1">
+            Guardar
+          </CarretaButton>,
+        ),
+      );
+      expect(buttonClass({ variant, size })).toBe(carretaButtonClass({ kind, size: carreta }));
+    },
+  );
+
+  it("with the switch on, a small button is 44 px with a mouse too (never today's 36)", () => {
+    SWITCHES.button = true;
+    const classes = buttonClass({ variant: "ghost", size: "sm" }).split(" ");
+    expect(classes).toContain("min-h-11");
+    expect(classes).not.toContain("min-h-9");
+  });
+
+  it("with the switch on, disabled, aria-* and data-testid reach the button", () => {
+    SWITCHES.button = true;
+    const out = html(
+      <Button disabled aria-describedby="nota" data-testid="pagar">
+        Pagar
+      </Button>,
+    );
+    expect(out).toContain('disabled=""');
+    expect(out).toContain('aria-describedby="nota"');
+    expect(out).toContain('data-testid="pagar"');
   });
 
   it("with the switch off, `kind` still gives the Carreta button", () => {

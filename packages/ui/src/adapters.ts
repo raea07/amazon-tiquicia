@@ -32,7 +32,7 @@ export type AlertTone = Exclude<Tone, "neutral" | "promo">;
 /** Which of today's exports render the Carreta component. All off in the API commit. */
 export const SWITCHES: Record<"button" | "badge" | "statusBadges" | "alert" | "price", boolean> = {
   /** `Button` and `buttonClass` with `variant` (§2.5.5). */
-  button: false,
+  button: true,
   /** `Badge({tone})` → `Tag` (§2.5.6). */
   badge: false,
   /** `OrderStatusBadge`, `ShipmentStatusBadge` → `StatusTag` (§2.5.6); next-kit's `InvoiceStatusBadge` uses `invoiceStatusTagProps`. */
