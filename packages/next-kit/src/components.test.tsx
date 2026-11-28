@@ -22,6 +22,7 @@ import { BulkBar } from "./client/bulk-bar";
 import { DateField, FormResult, isoToTyped, PasswordField, typedToIso } from "./client/fields";
 import { FormMessage, SubmitButton } from "./client/forms";
 import { ConfirmDialog, Menu, Overlay } from "./client/overlays";
+import { fitPadding } from "./client/slide-frame";
 import { formatInvoiceAmount, InvoiceStatusBadge } from "./fiscal-document";
 import { AppBar, PageHeader, Stat } from "./heads";
 import { AppShell } from "./shell";
@@ -347,8 +348,88 @@ describe("DataTable of §5.13", () => {
     expect(out).toContain("Deslice la tabla");
     // The total rides under the name and its own column hides on a narrow frame.
     expect(out).toMatch(
-      /Ana<span class="hidden @max-\[36em\]\/cmp:mt-1 @max-\[36em\]\/cmp:block">₡1950000/,
+      /Ana<span class="hidden @max-\[36em\]\/cmp:mt-1 @max-\[36em\]\/cmp:block whitespace-nowrap tabular-nums">₡1950000/,
     );
+  });
+
+  it("compare: the frozen part is at most 60 % of the frame and the scroll padding follows it (§2.3, §9.2)", () => {
+    const plain = html(
+      <DataTable
+        caption="Pedidos"
+        layout="compare"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        empty={null}
+      />,
+    );
+    // The fixed calc(52px + 9em + 8px) was 348 px at 200 % text: wider than a 288 px frame.
+    expect(plain).not.toContain("9em+8px");
+    // Without a box the name is held at the left edge, with the ink edge, at most 60 % of the frame.
+    const name = plain.match(/<td class="([^"]*)" data-frozen="">Ana/)?.[1] ?? "";
+    expect(name).toContain("@max-[36em]/cmp:left-0");
+    expect(name).toContain("@max-[36em]/cmp:shadow-[inset_-2px_0_0_var(--yt-ink)]");
+    expect(name).toContain("@max-[36em]/cmp:max-w-[min(9em,60cqi)]");
+    expect(name).toContain("@max-[22em]/cmp:max-w-[min(6.5em,60cqi)]");
+    expect(plain).toContain("@max-[36em]/cmp:[scroll-padding-left:calc(min(9em,60cqi)+8px)]");
+    // With a box: 52 px, then the name, the two together at most 60 %.
+    const chosen = html(
+      <DataTable
+        caption="Pedidos"
+        layout="compare"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        selectable={{ name: "pedidos", value: (r) => r.id, label: (r) => `Elegir ${r.name}` }}
+        empty={null}
+      />,
+    );
+    expect(chosen).toContain("@max-[36em]/cmp:left-[52px]");
+    expect(chosen).toContain("@max-[36em]/cmp:max-w-[min(9em,calc(60cqi-52px))]");
+    expect(chosen).toContain(
+      "@max-[36em]/cmp:[scroll-padding-left:calc(52px+min(9em,calc(60cqi-52px))+8px)]",
+    );
+  });
+
+  it("compare: on focus the frame's padding is the frozen cells' real width, leaving room for a cell", () => {
+    const styleOf = new Map<object, Record<string, string>>();
+    vi.stubGlobal("getComputedStyle", (el: object) => styleOf.get(el) ?? {});
+    const cell = (right: number, sticky = true) => {
+      const c = { getBoundingClientRect: () => ({ right }) };
+      styleOf.set(c, { position: sticky ? "sticky" : "static" });
+      return c;
+    };
+    const frame = (width: number, cells: object[]) => {
+      const props: Record<string, string> = {};
+      const f = {
+        clientWidth: width,
+        getBoundingClientRect: () => ({ left: 16 }),
+        querySelectorAll: () => cells,
+        style: {
+          removeProperty: (name: string) => {
+            delete props[name];
+          },
+          set scrollPaddingLeft(value: string) {
+            props["scroll-padding-left"] = value;
+          },
+        },
+      };
+      styleOf.set(f, { scrollPaddingRight: "24px" });
+      return { f, props };
+    };
+    // 200 % text at 320 px: a 288 px frame, the name column 179 px wide → 187 px.
+    const fits = frame(288, [cell(16 + 179)]);
+    fitPadding(fits.f as unknown as HTMLElement);
+    expect(fits.props["scroll-padding-left"]).toBe("187px");
+    // A frozen part wider than the frame leaves at least one 44 px cell: 288 − 24 − 44.
+    const wide = frame(288, [cell(16 + 52), cell(16 + 52 + 300)]);
+    fitPadding(wide.f as unknown as HTMLElement);
+    expect(wide.props["scroll-padding-left"]).toBe("220px");
+    // A wide frame (nothing sticky): the stylesheet's padding is kept.
+    const none = frame(800, [cell(200, false)]);
+    fitPadding(none.f as unknown as HTMLElement);
+    expect(none.props["scroll-padding-left"]).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 
   it("selection: plain checkboxes with the row's name, ticked from the page", () => {

@@ -11,9 +11,12 @@
  *   «Ordenar por» field above its cards there (`SortChoice`, built from
  *   `sortChoices`).
  * - `compare` (T7b): under 36em of frame the first two columns (the box and
- *   the person) stay frozen with a 2 px ink edge and the rest slides inside
- *   the frame only; a column marked `under` rides under the frozen name, so
- *   the total is visible however far the table is slid.
+ *   the person) stay frozen with a 2 px ink edge, together at most 60 % of
+ *   the frame, and the rest slides inside the frame only; a column marked
+ *   `under` rides under the frozen name, so the total is visible however far
+ *   the table is slid. The frame's scroll padding follows the frozen
+ *   columns' real width (`SlideFrame`), so a focused cell is never left
+ *   under them, at any text size.
  *
  * Sorting is a link per header (`?orden=`), read on the server: no client
  * state. Selection is ordinary checkboxes inside the page's bulk form; the
@@ -45,7 +48,10 @@ export interface DataTableColumn<Row> {
   render: (row: Row) => ReactNode;
   /** The header becomes a link that sorts by this column (needs the table's `sort`). */
   sort?: "asc" | "desc" | true;
-  /** T7b: a key column (at most two, the first human). */
+  /**
+   * T7b: the key column (the person or the order), held on a narrow frame
+   * beside the row's box. Only the first column marked is held.
+   */
   frozen?: boolean;
   /** Money and counts: `end`, tabular, never wrapping. */
   align?: "start" | "end";
@@ -194,18 +200,45 @@ const TD_MONEY = cx(
 const TD_STATUS = "min-w-[8.5em] @max-[40em]/cards:min-w-0";
 const TD_ACTIONS = "@max-[40em]/cards:col-span-full";
 
-// T7b (compare): frozen key columns under 36em of frame.
+// T7b (compare): frozen key columns under 36em of frame. The frozen part is
+// the row's box (52 px, when the rows can be chosen) and the name column:
+// 9em, 6.5em under 22em, and never more than 60 % of the frame with the box
+// (§9.2), so the sliding part always keeps 40 % of the frame for a cell. The
+// frame's scroll padding is that width plus 8 px (§2.3); `SlideFrame` then
+// sets it from the frozen cells' real width (a long word can widen them),
+// never above what leaves room for a cell.
 const WRAP_COMPARE = cx(
-  "@max-[36em]/cmp:overflow-x-auto @max-[36em]/cmp:[scroll-padding-left:calc(52px+9em+8px)] @max-[36em]/cmp:[scroll-padding-right:24px]",
+  "@max-[36em]/cmp:overflow-x-auto @max-[36em]/cmp:[scroll-padding-right:24px]",
   // Controls in a frame that clips draw their ring inside (§2.3).
   "[&_a:focus-visible]:-outline-offset-4 [&_button:focus-visible]:-outline-offset-4 [&_input:focus-visible]:-outline-offset-4",
 );
-const FROZEN_FIRST =
+const PAD_WITH_BOX = cx(
+  "@max-[36em]/cmp:[scroll-padding-left:calc(52px+min(9em,calc(60cqi-52px))+8px)]",
+  "@max-[22em]/cmp:[scroll-padding-left:calc(52px+min(6.5em,calc(60cqi-52px))+8px)]",
+);
+const PAD_NAME_ONLY = cx(
+  "@max-[36em]/cmp:[scroll-padding-left:calc(min(9em,60cqi)+8px)]",
+  "@max-[22em]/cmp:[scroll-padding-left:calc(min(6.5em,60cqi)+8px)]",
+);
+/** The row's box: 52 px at the left edge. */
+const FROZEN_BOX =
   "@max-[36em]/cmp:sticky @max-[36em]/cmp:left-0 @max-[36em]/cmp:z-[2] @max-[36em]/cmp:w-[52px] @max-[36em]/cmp:min-w-[52px] @max-[36em]/cmp:bg-(--yt-page)";
-const FROZEN_SECOND = cx(
-  "@max-[36em]/cmp:sticky @max-[36em]/cmp:left-[52px] @max-[36em]/cmp:z-[2] @max-[36em]/cmp:bg-(--yt-page)",
-  "@max-[36em]/cmp:w-[9em] @max-[36em]/cmp:min-w-[9em] @max-[36em]/cmp:max-w-[9em] @max-[36em]/cmp:shadow-[inset_-2px_0_0_var(--yt-ink)]",
-  "@max-[22em]/cmp:w-[6.5em] @max-[22em]/cmp:min-w-[6.5em] @max-[22em]/cmp:max-w-[6.5em]",
+const FROZEN_NAME = cx(
+  "@max-[36em]/cmp:sticky @max-[36em]/cmp:z-[2] @max-[36em]/cmp:bg-(--yt-page) @max-[36em]/cmp:shadow-[inset_-2px_0_0_var(--yt-ink)]",
+);
+/** The name column after the box. */
+const FROZEN_NAME_AFTER_BOX = cx(
+  FROZEN_NAME,
+  "@max-[36em]/cmp:left-[52px]",
+  "@max-[36em]/cmp:w-[min(9em,calc(60cqi-52px))] @max-[36em]/cmp:min-w-[min(9em,calc(60cqi-52px))] @max-[36em]/cmp:max-w-[min(9em,calc(60cqi-52px))]",
+  "@max-[22em]/cmp:w-[min(6.5em,calc(60cqi-52px))] @max-[22em]/cmp:min-w-[min(6.5em,calc(60cqi-52px))] @max-[22em]/cmp:max-w-[min(6.5em,calc(60cqi-52px))]",
+);
+/** The name column at the left edge (rows that cannot be chosen). */
+const FROZEN_NAME_FIRST = cx(
+  FROZEN_NAME,
+  "@max-[36em]/cmp:left-0",
+  "@max-[36em]/cmp:w-[min(9em,60cqi)] @max-[36em]/cmp:min-w-[min(9em,60cqi)] @max-[36em]/cmp:max-w-[min(9em,60cqi)]",
+  "@max-[22em]/cmp:w-[min(6.5em,60cqi)] @max-[22em]/cmp:min-w-[min(6.5em,60cqi)] @max-[22em]/cmp:max-w-[min(6.5em,60cqi)]",
 );
 const FROZEN_HEAD = "@max-[36em]/cmp:z-[3] @max-[36em]/cmp:bg-(--yt-band)";
 const NARROW_HIDE = "@max-[36em]/cmp:hidden";
@@ -280,11 +313,14 @@ function CarretaDataTable<Row>({
   const riders = (key: string) => columns.filter((c) => c.under === key);
   const lead = columns.find((c) => !c.actions)?.key;
   const choices = sort ? sortChoices(columns, sort) : [];
+  // On a narrow frame only the first frozen column (the name) is held, beside the box.
+  const name = frozen[0];
+  /** A column that rides under the held name on a narrow frame (its own column hides there). */
+  const rides = (column: DataTableColumn<Row>) =>
+    !cards && name !== undefined && column.under === name;
   const position = (key: string) => {
-    if (cards) return "";
-    const index = frozen.indexOf(key);
-    if (index === -1) return "";
-    return selectable || index === 1 ? FROZEN_SECOND : FROZEN_FIRST;
+    if (cards || key !== name) return "";
+    return selectable ? FROZEN_NAME_AFTER_BOX : FROZEN_NAME_FIRST;
   };
   return (
     <div
@@ -322,7 +358,13 @@ function CarretaDataTable<Row>({
           />
         </div>
       ) : null}
-      <SlideFrame className={cx("relative", cards ? null : WRAP_COMPARE)}>
+      <SlideFrame
+        className={cx(
+          "relative",
+          cards ? null : WRAP_COMPARE,
+          cards ? null : selectable ? PAD_WITH_BOX : PAD_NAME_ONLY,
+        )}
+      >
         <table className={cx(TABLE, cards && TABLE_CARDS)}>
           <caption
             className={
@@ -336,7 +378,11 @@ function CarretaDataTable<Row>({
           <thead className={cards ? THEAD_CARDS : undefined}>
             <tr>
               {selectable ? (
-                <th scope="col" className={cx(TH, !cards && FROZEN_FIRST, !cards && FROZEN_HEAD)}>
+                <th
+                  scope="col"
+                  className={cx(TH, !cards && FROZEN_BOX, !cards && FROZEN_HEAD)}
+                  data-frozen={cards ? undefined : ""}
+                >
                   {selectable.allLabel ? (
                     <SelectAll
                       name={selectable.name}
@@ -366,9 +412,10 @@ function CarretaDataTable<Row>({
                     column.align === "end" && "text-right",
                     column.status && TD_STATUS,
                     position(column.key),
-                    !cards && frozen.includes(column.key) && FROZEN_HEAD,
-                    !cards && column.under && NARROW_HIDE,
+                    !cards && column.key === name && FROZEN_HEAD,
+                    rides(column) && NARROW_HIDE,
                   )}
+                  data-frozen={!cards && column.key === name ? "" : undefined}
                 >
                   <SortHead column={column} sort={sort} />
                 </th>
@@ -382,7 +429,10 @@ function CarretaDataTable<Row>({
               return (
                 <tr key={key} className={cx(TR, cards && TR_CARDS, selectable && TR_CHOSEN)}>
                   {selectable ? (
-                    <td className={cx(TD, cards && TD_CARDS, !cards && FROZEN_FIRST)}>
+                    <td
+                      className={cx(TD, cards && TD_CARDS, !cards && FROZEN_BOX)}
+                      data-frozen={cards ? undefined : ""}
+                    >
                       <label className={CHECK_CELL}>
                         <input
                           type="checkbox"
@@ -410,13 +460,21 @@ function CarretaDataTable<Row>({
                           column.status && TD_STATUS,
                           column.actions && TD_ACTIONS,
                           position(column.key),
-                          !cards && column.under && NARROW_HIDE,
+                          rides(column) && NARROW_HIDE,
                         )}
+                        data-frozen={!cards && column.key === name ? "" : undefined}
                       >
                         {column.render(row)}
-                        {!cards && frozen.includes(column.key)
+                        {!cards && column.key === name
                           ? riders(column.key).map((rider) => (
-                              <span key={rider.key} className={NARROW_ONLY}>
+                              <span
+                                key={rider.key}
+                                // A total under the name never breaks (§3 rule 8): it widens the column instead.
+                                className={cx(
+                                  NARROW_ONLY,
+                                  rider.align === "end" && "whitespace-nowrap tabular-nums",
+                                )}
+                              >
                                 {rider.render(row)}
                               </span>
                             ))
@@ -448,7 +506,7 @@ type RowProps = { className?: string; children?: ReactNode };
  * (fragments are opened). A row or cell drawn by a component of the caller
  * is left as it is: it keeps working, but it gets no label and does not turn
  * into a card under 40em, so in development the adapter says so in the
- * console. All 35 callers in apps/ write their rows inline.
+ * console. All 17 callers in apps/ write their rows inline.
  */
 /**
  * The children with every fragment opened (`<>{rows}</>` and keyed
