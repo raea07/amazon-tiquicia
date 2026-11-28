@@ -14,7 +14,7 @@ import { CarretaButton } from "./button";
 import { Wheel } from "./delivery";
 import { Icon } from "./icon";
 import { Price } from "./price";
-import { textOf, withAlpha } from "./style";
+import { focusVisible, textOf, withAlpha } from "./style";
 
 export interface StateBlockProps {
   /**
@@ -103,7 +103,7 @@ export function RefusedScan({
         style={(state) => [
           styles.refusedButton,
           { backgroundColor: c.onDanger, borderColor: c.onDanger },
-          (state as { focused?: boolean }).focused
+          focusVisible(state)
             ? { outlineWidth: 3, outlineStyle: "solid", outlineColor: c.onDanger, outlineOffset: 2 }
             : null,
         ]}

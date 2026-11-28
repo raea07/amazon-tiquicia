@@ -28,12 +28,12 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { useTheme } from "../theme/provider";
 import type { Theme } from "../theme/tokens";
 import { Icon, type IconName } from "./icon";
-import { rippleOf, textOf } from "./style";
+import { focusVisible, rippleOf, textOf } from "./style";
 
 const ringOf = (colour: string) =>
   ({ outlineWidth: 3, outlineStyle: "solid", outlineColor: colour, outlineOffset: -6 }) as const;
 
-const isFocused = (state: unknown) => (state as { focused?: boolean }).focused === true;
+const isFocused = focusVisible;
 
 export interface HeaderAction {
   /** The word of the action (never an icon alone). */

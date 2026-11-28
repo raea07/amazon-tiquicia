@@ -18,7 +18,7 @@
  *   those characters itself.
  */
 
-import type { TextStyle } from "react-native";
+import { Platform, type TextStyle } from "react-native";
 import type { TextStep, Theme } from "../theme/tokens";
 
 export type StepName = keyof Theme["type"];
@@ -70,4 +70,21 @@ export interface PhoneRootProps {
   testID?: string;
   /** Read instead of the visible words (only where the visible words are not enough). */
   accessibilityLabel?: string;
+}
+
+/*
+ * The focus ring of §2.3 is drawn on :focus-visible: after the keyboard
+ * moved focus, not after a tap or a click. react-native-web tells a
+ * Pressable only that it is focused, so on the web export the last kind of
+ * input is remembered here. On a phone the system draws its own focus.
+ */
+let keyboardFocus = false;
+if (Platform.OS === "web" && typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (keyboardFocus = true), true);
+  window.addEventListener("pointerdown", () => (keyboardFocus = false), true);
+}
+
+/** True when a Pressable is focused and focus came from the keyboard (web export). */
+export function focusVisible(state: unknown): boolean {
+  return keyboardFocus && (state as { focused?: boolean }).focused === true;
 }

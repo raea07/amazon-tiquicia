@@ -27,7 +27,7 @@ import {
 } from "react-native";
 import { useTheme } from "../theme/provider";
 import type { Theme } from "../theme/tokens";
-import { PRESSED_SHIFT, rippleOf, textOf, withAlpha } from "./style";
+import { focusVisible, PRESSED_SHIFT, rippleOf, textOf, withAlpha } from "./style";
 
 export type ButtonKind = "primary" | "outline" | "danger" | "onBand" | "ghostBand" | "linkButton";
 export const BUTTON_KINDS: readonly ButtonKind[] = [
@@ -236,7 +236,7 @@ export function CarretaButton({
       android_ripple={android && !inactive ? rippleOf(theme) : undefined}
       style={(state) => {
         const { pressed } = state;
-        const focused = (state as { focused?: boolean }).focused === true;
+        const focused = focusVisible(state);
         return [
           styles.base,
           frame,
