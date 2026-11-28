@@ -200,6 +200,9 @@ export function CarretaButton({
     loading,
   });
   const shade = withAlpha(theme.palette.noche, 0.25);
+  // data-kind and data-size on the web export (react-native-web's dataSet),
+  // for the stories run's target check; native ignores it.
+  const data = { dataSet: { kind, size } } as object;
   const android = Platform.OS === "android";
 
   if (href !== undefined && !inactive) {
@@ -208,6 +211,7 @@ export function CarretaButton({
         <Pressable
           role="link"
           testID={testID}
+          {...data}
           // One flat style object: on the web, Link (asChild) passes the
           // child's style straight to the DOM, which takes no function.
           style={StyleSheet.flatten([styles.base, frame, style])}
@@ -228,6 +232,7 @@ export function CarretaButton({
       aria-busy={loading !== undefined}
       disabled={inactive}
       testID={testID}
+      {...data}
       android_ripple={android && !inactive ? rippleOf(theme) : undefined}
       style={(state) => {
         const { pressed } = state;
