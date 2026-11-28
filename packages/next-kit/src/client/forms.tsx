@@ -8,8 +8,11 @@ import {
   buttonKindOf,
   buttonSizeOf,
   CarretaButton,
+  cx,
   FieldInput,
+  FOCUS_RING,
   SWITCHES,
+  stepWithWeight,
   TextAreaField,
   TextField,
 } from "@yuntera/ui";
@@ -214,7 +217,11 @@ export function SignInForm({
       </SubmitButton>
       <Link
         href="/recuperar"
-        className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-link underline"
+        className={cx(
+          "inline-flex min-h-11 items-center self-start text-(--yt-link) underline underline-offset-3",
+          stepWithWeight("small", "font-semibold"),
+          FOCUS_RING,
+        )}
       >
         Olvidé mi contraseña
       </Link>

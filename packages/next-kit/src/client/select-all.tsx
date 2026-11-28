@@ -14,6 +14,7 @@ export function SelectAll({
   label,
   cellClass,
   boxClass,
+  visibleLabel,
 }: {
   /** The rows' boxes' `name`. */
   name: string;
@@ -23,6 +24,11 @@ export function SelectAll({
   label: string;
   cellClass: string;
   boxClass: string;
+  /**
+   * The card layout has no head, so there the box stands above the cards
+   * with its words beside it, visible.
+   */
+  visibleLabel?: string;
 }) {
   const box = useRef<HTMLInputElement>(null);
 
@@ -77,7 +83,7 @@ export function SelectAll({
           from.dispatchEvent(new Event("change", { bubbles: true }));
         }}
       />
-      <span className="sr-only">{label}</span>
+      {visibleLabel ? <span>{visibleLabel}</span> : <span className="sr-only">{label}</span>}
     </label>
   );
 }

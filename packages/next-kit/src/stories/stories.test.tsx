@@ -93,6 +93,15 @@ describe.each(APPS)("the %s story route", (app) => {
   });
 });
 
+it("the fiscal document keeps a rate with its % (U+00A0), and the sign-in link is a Carreta link", () => {
+  const html = render("seller", "es");
+  expect(html).toContain("general 13\u00a0%");
+  expect(html).not.toMatch(/general 13 %/);
+  expect(html).toMatch(
+    /<a [^>]*class="[^"]*text-\(--yt-link\)[^"]*"[^>]*href="\/recuperar"|<a [^>]*href="\/recuperar"[^>]*class="[^"]*text-\(--yt-link\)/,
+  );
+});
+
 it("the shop's code block shows dots, never digits", () => {
   const html = render("web", "es");
   const block = html.slice(html.indexOf(storyWords("es").shop.codeTitle) - 400);

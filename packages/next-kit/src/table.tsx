@@ -269,6 +269,19 @@ function CarretaDataTable<Row>({
           {slideHint}
         </p>
       ) : null}
+      {cards && selectable?.allLabel ? (
+        // The card layout draws no head: its «Elegir todos» stands above the cards.
+        <div className={cx(TYPE.label, "hidden @max-[40em]/cards:flex")}>
+          <SelectAll
+            name={selectable.name}
+            form={selectable.form}
+            label={selectable.allLabel}
+            visibleLabel={selectable.allLabel}
+            cellClass={cx(CHECK_CELL, "justify-start gap-3 pr-2")}
+            boxClass={CHECKBOX}
+          />
+        </div>
+      ) : null}
       <div className={cx("relative", cards ? null : WRAP_COMPARE)}>
         <table className={cx(TABLE, cards && TABLE_CARDS)}>
           <caption

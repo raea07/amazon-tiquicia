@@ -231,7 +231,11 @@ export function FiscalDocumentView({
                   {formatInvoiceAmount(line.subtotal)}
                 </dd>
                 <dt>
-                  IVA {IVA_RATE[line.tax.tarifa_code]?.name.toLowerCase() ?? `${line.tax.rate} %`}
+                  {/* §3 rule 8: a rate and its % never part (U+00A0). */}
+                  IVA{" "}
+                  {(
+                    IVA_RATE[line.tax.tarifa_code]?.name.toLowerCase() ?? `${line.tax.rate} %`
+                  ).replace(/ %/g, "\u00a0%")}
                 </dt>
                 <dd className="text-right whitespace-nowrap">
                   {formatInvoiceAmount(line.net_tax)}

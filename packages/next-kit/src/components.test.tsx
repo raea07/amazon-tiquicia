@@ -312,6 +312,12 @@ describe("DataTable of §5.13", () => {
     const box = tagWith(head, 'type="checkbox"');
     expect(box).not.toContain("name=");
     expect(tagWith(head, "<label")).toContain("min-h-11 min-w-11");
+    // The card layout has no head: there the box stands above the cards, its words visible.
+    const above = out.slice(0, out.indexOf("<table"));
+    expect(above).toContain("hidden @max-[40em]/cards:flex");
+    expect(above).toMatch(
+      /<input type="checkbox"[^>]*><span>Elegir todas las filas<\/span><\/label>/,
+    );
   });
 
   it("matches `table.t` of the reference: head 0 12 px, card labels 14/20, a visible caption across the cards", () => {
