@@ -38,6 +38,5 @@ export const languageErrors = {
 
 export const languageApi = ({ call }: Caller) => ({
   /** The language switch, for a signed-in person: stores their own language. */
-  setLocale: (locale: ProfileLocale) =>
-    call("set_locale", { p_locale: locale }, localeChoice),
+  setLocale: (locale: ProfileLocale) => call("set_locale", { p_locale: locale }, localeChoice),
 });
