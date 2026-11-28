@@ -20,8 +20,8 @@ None of this is in a store build: the testers' shopper app is still 0.1.0
 readers, real mail programs and English screens.
 
 **Step 2 of the Carreta rebuild, the shared components, was built on 27 and
-28 November 2026 on branch `worktree-wf_8f482176-110-14`, on top of the main
-line at `b2bb399`** (decisions
+28 November 2026 and joined to the main line on 28 November 2026, on top of
+`b2bb399`** (decisions
 [58](docs/02-architecture/decisions.md#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)
 and 70 to 75). `packages/ui`, `packages/next-kit` and `packages/expo-kit`
 hold the Carreta components, and today's shared pieces draw them. So every
@@ -71,8 +71,16 @@ inside sliding frames checked at 200 % text. The 8 other rings and 8 runs
 with sideways scroll at 200 % text are caused only by the web shop's own
 header (below). With the old scroll padding put back, the new check fails
 on the console's compare table at 320 px (4 runs); with the old large price,
-the split check fails on the shop's buy box (4 runs). Not run again after
-this check: the other 29 browser journeys and the phone journeys. Known and
+the split check fails on the shop's buy box (4 runs). The supervisor then
+ran everything once more from outside, in lane 14 at `0f32336`, with no
+result taken from a task cache: lint with 0 errors, typecheck (21 tasks),
+the unit tests (18 tasks), 51 SQL files, the contract tests twice (250 of
+250 each time), all 35 browser journeys in one run, the selector, word,
+touch-target and compare guards, all 19 phone journeys with their guards,
+the story switch off (`/sistema-interno` answers 404 on the four websites
+and the four phone exports draw no story screen), the web story
+measurements (60 runs, 0 with findings) and the phone story measurements
+(64 runs, 0 failed), and `error-reports` with the stand-in tracker. Known and
 not fixed in this step: the web shop's own header is 223 px tall at 390
 px, so a focused control can sit under it (the story's product card ring at
 390 px), and with 200 % text it widens the page by 11 px at 390 px and 81 px
@@ -92,7 +100,9 @@ The compare table's frame is measured at 200 % text only on the story
 pages; no app page uses that layout yet. Not verified: a real phone or tablet, screen readers,
 the scanner's touch signal on a device, dark mode inside an app, print, and
 English on real pages (only the story pages have it). None of this is on the
-test websites or in a store build.
+test websites or in a store build: the test websites still run `e7e8cd1`,
+and this step goes there only when the owner agrees, because every page
+would show the new pieces inside today's layouts.
 
 Wave 9 was joined with this branch, on top of stage 1, on 27 November 2026: the support desk
 inside the staff console (Casos, the customer view, saved answers and the
