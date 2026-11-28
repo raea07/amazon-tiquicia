@@ -1,0 +1,523 @@
+/**
+ * Render tests of next-kit's shared components (SISTEMA.md §20.3): one test
+ * per adapter of §2.5.6 that today's props render the Carreta component, and
+ * the states of the new pieces. Plain react-dom/server, no DOM: what needs a
+ * browser (focus moved, trapped and returned; Escape; the drawer) is measured
+ * by tools/e2e/stories/run.cjs on the story pages.
+ */
+
+import {
+  ErrorSummary,
+  invoiceStatusTagProps,
+  KeyValue,
+  Notice,
+  PageHead,
+  StatusTag,
+  SWITCHES,
+} from "@yuntera/ui";
+import { Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BulkBar } from "./client/bulk-bar";
+import { DateField, FormResult, isoToTyped, PasswordField, typedToIso } from "./client/fields";
+import { FormMessage, SubmitButton } from "./client/forms";
+import { ConfirmDialog, Menu, Overlay } from "./client/overlays";
+import { InvoiceStatusBadge } from "./fiscal-document";
+import { AppBar, PageHeader, Stat } from "./heads";
+import { AppShell } from "./shell";
+import { DataTable, type DataTableColumn } from "./table";
+
+// forms.tsx reaches the account Server Actions, which refuse to load outside the server.
+vi.mock("server-only", () => ({}));
+
+const html = (node: React.ReactNode) => renderToStaticMarkup(node);
+
+/** The first opening tag that contains `attribute`, whatever the order of its attributes. */
+const tagWith = (out: string, attribute: string) =>
+  out.match(/<[a-z]+\b[^>]*>/g)?.find((tag) => tag.includes(attribute)) ?? "";
+
+afterEach(() => {
+  SWITCHES.button = false;
+  SWITCHES.statusBadges = false;
+});
+
+describe("adapters of §2.5.6", () => {
+  it("PageHeader renders PageHead at the work-tool level, with the same props", () => {
+    const actions = <button type="button">Nuevo</button>;
+    expect(
+      html(
+        <PageHeader title="Pedidos" actions={actions}>
+          Los pedidos de hoy.
+        </PageHeader>,
+      ),
+    ).toBe(
+      html(
+        <PageHead level="tool" title="Pedidos" actions={actions}>
+          Los pedidos de hoy.
+        </PageHead>,
+      ),
+    );
+  });
+
+  it("Stat renders a KeyValue row and passes data-testid through", () => {
+    const out = html(
+      <Stat label="Pedidos de hoy" value={12} hint="Desde las 6" data-testid="hoy" />,
+    );
+    expect(out).toBe(
+      html(<KeyValue term="Pedidos de hoy" value={12} hint="Desde las 6" data-testid="hoy" />),
+    );
+    expect(out).toContain('data-testid="hoy"');
+  });
+
+  it("Stat's warning and danger tones become a stamp with the ! sign, not a coloured border", () => {
+    const warn = html(<Stat label="Entregas fallidas" value={2} tone="warning" />);
+    const err = html(<Stat label="Paquetes atrasados" value={1} tone="danger" />);
+    expect(warn).toContain('data-tone="warn"');
+    expect(err).toContain('data-tone="err"');
+    expect(warn).toMatch(/!/);
+    expect(warn + err).not.toMatch(/border-warning|border-danger/);
+  });
+
+  it("DataTable({caption, head, children}) renders the card table with the head as labels", () => {
+    const out = html(
+      <DataTable caption="Pedidos" head={["Pedido", "Recibe", "Total"]}>
+        <tr>
+          <td>YT-000001</td>
+          <td>Ana</td>
+          <td className="tabular-nums">₡19 500</td>
+        </tr>
+      </DataTable>,
+    );
+    expect(out).toContain('data-layout="cards"');
+    expect(out).toContain('<caption class="sr-only">Pedidos</caption>');
+    // The title cell has no label; the others carry their column's name.
+    expect(out).not.toMatch(/<td[^>]*data-label="Pedido"/);
+    expect(out).toMatch(/<td[^>]*data-label="Recibe"/);
+    // The caller's own classes are kept on the cell.
+    expect(tagWith(out, 'data-label="Total"')).toContain("tabular-nums");
+    // §9.4: the forced minimum width is gone; the card layout is a container query.
+    expect(out).not.toContain("min-w-[40rem]");
+    expect(out).toContain("@container/cards");
+    expect(out).toContain("@max-[40em]/cards:hidden");
+  });
+
+  it("DataTable({caption, head, children}) opens fragments: a wrapped row is a card like the others", () => {
+    const out = html(
+      <DataTable caption="Pedidos" head={["Pedido", "Recibe"]}>
+        <>
+          <tr>
+            <td>YT-000001</td>
+            <td>Ana</td>
+          </tr>
+        </>
+        <Fragment key="b">
+          <>
+            <tr>
+              <td>YT-000002</td>
+              <>
+                <td>Luis</td>
+              </>
+            </tr>
+          </>
+        </Fragment>
+      </DataTable>,
+    );
+    const rows = out.match(/<tr class="[^"]*@max-\[40em\]\/cards:grid/g) ?? [];
+    expect(rows).toHaveLength(2);
+    expect(out).toMatch(/<td data-label="Recibe"[^>]*>Ana<\/td>/);
+    expect(out).toMatch(/<td data-label="Recibe"[^>]*>Luis<\/td>/);
+  });
+
+  it("FormMessage renders the Notice of FormResult: err as alert, ok as status, focusable", () => {
+    const err = html(<FormMessage state={{ error: "No pudimos guardar." }} />);
+    const ok = html(<FormMessage state={{ ok: "Guardamos sus avisos." }} />);
+    expect(err).toContain(
+      html(
+        <Notice kind="err" tabIndex={-1} className="outline-offset-2">
+          No pudimos guardar.
+        </Notice>,
+      ),
+    );
+    expect(err).toContain('role="alert"');
+    expect(err).toContain('tabindex="-1"');
+    expect(ok).toContain('role="status"');
+    expect(ok).toContain('data-kind="ok"');
+    expect(html(<FormMessage state={{}} />)).toBe("");
+  });
+
+  it("SubmitButton keeps today's button until ui switches Button, then renders the Carreta one", () => {
+    const before = html(<SubmitButton variant="secondary">Guardar</SubmitButton>);
+    expect(before).not.toContain("data-kind");
+    SWITCHES.button = true;
+    const after = html(
+      <SubmitButton variant="secondary" size="sm">
+        Guardar
+      </SubmitButton>,
+    );
+    expect(after).toContain('data-kind="outline"');
+    expect(after).toContain('data-size="sm"');
+    expect(after).toContain('type="submit"');
+  });
+
+  it("InvoiceStatusBadge follows the ui status-badge switch to StatusTag", () => {
+    expect(html(<InvoiceStatusBadge status="accepted" />)).not.toContain("data-tone");
+    SWITCHES.statusBadges = true;
+    expect(html(<InvoiceStatusBadge status="accepted" />)).toBe(
+      html(<StatusTag {...invoiceStatusTagProps({ status: "accepted" })} />),
+    );
+  });
+});
+
+describe("AppShell keeps its layout and takes the Carreta skip link", () => {
+  it("has the skip link, a banner with the measured id, the sections nav and main", () => {
+    const out = html(
+      <AppShell app="ops" nav={<span>enlaces</span>}>
+        <p>página</p>
+      </AppShell>,
+    );
+    expect(out).toMatch(/<a href="#contenido"[^>]*>Saltar al contenido<\/a>/);
+    expect(out).toContain('<header id="yt-cabecera"');
+    expect(out).toContain('aria-label="Secciones"');
+    expect(out).toContain('<main id="contenido"');
+  });
+
+  it("takes its two words as props (§19.6)", () => {
+    const out = html(
+      <AppShell app="ops" nav={<span />} skipLabel="Skip to content" navLabel="Sections">
+        <p />
+      </AppShell>,
+    );
+    expect(out).toContain(">Skip to content</a>");
+    expect(out).toContain('aria-label="Sections"');
+  });
+});
+
+interface Row {
+  id: string;
+  name: string;
+  total: number;
+}
+const ROWS: Row[] = [
+  { id: "a", name: "Ana", total: 1950000 },
+  { id: "b", name: "Luis", total: 875000 },
+];
+const COLUMNS: DataTableColumn<Row>[] = [
+  { key: "nombre", label: "Recibe", frozen: true, sort: true, render: (r) => r.name },
+  { key: "total", label: "Total", align: "end", under: "nombre", render: (r) => `₡${r.total}` },
+  { key: "acciones", label: "Acciones", actions: true, render: () => "Abrir" },
+];
+const SORT = {
+  key: "nombre",
+  dir: "asc" as const,
+  href: (key: string) => `?orden=${key}`,
+  words: { ascending: "orden ascendente", descending: "orden descendente" },
+};
+
+describe("DataTable of §5.13", () => {
+  it("cards: a labelled cell per column, money top right, sort as a link with aria-sort", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        sort={SORT}
+        empty={<p>Nada</p>}
+      />,
+    );
+    expect(out).toContain('data-layout="cards"');
+    expect(out).toContain('aria-sort="ascending"');
+    expect(out).toMatch(
+      /<a href="\?orden=nombre"[^>]*>Recibe<span class="sr-only">, orden ascendente<\/span>/,
+    );
+    expect(out).toMatch(/<td[^>]*class="[^"]*@max-\[40em\]\/cards:col-start-2/);
+    // The actions cell carries no label and spans the card.
+    expect(out).not.toMatch(/data-label="Acciones"/);
+    expect(out).toContain("@max-[40em]/cards:col-span-full");
+  });
+
+  it("compare: the frozen name carries the total under it, and the hint is drawn", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        layout="compare"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        slideHint="Deslice la tabla"
+        empty={<p>Nada</p>}
+      />,
+    );
+    expect(out).toContain('data-layout="compare"');
+    expect(out).toContain("@max-[36em]/cmp:sticky");
+    expect(out).toContain("Deslice la tabla");
+    // The total rides under the name and its own column hides on a narrow frame.
+    expect(out).toMatch(
+      /Ana<span class="hidden @max-\[36em\]\/cmp:mt-1 @max-\[36em\]\/cmp:block">₡1950000/,
+    );
+  });
+
+  it("selection: plain checkboxes with the row's name, ticked from the page", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        selectable={{
+          name: "ids",
+          value: (r) => r.id,
+          label: (r) => `Elegir ${r.name}`,
+          checked: ["b"],
+        }}
+        empty={<p>Nada</p>}
+      />,
+    );
+    const ana = tagWith(out, 'value="a"');
+    const luis = tagWith(out, 'value="b"');
+    // The 44 px cell is the box's label, and it names the row.
+    expect(tagWith(out, "<label")).toContain("min-h-11 min-w-11");
+    expect(out).toContain('<span class="sr-only">Elegir Ana</span></label>');
+    for (const attribute of ['<input type="checkbox"', 'name="ids"', 'value="a"']) {
+      expect(ana).toContain(attribute);
+    }
+    expect(ana).not.toContain("checked");
+    expect(luis).toContain('checked=""');
+    // `tr.sel`: a row whose box is ticked (now or from the page) is banded with a 4 px ink edge.
+    expect(tagWith(out, "<tr class").replace(/&amp;/g, "&").replace(/&gt;/g, ">")).toContain(
+      "[&:has(>td>label>input:checked)>td:first-child]:shadow-[inset_4px_0_0_var(--yt-ink)]",
+    );
+    // Without `allLabel` the head's box cell names the table for screen readers.
+    expect(out).toMatch(/<th scope="col"[^>]*><span class="sr-only">Pedidos<\/span><\/th>/);
+  });
+
+  it("selection: the head's «Elegir todos» box when its words are given, posting nothing", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        selectable={{
+          name: "ids",
+          value: (r) => r.id,
+          label: (r) => `Elegir ${r.name}`,
+          allLabel: "Elegir todas las filas",
+        }}
+        empty={<p>Nada</p>}
+      />,
+    );
+    const head = out.slice(out.indexOf("<thead"), out.indexOf("</thead>"));
+    expect(head).toContain('<span class="sr-only">Elegir todas las filas</span>');
+    const box = tagWith(head, 'type="checkbox"');
+    expect(box).not.toContain("name=");
+    expect(tagWith(head, "<label")).toContain("min-h-11 min-w-11");
+    // The card layout has no head: there the box stands above the cards, its words visible.
+    const above = out.slice(0, out.indexOf("<table"));
+    expect(above).toContain("hidden @max-[40em]/cards:flex");
+    expect(above).toMatch(
+      /<input type="checkbox"[^>]*><span>Elegir todas las filas<\/span><\/label>/,
+    );
+  });
+
+  it("matches `table.t` of the reference: head 0 12 px, card labels 14/20, a visible caption across the cards", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos de muestra"
+        captionVisible
+        columns={[
+          COLUMNS[0] as DataTableColumn<Row>,
+          { key: "estado", label: "Estado", render: () => "Listo" },
+        ]}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        empty={<p>Nada</p>}
+      />,
+    );
+    const th = tagWith(out, '<th scope="col"');
+    expect(th).toContain("px-3 py-0");
+    expect(th).not.toContain("py-2");
+    expect(tagWith(out, 'data-label="Estado"')).toContain(
+      "@max-[40em]/cards:before:text-[14px]/[20px]",
+    );
+    expect(tagWith(out, "<caption")).toContain("@max-[40em]/cards:block @max-[40em]/cards:w-full");
+  });
+
+  it("no rows: only the empty state", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        columns={COLUMNS}
+        rows={[]}
+        rowKey={(r: Row) => r.id}
+        empty={<p>Nada</p>}
+      />,
+    );
+    expect(out).toBe("<div><p>Nada</p></div>");
+  });
+});
+
+describe("form pieces", () => {
+  it("FormResult: the error summary when fields are named, with a link per field", () => {
+    const out = html(
+      <FormResult
+        state={{ error: "Revise" }}
+        summary={{
+          title: "Revise 1 dato para continuar",
+          errors: [{ fieldId: "correo", message: "Falta el correo." }],
+        }}
+      />,
+    );
+    expect(out).toContain(
+      html(
+        <ErrorSummary
+          title="Revise 1 dato para continuar"
+          errors={[{ fieldId: "correo", message: "Falta el correo." }]}
+          tabIndex={-1}
+        />,
+      ),
+    );
+    expect(out).toContain('href="#correo"');
+  });
+
+  it("PasswordField: hidden by default, «Mostrar» with aria-pressed false, the label visible", () => {
+    const out = html(
+      <PasswordField
+        id="clave"
+        name="password"
+        label="Contraseña"
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+      />,
+    );
+    expect(out).toMatch(/<label for="clave"[^>]*>Contraseña/);
+    expect(out).toMatch(/<input id="clave" type="password" required=""/);
+    expect(out).toMatch(/<button type="button"[^>]*aria-pressed="false"[^>]*aria-controls="clave"/);
+    expect(out).toContain("<span>Mostrar</span>");
+    expect(out).not.toContain("Ocultar");
+  });
+
+  it("PasswordField: an error is above the input and named by aria-describedby", () => {
+    const out = html(
+      <PasswordField
+        id="clave"
+        name="password"
+        label="Contraseña"
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+        error="Escriba su contraseña."
+      />,
+    );
+    expect(out.indexOf("Escriba su contraseña.")).toBeLessThan(out.indexOf("<input"));
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain('aria-describedby="clave-error"');
+  });
+
+  it("DateField: the format in the label, a numeric keyboard and «Calendario»", () => {
+    const out = html(
+      <DateField id="desde" name="desde" label="Desde (dd/mm/aaaa)" calendarLabel="Calendario" />,
+    );
+    expect(out).toContain(">Desde (dd/mm/aaaa)");
+    expect(out).toContain('inputMode="numeric"');
+    expect(out).toContain("<span>Calendario</span>");
+    expect(out).toMatch(/type="date" tabindex="-1" aria-hidden="true"/);
+  });
+
+  it("typed dates go both ways and refuse a day that does not exist", () => {
+    expect(typedToIso("25/12/2026")).toBe("2026-12-25");
+    expect(typedToIso("5/1/2027")).toBe("2027-01-05");
+    expect(typedToIso("31/02/2026")).toBe("");
+    expect(typedToIso("2026-12-25")).toBe("");
+    expect(isoToTyped("2026-12-25")).toBe("25/12/2026");
+    expect(isoToTyped("")).toBe("");
+  });
+
+  it("SignIn's words stay today's Spanish defaults (PasswordField takes them as props)", async () => {
+    const { SignInForm } = await import("./client/forms");
+    const out = html(<SignInForm action={async () => ({})} returnTo="/" />);
+    expect(out).toContain("Correo electrónico");
+    expect(out).toContain("Contraseña");
+    expect(out).toContain("<span>Mostrar</span>");
+    expect(out).toMatch(/name="email"/);
+    expect(out).toMatch(/name="password"/);
+  });
+});
+
+describe("overlays and bars", () => {
+  it("Overlay is a native dialog named by its title, with «Cerrar» as a word", () => {
+    const out = html(
+      <Overlay
+        open={false}
+        onClose={() => {}}
+        form="sheet"
+        title="Elija su zona"
+        closeLabel="Cerrar"
+      >
+        <p>contenido</p>
+      </Overlay>,
+    );
+    expect(out).toMatch(/^<dialog aria-labelledby="([^"]+)" data-form="sheet"/);
+    const id = /aria-labelledby="([^"]+)"/.exec(out)?.[1];
+    expect(out).toContain(`<h2 id="${id}"`);
+    expect(out).toContain("<span>Cerrar</span>");
+    expect(out).toContain("backdrop:bg-[rgba(30,26,22,.55)]");
+  });
+
+  it("ConfirmDialog: the trigger repeats the action and says it opens a dialog", () => {
+    const out = html(
+      <ConfirmDialog
+        trigger={{ label: "Cancelar el pedido YT-000001", kind: "danger" }}
+        title="¿Cancelar el pedido YT-000001?"
+        sentence="Le devolvemos el dinero."
+        keepLabel="No, mantener el pedido"
+        confirmLabel="Cancelar el pedido YT-000001"
+        confirmKind="danger"
+        pendingLabel="Cancelando…"
+        action="/cancelar"
+        closeLabel="Cerrar"
+      />,
+    );
+    expect(tagWith(out, 'aria-haspopup="dialog"')).toContain('data-kind="danger"');
+    expect(out).toContain("No, mantener el pedido");
+    expect(out).toMatch(/<button type="submit"[^>]*data-kind="danger"/);
+  });
+
+  it("Menu starts closed: aria-expanded false and the list hidden", () => {
+    const out = html(
+      <Menu
+        label="Más acciones"
+        closeLabel="Cerrar"
+        items={[{ key: "a", label: "Editar", href: "#a" }]}
+      />,
+    );
+    expect(out).toContain('aria-expanded="false"');
+    expect(out).toMatch(/<ul id="[^"]+" hidden=""/);
+    // §5.19: «Cerrar» with its word, the list's last row.
+    expect(out).toMatch(/<button type="button"[^>]*>Cerrar<\/button><\/li><\/ul>/);
+  });
+
+  it("BulkBar is shown before the script counts, with its actions and «Quitar la selección»", () => {
+    const out = html(
+      <BulkBar
+        name="ids"
+        chosen={{ one: "{n} pedido elegido", many: "{n} pedidos elegidos" }}
+        clearLabel="Quitar la selección"
+      >
+        <button type="submit">Imprimir</button>
+      </BulkBar>,
+    );
+    expect(out).not.toContain("hidden");
+    expect(out).toContain('role="status"');
+    expect(out).toContain("Quitar la selección");
+  });
+
+  it("AppBar holds the page's H1 in the h3 step, on the ruta or bodega bar", () => {
+    const ruta = html(<AppBar app="driver" title="Ruta 3" />);
+    const bodega = html(<AppBar app="warehouse" title="Bodega" measured={false} />);
+    expect(ruta).toContain('<header id="yt-cabecera"');
+    expect(ruta).toContain("bg-(--yt-app-driver)");
+    expect(ruta).toMatch(/<h1 class="[^"]*text-\[18px\]\/\[24px\]/);
+    expect(bodega).not.toContain("yt-cabecera");
+    expect(bodega).toContain("border-b-3 border-(--yt-ink)");
+  });
+});

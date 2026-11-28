@@ -35,6 +35,15 @@
     /* Never let iOS inflate text in landscape; respect the user's own size. */
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 6rem;
+    /* §2.3: a sticky bottom bar (next-kit StickyBar) writes its height here. */
+    scroll-padding-bottom: var(--bar-h, 0px);
+  }
+
+  /* §2.1, §2.3: once the shell has measured its sticky header (next-kit
+     HeaderHeight), the browser keeps a focused control clear of exactly that
+     much. Pages without a measured header keep today's 6rem. */
+  html[data-header-measured] {
+    scroll-padding-top: var(--yt-header-h);
   }
 
   body {

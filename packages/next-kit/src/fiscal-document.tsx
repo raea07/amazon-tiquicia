@@ -1,4 +1,4 @@
-import { endSentence, statusLabels } from "@yuntera/core";
+import { endSentence, formatDay, statusLabels } from "@yuntera/core";
 import type { InvoiceDetail, InvoiceRow, InvoiceStatus } from "@yuntera/db";
 import {
   DOCUMENT_NAME,
@@ -10,7 +10,17 @@ import {
   SALE_CONDITION,
   UNIT,
 } from "@yuntera/invoicing/codes";
-import { Badge, formatDateTime, type Tone } from "@yuntera/ui";
+import {
+  Badge,
+  carretaButtonClass,
+  cx,
+  invoiceStatusTagProps,
+  KEEP,
+  StatusTag,
+  SWITCHES,
+  type Tone,
+  TYPE,
+} from "@yuntera/ui";
 
 // The rules for what a shopper types for a factura (the database applies the same).
 export { cleanText, HACIENDA_EMAIL } from "@yuntera/invoicing/codes";
@@ -39,6 +49,8 @@ export const INVOICE_KIND: Record<InvoiceRow["kind"], string> = {
 };
 
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
+  // One ui switch turns all three status badges into StatusTag (§2.5.6).
+  if (SWITCHES.statusBadges) return <StatusTag {...invoiceStatusTagProps({ status })} />;
   const s = INVOICE_STATUS[status];
   return <Badge tone={s.tone}>{s.label}</Badge>;
 }
@@ -54,6 +66,21 @@ const money = new Intl.NumberFormat("es-CR", {
 /** An amount as the document states it, up to five decimals, in colones. */
 export const formatInvoiceAmount = (value: string) => `₡${money.format(Number(value))}`;
 
+/**
+ * A date on a document (§10.4, long form with the year and the time):
+ * «lunes 23 de noviembre de 2026, 6:34 p. m.».
+ */
+export const documentDate = (value: string) =>
+  formatDay(value, { form: "long", year: true, time: true, locale: "es" });
+
+/**
+ * A name and its amount side by side; in a frame under 16em (a phone at
+ * 200 % text) the amount goes under its name, so neither is squeezed into
+ * breaking a word or a rate (§3 rules 6 and 8).
+ */
+const AMOUNTS_STACK =
+  "@max-[16em]/fiscal:grid-cols-[minmax(0,1fr)] @max-[16em]/fiscal:[&>dd]:text-left @max-[16em]/fiscal:[&>div>dd]:text-left";
+
 /** The clave in groups, so a person can read it out or compare it. */
 export const groupedClave = (clave: string) => clave.replace(/(.{10})(?=.)/g, "$1 ");
 
@@ -65,17 +92,23 @@ function Party({
   party: { name: string; id_type: string; id_number: string } | null;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 text-sm">
-      <h2 className="font-semibold">{title}</h2>
+    <section
+      className={cx(
+        "min-w-0 border-[1.5px] border-(--yt-edge) bg-(--yt-page) p-4 [overflow-wrap:break-word]",
+        TYPE.small,
+      )}
+    >
+      <h2 className={cx(TYPE.h3, "bg-(--yt-band) -mx-4 -mt-4 mb-2 px-4 py-2")}>{title}</h2>
       {party ? (
         <>
           <p className="mt-1">{party.name}</p>
-          <p className="text-ink-muted">
-            {ID_TYPE[party.id_type] ?? "Identificación"} {party.id_number}
+          <p className="text-(--yt-ink-muted)">
+            {ID_TYPE[party.id_type] ?? "Identificación"}{" "}
+            <span className="font-bold tracking-[0.04em] tabular-nums">{party.id_number}</span>
           </p>
         </>
       ) : (
-        <p className="mt-1 text-ink-muted">Consumidor final (sin identificación)</p>
+        <p className="mt-1 text-(--yt-ink-muted)">Consumidor final (sin identificación)</p>
       )}
     </section>
   );
@@ -103,42 +136,63 @@ export function FiscalDocumentView({
           : null;
 
   return (
-    <article className="flex flex-col gap-6">
+    <article
+      className={cx(
+        "@container/fiscal flex max-w-[820px] min-w-0 flex-col gap-6 border-[1.5px] border-(--yt-edge) bg-(--yt-page) p-6 text-(--yt-ink) print:border-0",
+        "@max-[44em]/fiscal:p-3 [&>*]:min-w-0",
+      )}
+    >
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold sm:text-3xl">
+          <h1 className={cx(TYPE.section, KEEP.breakWord)}>
             {DOCUMENT_NAME[doc.document_type] ?? "Comprobante electrónico"}
           </h1>
           <InvoiceStatusBadge status={doc.status} />
         </div>
-        <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-ink-muted">Número consecutivo</dt>
-          <dd className="font-semibold tabular-nums">{doc.consecutivo}</dd>
-          <dt className="text-ink-muted">Clave</dt>
-          <dd className="break-all font-mono text-xs tabular-nums">{groupedClave(doc.clave)}</dd>
-          <dt className="text-ink-muted">Fecha de emisión</dt>
-          <dd>{formatDateTime(doc.issued_at)}</dd>
+        <dl
+          className={cx(
+            "grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1 @min-[30em]/fiscal:grid-cols-[minmax(0,12em)_minmax(0,1fr)]",
+            TYPE.small,
+          )}
+        >
+          <dt className="text-(--yt-ink-muted)">Número consecutivo</dt>
+          <dd className="min-w-0 font-bold tracking-[0.04em] tabular-nums [overflow-wrap:anywhere]">
+            {doc.consecutivo}
+          </dd>
+          <dt className="text-(--yt-ink-muted)">Clave</dt>
+          <dd
+            className={cx(
+              TYPE.fine,
+              "min-w-0 text-(--yt-ink-muted) tabular-nums [overflow-wrap:anywhere]",
+            )}
+          >
+            {groupedClave(doc.clave)}
+          </dd>
+          <dt className="text-(--yt-ink-muted)">Fecha de emisión</dt>
+          <dd>{documentDate(doc.issued_at)}</dd>
           {doc.order_number ? (
             <>
-              <dt className="text-ink-muted">Pedido</dt>
+              <dt className="text-(--yt-ink-muted)">Pedido</dt>
               <dd>{doc.order_number}</dd>
             </>
           ) : null}
-          <dt className="text-ink-muted">Condición de venta</dt>
+          <dt className="text-(--yt-ink-muted)">Condición de venta</dt>
           <dd>{SALE_CONDITION[doc.sale_condition] ?? doc.sale_condition}</dd>
         </dl>
-        {statusNote ? <p className="max-w-2xl text-sm text-ink-muted">{statusNote}</p> : null}
+        {statusNote ? (
+          <p className={cx(TYPE.small, "max-w-2xl text-(--yt-ink-muted)")}>{statusNote}</p>
+        ) : null}
         {doc.status === "rejected" && doc.hacienda_message ? (
-          <p className="max-w-2xl text-sm">
+          <p className={cx(TYPE.small, "max-w-2xl")}>
             <span className="font-semibold">Motivo de Hacienda:</span> {doc.hacienda_message}
           </p>
         ) : null}
         {doc.replaced_by ? (
-          <p className="text-sm">
+          <p className={TYPE.small}>
             Lo reemplaza el comprobante{" "}
             <Link
               href={`${filesBase.replace(/\/[^/]+$/, "")}/${doc.replaced_by.id}` as Route}
-              className="text-link underline"
+              className="text-(--yt-link) underline underline-offset-3"
             >
               {doc.replaced_by.consecutivo}
             </Link>
@@ -147,7 +201,7 @@ export function FiscalDocumentView({
         ) : null}
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @min-[40em]/fiscal:grid-cols-2">
         <Party
           title="Emisor"
           party={{
@@ -162,77 +216,116 @@ export function FiscalDocumentView({
       </div>
 
       <section aria-labelledby="detalle-comprobante">
-        <h2 id="detalle-comprobante" className="text-lg font-bold">
+        <h2 id="detalle-comprobante" className={cx(TYPE.h3, KEEP.breakWord)}>
           Detalle
         </h2>
         <ul className="mt-2 flex flex-col gap-2">
           {doc.lines.map((line) => (
             <li
               key={line.number}
-              className="rounded-lg border border-border bg-surface p-4 text-sm"
+              className={cx(
+                "border-b border-(--yt-rule) py-3 [overflow-wrap:break-word]",
+                TYPE.small,
+              )}
             >
               <p className="font-semibold">{line.description}</p>
-              <p className="text-xs text-ink-muted">
+              <p className={cx(TYPE.fine, "text-(--yt-ink-muted)")}>
                 Código CABYS {line.cabys} · {UNIT[line.unit] ?? line.unit} · Cantidad{" "}
                 {Number(line.quantity)}
               </p>
-              <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 tabular-nums">
+              <dl
+                className={cx(
+                  "mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 tabular-nums",
+                  AMOUNTS_STACK,
+                )}
+              >
                 <dt>Precio sin IVA</dt>
-                <dd className="text-right">{formatInvoiceAmount(line.subtotal)}</dd>
+                <dd className="text-right whitespace-nowrap">
+                  {formatInvoiceAmount(line.subtotal)}
+                </dd>
                 <dt>
-                  IVA {IVA_RATE[line.tax.tarifa_code]?.name.toLowerCase() ?? `${line.tax.rate} %`}
+                  {/* §3 rule 8: a rate and its % never part (U+00A0). */}
+                  IVA{" "}
+                  {(
+                    IVA_RATE[line.tax.tarifa_code]?.name.toLowerCase() ?? `${line.tax.rate} %`
+                  ).replace(/ %/g, "\u00a0%")}
                 </dt>
-                <dd className="text-right">{formatInvoiceAmount(line.net_tax)}</dd>
+                <dd className="text-right whitespace-nowrap">
+                  {formatInvoiceAmount(line.net_tax)}
+                </dd>
                 <dt className="font-semibold">Total de la línea</dt>
-                <dd className="text-right font-semibold">{formatInvoiceAmount(line.line_total)}</dd>
+                <dd className="text-right font-semibold whitespace-nowrap">
+                  {formatInvoiceAmount(line.line_total)}
+                </dd>
               </dl>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="resumen-comprobante" className="sm:max-w-md">
-        <h2 id="resumen-comprobante" className="text-lg font-bold">
+      <section
+        aria-labelledby="resumen-comprobante"
+        className="bg-(--yt-band) p-4 @min-[40em]/fiscal:max-w-md"
+      >
+        <h2 id="resumen-comprobante" className={cx(TYPE.h3, KEEP.breakWord)}>
           Resumen
         </h2>
-        <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm tabular-nums">
+        <dl
+          className={cx(
+            "mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 tabular-nums",
+            AMOUNTS_STACK,
+            TYPE.small,
+          )}
+        >
           <dt>Total de la venta neta</dt>
-          <dd className="text-right">{formatInvoiceAmount(doc.summary.total_net)}</dd>
+          <dd className="text-right whitespace-nowrap">
+            {formatInvoiceAmount(doc.summary.total_net)}
+          </dd>
           <dt>Total de impuestos</dt>
-          <dd className="text-right">{formatInvoiceAmount(doc.summary.total_tax ?? "0")}</dd>
+          <dd className="text-right whitespace-nowrap">
+            {formatInvoiceAmount(doc.summary.total_tax ?? "0")}
+          </dd>
           <dt className="font-bold">Total del comprobante</dt>
-          <dd className="text-right font-bold">{formatInvoiceAmount(doc.summary.total)}</dd>
+          <dd className="text-right font-bold whitespace-nowrap">
+            {formatInvoiceAmount(doc.summary.total)}
+          </dd>
           {doc.payments.map((payment) => (
-            <div key={payment.code} className="contents text-ink-muted">
+            <div key={payment.code} className="contents text-(--yt-ink-muted)">
               <dt>
                 Pago: {PAYMENT_METHOD[payment.code] ?? payment.code}
                 {payment.other ? ` (${payment.other})` : ""}
               </dt>
-              <dd className="text-right">{formatInvoiceAmount(payment.amount)}</dd>
+              <dd className="text-right whitespace-nowrap">
+                {formatInvoiceAmount(payment.amount)}
+              </dd>
             </div>
           ))}
         </dl>
-        <p className="mt-2 text-xs text-ink-muted">Moneda: colones costarricenses (CRC).</p>
+        <p className={cx(TYPE.fine, "mt-2 text-(--yt-ink-muted)")}>
+          Moneda: colones costarricenses (CRC).
+        </p>
       </section>
 
       {doc.references.length > 0 ? (
         <section aria-labelledby="referencias-comprobante">
-          <h2 id="referencias-comprobante" className="text-lg font-bold">
+          <h2 id="referencias-comprobante" className={cx(TYPE.h3, KEEP.breakWord)}>
             Documento de referencia
           </h2>
-          <ul className="mt-2 flex flex-col gap-2 text-sm">
+          <ul className={cx("mt-2 flex flex-col", TYPE.small)}>
             {doc.references.map((reference) => (
               <li
                 key={`${reference.type}-${reference.number}`}
-                className="rounded-lg border border-border bg-surface p-4"
+                className="border-b border-(--yt-rule) py-3 [overflow-wrap:break-word]"
               >
                 <p className="font-semibold">
                   {REFERENCE_CODE[reference.code] ?? reference.code}:{" "}
                   {REFERENCE_TYPE[reference.type] ?? reference.type}
                 </p>
-                <p className="break-all font-mono text-xs">{groupedClave(reference.number)}</p>
-                <p className="text-ink-muted">
-                  {endSentence(`Emitido el ${formatDateTime(reference.issued_at)}`)}{" "}
+                <p className={cx(TYPE.fine, "tabular-nums [overflow-wrap:anywhere]")}>
+                  {groupedClave(reference.number)}
+                </p>
+                <p className="text-(--yt-ink-muted)">
+                  {endSentence(`Emitido el ${documentDate(reference.issued_at)}`)}{" "}
                   {reference.reason}
                 </p>
               </li>
@@ -241,33 +334,33 @@ export function FiscalDocumentView({
         </section>
       ) : null}
 
-      <section aria-labelledby="archivos-comprobante" className="flex flex-col gap-2">
-        <h2 id="archivos-comprobante" className="text-lg font-bold">
+      <section aria-labelledby="archivos-comprobante" className="flex flex-col gap-2 print:hidden">
+        <h2 id="archivos-comprobante" className={cx(TYPE.h3, KEEP.breakWord)}>
           Archivos
         </h2>
         <div className="flex flex-wrap gap-3">
           {doc.has_xml ? (
             <a
               href={`${filesBase}/xml`}
-              className="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 font-semibold text-link hover:bg-surface-muted"
+              className={carretaButtonClass({ kind: "outline", size: "sm" })}
             >
               Descargar el comprobante (XML)
             </a>
           ) : (
-            <p className="text-sm text-ink-muted">
+            <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>
               El archivo firmado estará listo en unos segundos.
             </p>
           )}
           {doc.has_response ? (
             <a
               href={`${filesBase}/respuesta`}
-              className="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 font-semibold text-link hover:bg-surface-muted"
+              className={carretaButtonClass({ kind: "outline", size: "sm" })}
             >
               Descargar la respuesta de Hacienda (XML)
             </a>
           ) : null}
         </div>
-        <p className="max-w-2xl text-xs text-ink-muted">
+        <p className={cx(TYPE.fine, "max-w-2xl text-(--yt-ink-muted)")}>
           El archivo XML firmado es el comprobante legal; esta página es su representación para
           leerlo. Consérvelo si lo necesita para su contabilidad.
         </p>
