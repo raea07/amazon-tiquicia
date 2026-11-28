@@ -59,6 +59,7 @@ export const en: Messages<typeof es> = {
   },
   table: {
     sortBy: "Sort by",
+    sortApply: "Sort",
     sortedAscending: "ascending order",
     sortedDescending: "descending order",
     sortHint: "Tap a heading to sort",

@@ -271,12 +271,29 @@ const doubleText = () => {
   }
 };
 
-const bigCheck = () => ({
-  sw: document.documentElement.scrollWidth,
-  vw: innerWidth,
-  midword: window.midwordCheck(true),
-  splits: window.splitCheck(true),
-});
+const bigCheck = (width) => {
+  // The deepest elements whose right edge passes the context's width: what widens the page.
+  const wide = [...document.querySelectorAll("body *")]
+    .filter((e) => {
+      const r = e.getBoundingClientRect();
+      return (
+        r.width &&
+        r.right > width + 1 &&
+        ![...e.children].some((c) => c.getBoundingClientRect().right > width + 1)
+      );
+    })
+    .slice(0, 8)
+    .map(
+      (e) =>
+        `${(e.textContent || e.tagName).trim().replace(/\s+/g, " ").slice(0, 40)} · ${e.closest(".yt-story") ? window.__where(e) : "app frame"}`,
+    );
+  return {
+    sw: document.documentElement.scrollWidth,
+    wide,
+    midword: window.midwordCheck(true),
+    splits: window.splitCheck(true),
+  };
+};
 
 // ── Focus ───────────────────────────────────────────────────────────────────
 
@@ -337,26 +354,27 @@ async function ringPixels(page, context) {
   for (let i = 0; i < n; i++) {
     const info = await page.evaluate((i) => {
       const el = document.querySelector(`[data-fi="${i}"]`);
-      el.scrollIntoView({ block: "center", inline: "nearest" });
+      // The browser's own scroll for a focused control, as a Tab press does it
+      // (scroll padding and the control's scroll margin apply; nothing is
+      // scrolled by hand): a ring side that a sticky bar covers then shows no
+      // change between the two shots and fails (§2.3, never hidden behind a bar).
+      el.focus();
       if (document.activeElement) document.activeElement.blur();
       const box = window.__targetBox(el);
-      if (box !== el) {
-        // A stretched link's box (a whole product card) can be taller than the
-        // room under the app's own sticky header, which is not story content:
-        // bring the box's top edge out from under it before shooting the ring.
-        const b = box.getBoundingClientRect();
-        const over = document.elementFromPoint(b.left + b.width / 2, Math.max(0, b.top - 6));
-        if (over && !over.closest(".yt-story")) {
-          const bar = over.closest("header,nav,[class*='sticky']") || over;
-          window.scrollBy(0, b.top - bar.getBoundingClientRect().bottom - 16);
-        }
-      }
       let r = box.getBoundingClientRect();
       const rs = el.getClientRects();
       if (box === el && getComputedStyle(el).display === "inline" && rs.length > 1) r = rs[0];
+      // What stands just outside the ring's top and bottom, when it is not story content.
+      const outside = [r.top - 4, r.bottom + 4]
+        .filter((y) => y >= 0 && y < innerHeight)
+        .map((y) => document.elementFromPoint(r.left + r.width / 2, y))
+        .find((t) => t && !t.closest(".yt-story") && t.closest("header,nav,[class*='sticky']"));
       return {
         name: `${(el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().replace(/\s+/g, " ").slice(0, 32)} · ${window.__where(el)}`,
         r: { x: r.left, y: r.top, w: r.width, h: r.height },
+        covered: outside
+          ? outside.closest("header,nav,[class*='sticky']").tagName.toLowerCase()
+          : null,
       };
     }, i);
     const P = 8;
@@ -423,7 +441,7 @@ async function ringPixels(page, context) {
     if (s.every((v) => v >= 3)) ok++;
     else
       bad.push(
-        `${info.name}: ${s.map((v, k) => ["T", "R", "B", "L"][k] + (v < 0 ? " off-screen" : v.toFixed(2))).join(" ")}`,
+        `${info.name}: ${s.map((v, k) => ["T", "R", "B", "L"][k] + (v < 0 ? " off-screen" : v.toFixed(2))).join(" ")}${info.covered ? ` (under ${info.covered})` : ""}`,
       );
   }
   await decoder.close();
@@ -716,7 +734,10 @@ async function main() {
             rec.axe = axe;
             const normal = await page.evaluate(inPage, ALLOWED);
             Object.assign(rec, {
-              sideways: normal.sw > normal.vw ? normal.sw : 0,
+              // Against the context's width, not innerWidth: on a mobile context
+              // innerWidth grows with the page, so a wide page would hide itself.
+              sideways:
+                normal.sw > page.viewportSize().width ? normal.sw - page.viewportSize().width : 0,
               typeOff: normal.typeOff,
               small: normal.small,
               unlabelled: normal.unlabelled,
@@ -730,8 +751,14 @@ async function main() {
             const big = await open(context, target, scheme);
             await big.page.evaluate(doubleText);
             await big.page.waitForTimeout(80);
-            const b = await big.page.evaluate(bigCheck);
-            rec.big = { sideways: b.sw > b.vw ? b.sw : 0, midword: b.midword, splits: b.splits };
+            const bigWidth = big.page.viewportSize().width;
+            const b = await big.page.evaluate(bigCheck, bigWidth);
+            rec.big = {
+              sideways: b.sw > bigWidth ? b.sw - bigWidth : 0,
+              wide: b.sw > bigWidth ? b.wide : [],
+              midword: b.midword,
+              splits: b.splits,
+            };
             await big.page.close();
           }
           await context.close();
@@ -824,7 +851,8 @@ function summarise(rec) {
     f.push(`type off the scale ${off.map(([k, v]) => `${k} (${v.join("; ")})`).join(" | ")}`);
   if (rec.ring?.bad.length) f.push(`ring ${rec.ring.bad.join(" | ")}`);
   if (rec.focus?.hidden.length) f.push(`focus hidden ${rec.focus.hidden.join(" | ")}`);
-  if (rec.big?.sideways) f.push(`200%: sideways scroll ${rec.big.sideways}`);
+  if (rec.big?.sideways)
+    f.push(`200%: sideways scroll ${rec.big.sideways} px (${rec.big.wide.join("; ")})`);
   if (rec.big?.midword.length) f.push(`200% mid-word ${rec.big.midword.join(" | ")}`);
   if (rec.big?.splits.length) f.push(`200% split ${rec.big.splits.join(" | ")}`);
   return f;

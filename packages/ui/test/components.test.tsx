@@ -754,3 +754,77 @@ describe("Icon (§12)", () => {
     expect(ICON_NAMES).toHaveLength(39);
   });
 });
+
+describe("What the step 2 checkers found (§3 rules 7 and 8, §5.4, §5.8, §5.34)", () => {
+  it("keeps an order code whole inside a button and a stamp; the words are unchanged", () => {
+    const button = html(<CarretaButton kind="outline">Cancelar el pedido YT-000008</CarretaButton>);
+    expect(button).toContain(
+      'Cancelar el pedido <span class="whitespace-nowrap" data-whole="">YT-000008</span>',
+    );
+    const tag = html(<Tag tone="half">Paquete PQ-0042 en camino</Tag>);
+    expect(tag).toContain('<span class="whitespace-nowrap" data-whole="">PQ-0042</span> en camino');
+    // Words without a code, and non-string children, are left as they are.
+    expect(html(<CarretaButton kind="primary">Guardar</CarretaButton>)).toContain(
+      "<span>Guardar</span>",
+    );
+  });
+
+  it("writes a real space before the optional mark, so «)» never drops alone", () => {
+    const out = html(<FieldInput id="f" label="Contraseña" optionalMark="(opcional)" />);
+    expect(out).toMatch(
+      /Contraseña <span class="[^"]*whitespace-nowrap[^"]*">\(opcional\)<\/span>/,
+    );
+  });
+
+  it("lets an error summary line break inside a long address instead of widening the page", () => {
+    const out = html(
+      <ErrorSummary
+        title="Revise 1 dato"
+        errors={[{ fieldId: "c", message: "nombre@ejemplo.com" }]}
+      />,
+    );
+    expect(out).toMatch(/<a href="#c" class="[^"]*\[overflow-wrap:anywhere\]/);
+  });
+
+  it("draws the seller's name at the body step, with the rule and padding when it stands alone", () => {
+    const alone = html(<SellerBlock name="Taller" href="/t" trade="Madera" />);
+    expect(alone).toContain('data-frame="alone"');
+    expect(alone).toMatch(/class="flex items-start gap-3 border-b border-\(--yt-rule\) py-4"/);
+    expect(alone).toMatch(/text-\[16px\]\/\[24px\][^"]*"[^>]*>Taller<\/a>/);
+    expect(alone).toMatch(/<a href="\/t" class="[^"]*font-semibold/);
+    const inList = html(<SellerBlock name="Taller" href="/t" trade="Madera" frame="inList" />);
+    expect(inList).not.toContain("border-b");
+  });
+
+  it("draws the 6-digit code at the code-entry step (§5.34)", () => {
+    const out = html(<FieldInput id="code" label="Código" step="codeEntry" />);
+    expect(out).toContain("text-[32px]/[40px]");
+    expect(out).toContain("tracking-[0.3em]");
+    expect(out).toContain("font-bold");
+    expect(html(<FieldInput id="n" label="Nombre" />)).not.toContain("text-[32px]/[40px]");
+  });
+
+  it("marks filled stamps, so next-kit base.css can draw them hollow inside a dimmed row", () => {
+    for (const tone of ["done", "ok", "warn", "err", "discount"] as const) {
+      expect(html(<Tag tone={tone}>Listo</Tag>)).toContain('data-stamp-fill=""');
+    }
+    expect(
+      html(
+        <Tag tone="half" solid>
+          Preparando
+        </Tag>,
+      ),
+    ).toContain('data-stamp-fill=""');
+    for (const tone of ["notYet", "half", "ended", "plain", "brand"] as const) {
+      expect(html(<Tag tone={tone}>Listo</Tag>)).not.toContain("data-stamp-fill");
+    }
+  });
+
+  it("puts the card link's scroll margin past the photo, so a Tab never hides the ring (§2.3)", () => {
+    const out = html(
+      <ProductCard href="/p" name="Mesa" amountMinor={100} locale="es" image={<span />} />,
+    );
+    expect(out).toContain("@container/pcard");
+    expect(out).toContain("scroll-mt-[calc(100cqw+1rem+2lh)]");
+  });
+});

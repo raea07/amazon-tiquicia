@@ -31,7 +31,7 @@ export {
   SignUpForm,
   SubmitButton,
 } from "./forms";
-export { HumanCheck } from "./human-check";
+export { HumanCheck, HumanCheckFrame } from "./human-check";
 export { HeaderHeight, StickyBar, type StickyBarProps } from "./measure";
 export { type NavItem, NavLinks } from "./nav";
 export {
@@ -56,3 +56,4 @@ export {
 } from "./overlays";
 export { PinPicker } from "./pin-picker";
 export { SideNav, type SideNavGroup, type SideNavItem } from "./side-nav";
+export { SortChoice, type SortChoiceItem } from "./sort-choice";

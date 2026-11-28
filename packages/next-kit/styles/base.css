@@ -92,6 +92,20 @@
   }
 }
 
+/*
+ * §4.3 and WCAG 1.4.3: a filled stamp (✓ on success, ! on rojo, ✓ on
+ * primary…) keeps its contrast only at full opacity. Today's pages dim a
+ * finished row with an `opacity-*` utility (field bodega: a picked line at
+ * 80 %), which brings white on success to 4.17:1. Inside a dimmed ancestor a
+ * filled stamp therefore draws its hollow form: page fill, ink word and
+ * sign, the tone's edge. Unlayered, so it wins over the stamp's utilities.
+ */
+:is(.opacity-50, .opacity-60, .opacity-70, .opacity-75, .opacity-80, .opacity-90)
+  [data-stamp-fill] {
+  background-color: var(--yt-page);
+  color: var(--yt-ink);
+}
+
 @layer components {
   /* Page width used by every screen. */
   .shell {

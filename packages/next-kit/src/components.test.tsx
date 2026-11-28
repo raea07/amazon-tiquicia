@@ -22,10 +22,10 @@ import { BulkBar } from "./client/bulk-bar";
 import { DateField, FormResult, isoToTyped, PasswordField, typedToIso } from "./client/fields";
 import { FormMessage, SubmitButton } from "./client/forms";
 import { ConfirmDialog, Menu, Overlay } from "./client/overlays";
-import { InvoiceStatusBadge } from "./fiscal-document";
+import { formatInvoiceAmount, InvoiceStatusBadge } from "./fiscal-document";
 import { AppBar, PageHeader, Stat } from "./heads";
 import { AppShell } from "./shell";
-import { DataTable, type DataTableColumn } from "./table";
+import { DataTable, type DataTableColumn, sortChoices } from "./table";
 
 // forms.tsx reaches the account Server Actions, which refuse to load outside the server.
 vi.mock("server-only", () => ({}));
@@ -227,8 +227,22 @@ const SORT = {
   key: "nombre",
   dir: "asc" as const,
   href: (key: string) => `?orden=${key}`,
-  words: { ascending: "orden ascendente", descending: "orden descendente" },
+  words: {
+    ascending: "orden ascendente",
+    descending: "orden descendente",
+    sortBy: "Ordenar por",
+    apply: "Ordenar",
+  },
 };
+
+/** A row drawn by a component of the caller: the legacy adapter cannot reach its cells. */
+function Mine() {
+  return (
+    <tr>
+      <td>a</td>
+    </tr>
+  );
+}
 
 describe("DataTable of §5.13", () => {
   it("cards: a labelled cell per column, money top right, sort as a link with aria-sort", () => {
@@ -251,6 +265,63 @@ describe("DataTable of §5.13", () => {
     // The actions cell carries no label and spans the card.
     expect(out).not.toMatch(/data-label="Acciones"/);
     expect(out).toContain("@max-[40em]/cards:col-span-full");
+  });
+
+  it("cards: «Ordenar por» offers the sortable columns, shown only where the head is hidden", () => {
+    expect(sortChoices(COLUMNS, SORT)).toEqual([
+      { key: "nombre", label: "Recibe, orden ascendente", href: "?orden=nombre" },
+    ]);
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        sort={SORT}
+        empty={<p>Nada</p>}
+      />,
+    );
+    // §9.1: the head is display:none under 40em, so the field stands there.
+    expect(out).toMatch(
+      /<div class="hidden @max-\[40em\]\/cards:block"><form[^>]*data-sort-choice/,
+    );
+    expect(out).toMatch(/<label[^>]*>Ordenar por<\/label>/);
+    expect(out).toContain('<option value="nombre" selected="">Recibe, orden ascendente</option>');
+    expect(out).toMatch(/<button type="submit"[^>]*>.*Ordenar<\/span><\/button>/);
+    // Not sorted, or the compare layout (its head stays): no field.
+    const plain = html(
+      <DataTable caption="P" columns={COLUMNS} rows={ROWS} rowKey={(r) => r.id} empty={null} />,
+    );
+    expect(plain).not.toContain("data-sort-choice");
+    const compare = html(
+      <DataTable
+        caption="P"
+        layout="compare"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        sort={SORT}
+        empty={null}
+      />,
+    );
+    expect(compare).not.toContain("data-sort-choice");
+  });
+
+  it("legacy: a row drawn by a component is left alone, with a warning in development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const out = html(
+      <DataTable caption="P" head={["Uno"]}>
+        <Mine />
+        <tr>
+          <td>b</td>
+        </tr>
+      </DataTable>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain("write <tr> inline");
+    // The inline row still gets the card row's classes.
+    expect(out).toContain("@max-[40em]/cards:grid");
+    warn.mockRestore();
   });
 
   it("compare: the frozen name carries the total under it, and the hint is drawn", () => {
@@ -536,5 +607,17 @@ describe("overlays and bars", () => {
     expect(ruta).toMatch(/<h1 class="[^"]*text-\[18px\]\/\[24px\]/);
     expect(bodega).not.toContain("yt-cabecera");
     expect(bodega).toContain("border-b-3 border-(--yt-ink)");
+  });
+});
+
+describe("Fiscal document amounts (§3 rules 5 and 8, §19.1)", () => {
+  it.each([
+    ["17256.63717", "₡17\u202f256,63717"],
+    ["2243.5", "₡2\u202f243,50"],
+    ["19500.00", "₡19\u202f500"],
+    ["950", "₡950"],
+    ["1234567.1", "₡1\u202f234\u202f567,10"],
+  ])("%s → %s: Hacienda's decimals, no ,00, U+202F between thousands", (value, shown) => {
+    expect(formatInvoiceAmount(value)).toBe(shown);
   });
 });

@@ -72,10 +72,13 @@ import {
 import { Fragment, type ReactNode } from "react";
 import type { Locale, SharedMessages, StoryMessages } from "../../../i18n/src/index";
 import { BulkBar } from "../client/bulk-bar";
+import { DistrictPicker } from "../client/district-picker";
 import { DateField, FormResult, PasswordField } from "../client/fields";
 import { SignInForm } from "../client/forms";
+import { HumanCheckFrame } from "../client/human-check";
 import { StickyBar } from "../client/measure";
 import { type ConfirmAction, ConfirmDialog, Dialog, Drawer, Menu, Sheet } from "../client/overlays";
+import { PinPicker } from "../client/pin-picker";
 import { SideNav } from "../client/side-nav";
 import { FiscalDocumentView } from "../fiscal-document";
 import { AppBar, BAR_LINK, PageHeader, Stat } from "../heads";
@@ -329,7 +332,7 @@ export function SystemStories({
       <Navigation w={w} shared={shared} />
       <Overlays w={w} shared={shared} locale={locale} app={app} refuse={actions.refuse} />
       <States w={w} />
-      {tools ? <Detail w={w} locale={locale} /> : null}
+      {tools ? <Detail w={w} shared={shared} locale={locale} /> : null}
       {tools ? <ShellParts w={w} shared={shared} app={app} /> : null}
       <Identity w={w} shared={shared} app={app} />
       <Sticky w={w} />
@@ -394,6 +397,21 @@ function Buttons({ w, app }: { w: StoryMessages; app: SystemStoriesProps["app"] 
       ) : null}
     </Section>
   );
+}
+
+/** Invented places for the pickers: one province, one canton, two districts. */
+function storyDistricts(f: StoryMessages["field"]) {
+  const base = {
+    canton_code: "001",
+    canton: f.cantonA,
+    province_code: 1,
+    province: f.provinceA,
+    zone_id: "muestra",
+  };
+  return [
+    { ...base, postal_code: "00001", district: f.districtA, zone_active: true },
+    { ...base, postal_code: "00002", district: f.districtB, zone_active: false },
+  ];
 }
 
 function Fields({
@@ -520,6 +538,44 @@ function Fields({
           />
         </div>
       ) : null}
+      {app === "web" ? (
+        <>
+          {/* §5.2: today's shared pickers (their words are still their own). */}
+          <Specimen label="DistrictPicker">
+            <div className="w-full">
+              <DistrictPicker districts={storyDistricts(f)} defaultPostalCode="00001" />
+            </div>
+          </Specimen>
+          <Specimen label="PinPicker">
+            <div className="w-full">
+              <PinPicker explanation={f.pinExplanation} emptyHint={f.pinEmpty} />
+            </div>
+          </Specimen>
+          {/* §5.32: its own labelled block, above the form's final button. */}
+          <Specimen label="HumanCheckFrame">
+            <div className="flex w-full flex-col gap-4">
+              <HumanCheckFrame id="h-persona" legend={shared.humanCheck.legend}>
+                <div
+                  className={cx(TYPE.small, "min-h-16 bg-(--yt-band) p-3 text-(--yt-ink-muted)")}
+                >
+                  {f.humanStandIn}
+                </div>
+              </HumanCheckFrame>
+              <HumanCheckFrame
+                id="h-persona-error"
+                legend={shared.humanCheck.legend}
+                error={f.humanError}
+              >
+                <div
+                  className={cx(TYPE.small, "min-h-16 bg-(--yt-band) p-3 text-(--yt-ink-muted)")}
+                >
+                  {f.humanStandIn}
+                </div>
+              </HumanCheckFrame>
+            </div>
+          </Specimen>
+        </>
+      ) : null}
     </Section>
   );
 }
@@ -553,6 +609,10 @@ function Stamps({ w, locale }: { w: StoryMessages; locale: Locale }) {
         </Tag>
         <Tag tone="err" solid>
           {s.err}
+        </Tag>
+        {/* §4.3 `.half.solid`: the headline state of a page, on primary. */}
+        <Tag tone="half" solid>
+          {s.half}
         </Tag>
       </Specimen>
       <Specimen label="StatusTag">
@@ -726,7 +786,12 @@ function Tables({
     key: "recibido",
     dir: "desc" as const,
     href: (key: string) => `?orden=${key}`,
-    words: { ascending: shared.table.sortedAscending, descending: shared.table.sortedDescending },
+    words: {
+      ascending: shared.table.sortedAscending,
+      descending: shared.table.sortedDescending,
+      sortBy: shared.table.sortBy,
+      apply: shared.table.sortApply,
+    },
   };
   return (
     <Section id="historia-tablas" title={w.sections.table}>
@@ -1013,7 +1078,15 @@ function States({ w }: { w: StoryMessages }) {
   );
 }
 
-function Detail({ w, locale }: { w: StoryMessages; locale: Locale }) {
+function Detail({
+  w,
+  shared,
+  locale,
+}: {
+  w: StoryMessages;
+  shared: SharedMessages;
+  locale: Locale;
+}) {
   const d = w.detail;
   return (
     <Section id="historia-detalle" title={w.sections.detail}>
@@ -1082,18 +1155,19 @@ function Detail({ w, locale }: { w: StoryMessages; locale: Locale }) {
           </DangerZone>
         }
       />
+      {/* §5.31: each slot says its state in words. */}
       <UploadSlot
         state="uploading"
-        title={w.fieldApp.uploadTitle}
+        title={shared.upload.uploading(2)}
         percent={40}
         percentText={formatQuantity(40, "%", { locale })}
       />
       <UploadSlot
         state="failed"
-        title={w.fieldApp.uploadTitle}
+        title={shared.upload.failed(3)}
         retry={
           <CarretaButton kind="linkButton" size="sm">
-            {w.button.save}
+            {shared.upload.retry}
           </CarretaButton>
         }
       />
@@ -1418,7 +1492,7 @@ function ShopPieces({
       <RouteLine
         form="track"
         label={s.routeLabel}
-        wheelLabel={null}
+        wheelLabel={shared.wheel.here}
         stations={[
           {
             key: "1",
@@ -1447,6 +1521,35 @@ function ShopPieces({
             position: "todo",
             positionWord: shared.route.todo,
             stepLabel: shared.route.step(4, 4),
+          },
+        ]}
+      />
+      {/* §4.5 `steps`: the checkout's numbered steps; never a wheel. */}
+      <RouteLine
+        form="steps"
+        label={s.stepsLabel}
+        wheelLabel={null}
+        stations={[
+          {
+            key: "1",
+            label: s.stepAddress,
+            position: "done",
+            positionWord: shared.route.done,
+            stepLabel: shared.route.step(1, 3),
+          },
+          {
+            key: "2",
+            label: s.stepPayment,
+            position: "now",
+            positionWord: shared.route.now,
+            stepLabel: shared.route.step(2, 3),
+          },
+          {
+            key: "3",
+            label: s.stepReview,
+            position: "todo",
+            positionWord: shared.route.todo,
+            stepLabel: shared.route.step(3, 3),
           },
         ]}
       />

@@ -41,6 +41,11 @@ export interface CarretaTextFieldProps extends Omit<TextInputProps, "style"> {
   style?: StyleProp<ViewStyle>;
   /** Extra content inside the field's row, after the input (the password field's «Mostrar»). */
   after?: ReactNode;
+  /**
+   * `codeEntry`: the 6-digit code (§5.34, `type.codeEntry`: Fira 700 32/40,
+   * +0.3em), so each digit reads apart. Otherwise the app body step.
+   */
+  step?: "codeEntry";
   testID?: string;
 }
 
@@ -54,6 +59,7 @@ export function CarretaTextField({
   multiline,
   editable = true,
   after,
+  step,
   ...props
 }: CarretaTextFieldProps) {
   const theme = useTheme();
@@ -97,7 +103,7 @@ export function CarretaTextField({
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}
           style={[
-            textOf(theme, "bodyApp"),
+            textOf(theme, step ?? "bodyApp"),
             styles.input,
             multiline ? styles.multiline : null,
             {
@@ -153,7 +159,7 @@ export function PasswordField({
       autoCorrect={false}
       after={
         <CarretaButton
-          kind="linkButton"
+          kind="outline"
           size="sm"
           aria-pressed={shown}
           testID={toggleTestID}

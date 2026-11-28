@@ -26,8 +26,11 @@ const { readFileSync } = require("node:fs");
 const { chromium, request } = require("playwright");
 const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
+const { formatDay } = require("../lib/dates.cjs");
 
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
+/** The first build's day as the console writes it (core formatDay, long form with the year). */
+const BUILD_DAY = formatDay("2026-11-23", { form: "long", year: true });
 const OPS = process.env.OPS_URL || "http://127.0.0.1:3002";
 const API = process.env.API_URL || "http://127.0.0.1:54321";
 const API_KEY =
@@ -273,7 +276,7 @@ function sql(statement) {
     ops.storeBuildText(admin, "shop/android"),
   );
   check(
-    listed.includes("versión 0.1.0 (4), prueba interna desde el lunes 23 de noviembre de 2026"),
+    listed.includes(`versión 0.1.0 (4), prueba interna desde el ${BUILD_DAY}`),
     `listed: "${listed}"`,
   );
   check(
@@ -304,7 +307,7 @@ function sql(statement) {
     return row.includes("(4),") ? row : null;
   });
   check(
-    fixed.includes("versión 0.1.0 (4), prueba interna desde el lunes 23 de noviembre de 2026"),
+    fixed.includes(`versión 0.1.0 (4), prueba interna desde el ${BUILD_DAY}`),
     `after removing the typo, the right build is current: "${fixed}"`,
   );
   check((await ops.storeBuildsShowing(admin, "(40)")) === 0, "the typo is no longer listed");

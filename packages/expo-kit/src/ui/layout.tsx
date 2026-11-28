@@ -122,7 +122,13 @@ export function Stack({
 
 /**
  * Today's card, drawn as a Carreta band (§5.23, §2.5.6: «Card … become rows
- * or bands»): a solid band fill, no border, no radius, no shadow.
+ * or bands»): a solid fill, no border, no radius, no shadow.
+ *
+ * The fill is the theme's band only inside a ThemeProvider (an app that has
+ * moved). Outside one it is today's surface: the app's own text colours
+ * (today's `colors.success`, `colors.inkMuted` …) were contrast-tested on
+ * that surface and not on the Carreta band («el jueves 3 de diciembre» in
+ * today's green reads 4.18:1 on the band, under the 4.5:1 of WCAG 1.4.3).
  */
 export function Card({
   children,
@@ -133,9 +139,10 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const theme = useTheme();
+  const moved = useMovedTheme();
+  const fill = moved ? moved.colors.band : colors.surface;
   return (
-    <View style={[CARD_AS_BAND, { backgroundColor: theme.colors.band }, style]} testID={testID}>
+    <View style={[CARD_AS_BAND, { backgroundColor: fill }, style]} testID={testID}>
       {children}
     </View>
   );

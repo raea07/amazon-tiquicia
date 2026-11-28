@@ -59,12 +59,25 @@ export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
 export const invoiceTitle = (row: Pick<InvoiceRow, "document_type" | "consecutivo">) =>
   `${DOCUMENT_NAME[row.document_type] ?? "Comprobante"} ${row.consecutivo}`;
 
-const money = new Intl.NumberFormat("es-CR", {
+const fractions = new Intl.NumberFormat("es-CR", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 5,
 });
-/** An amount as the document states it, up to five decimals, in colones. */
-export const formatInvoiceAmount = (value: string) => `₡${money.format(Number(value))}`;
+const whole = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 0 });
+
+/**
+ * An amount as the document states it, in colones (§3 rules 5 and 8, §19.1).
+ * The five decimals of Hacienda's record stay, because the printed document
+ * must say what the tax service received; a whole amount shows none, as
+ * every other price does («₡19 500», not «₡19 500,00»). Thousands are
+ * grouped by U+202F NARROW NO-BREAK SPACE, as core `formatPrice` writes them,
+ * so an amount never breaks across two lines.
+ */
+export const formatInvoiceAmount = (value: string) => {
+  const n = Number(value);
+  const digits = Number.isInteger(n) ? whole.format(n) : fractions.format(n);
+  return `₡${digits.replace(/[\s\u00a0\u202f.]/g, "\u202f")}`;
+};
 
 /**
  * A date on a document (§10.4, long form with the year and the time):

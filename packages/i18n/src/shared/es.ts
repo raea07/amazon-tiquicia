@@ -78,6 +78,8 @@ export const es = {
   /** §5.13, §9 */
   table: {
     sortBy: "Ordenar por",
+    /** The button of the «Ordenar por» field. */
+    sortApply: "Ordenar",
     sortedAscending: "orden ascendente",
     sortedDescending: "orden descendente",
     sortHint: "Toque un encabezado para ordenar",

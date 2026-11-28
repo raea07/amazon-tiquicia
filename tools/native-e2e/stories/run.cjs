@@ -97,7 +97,7 @@ function doubleText() {
 }
 
 /** Everything measured inside the page (runs in the browser). */
-function measure({ app }) {
+function measure({ app, width }) {
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const style = getComputedStyle(el);
@@ -109,7 +109,8 @@ function measure({ app }) {
   // Sideways scroll: the document, and the story's own scrolling view.
   const story = document.querySelector('[data-testid="story-screen"]');
   const sideways = [];
-  const docOver = document.documentElement.scrollWidth - window.innerWidth;
+  // Against the context's width: on a mobile context innerWidth grows with a wide page.
+  const docOver = document.documentElement.scrollWidth - width;
   if (docOver > 0) sideways.push(`document scrolls ${docOver} px sideways`);
   if (story && story.scrollWidth - story.clientWidth > 1) {
     sideways.push(`story screen scrolls ${story.scrollWidth - story.clientWidth} px sideways`);
@@ -246,7 +247,7 @@ async function runOne(browser, app, width, scheme, text, locale) {
     await page.setViewportSize({ width, height: 844 });
     await page.waitForTimeout(300);
   }
-  const measured = await page.evaluate(measure, { app });
+  const measured = await page.evaluate(measure, { app, width: page.viewportSize().width });
   // §5.1: loading keeps the width of the button at rest.
   const widths = await page.evaluate(() =>
     ["story-save", "story-save-loading"].map(

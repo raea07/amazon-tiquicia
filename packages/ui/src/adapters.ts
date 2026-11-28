@@ -17,6 +17,7 @@ import type {
   StatusValue,
   StatusViewer,
 } from "@yuntera/core";
+import { formatQuantity } from "@yuntera/core";
 import type { ReactNode } from "react";
 import type { ButtonKind, CarretaButtonSize } from "./carreta/button";
 import type { CarretaPriceProps } from "./carreta/money";
@@ -198,8 +199,10 @@ export function priceProps(old: {
 }
 
 /**
- * The words of today's discount Badge, or null: «−20%» when the list price is
- * higher by 5 % or more (rounded as today), null otherwise. The switched
+ * The words of today's discount Badge, or null: «−20 %» when the list price is
+ * higher by 5 % or more (rounded as today), null otherwise. The number and
+ * its sign are joined by a no-break space, written by core `formatQuantity`
+ * (§3 rule 8, §5.7 «−18 %»). The switched
  * `Price` draws them in a `Tag tone="discount"`. Step 3 callers pass the
  * stamp themselves (`ProductCard` `discount`, written with core
  * `formatQuantity`), and this adapter goes in step 6.
@@ -211,5 +214,5 @@ export function legacyDiscountWords(old: {
   const list = old.listAmountMinor;
   if (typeof list !== "number" || list <= old.amountMinor) return null;
   const percentOff = Math.round((1 - old.amountMinor / list) * 100);
-  return percentOff >= 5 ? `\u2212${percentOff}%` : null;
+  return percentOff >= 5 ? `\u2212${formatQuantity(percentOff, "%")}` : null;
 }

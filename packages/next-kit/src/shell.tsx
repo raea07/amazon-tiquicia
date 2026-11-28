@@ -16,6 +16,7 @@ export {
   type DataTableSelection,
   type DataTableSort,
   type LegacyDataTableProps,
+  sortChoices,
 } from "./table";
 
 /**

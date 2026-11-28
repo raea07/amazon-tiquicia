@@ -64,7 +64,14 @@ export function Field({
       <label htmlFor={id} className={cx(TYPE.label, "text-(--yt-ink)", KEEP.breakWord)}>
         {label}
         {optionalMark ? (
-          <span className="ml-1 font-normal text-(--yt-ink-muted)">{optionalMark}</span>
+          // A real space, not a margin: the mark is a word of its own, so a
+          // narrow line breaks before it, never inside it («Contraseña (opcional)»).
+          <>
+            {" "}
+            <span className="font-normal whitespace-nowrap text-(--yt-ink-muted)">
+              {optionalMark}
+            </span>
+          </>
         ) : null}
       </label>
       {hint ? (
@@ -111,7 +118,18 @@ type InputOwn = FieldShellProps & {
   className?: string;
 };
 
-export type FieldInputProps = InputOwn & Omit<InputHTMLAttributes<HTMLInputElement>, "id">;
+export type FieldInputProps = InputOwn &
+  Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
+    /**
+     * `codeEntry`: the 6-digit code of sign-in and e-mail confirmation (§5.34,
+     * tokens.json `type.codeEntry`, Fira 700 32/40 with +0.3em), so each digit
+     * reads apart. Otherwise the body step.
+     */
+    step?: "codeEntry";
+  };
+
+/** The code-entry control: the box of every field, at the code-entry step. */
+const CONTROL_CODE = cx(CONTROL_BOX, "border-(--yt-edge) tabular-nums", TYPE.codeEntry);
 
 /** A labelled text input (§5.2): 48 px, 2 px edge, error 3 px rojo, aria-invalid. */
 export function FieldInput({
@@ -121,6 +139,7 @@ export function FieldInput({
   error,
   optionalMark,
   className,
+  step,
   ...input
 }: FieldInputProps) {
   return (
@@ -134,7 +153,7 @@ export function FieldInput({
     >
       <input
         id={id}
-        className={CONTROL}
+        className={step === "codeEntry" ? CONTROL_CODE : CONTROL}
         aria-invalid={error ? true : undefined}
         aria-describedby={fieldDescribedBy(id, hint, error)}
         required={optionalMark ? undefined : true}

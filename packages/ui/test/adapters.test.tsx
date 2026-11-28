@@ -420,16 +420,16 @@ describe("§5.12 today's Price → the Carreta price", () => {
   });
 
   it.each([
-    [8000, 10000, "\u221220%"],
-    [9500, 10000, "\u22125%"],
+    [8000, 10000, "\u221220\u00a0%"],
+    [9500, 10000, "\u22125\u00a0%"],
     [9600, 10000, null],
     [100, 100, null],
     [200, 100, null],
     [100, null, null],
     [100, undefined, null],
-    [1, 3, "\u221267%"],
+    [1, 3, "\u221267\u00a0%"],
   ] as const)(
-    "legacyDiscountWords(%i, %s) → %s, as today's Badge",
+    "legacyDiscountWords(%i, %s) → %s, as today's Badge with the no-break space of §3 rule 8",
     (amountMinor, listAmountMinor, words) => {
       expect(legacyDiscountWords({ amountMinor, listAmountMinor })).toBe(words);
       // today's Price draws exactly these words in its discount badge, or none
@@ -463,11 +463,11 @@ describe("§5.12 today's Price → the Carreta price", () => {
             locale="es"
             regular={{ amountMinor: 10000, label: "Precio regular:" }}
           />
-          <Tag tone="discount">{"\u221220%"}</Tag>
+          <Tag tone="discount">{"\u221220\u00a0%"}</Tag>
         </span>,
       ),
     );
-    expect(out).toContain("\u221220%");
+    expect(out).toContain("\u221220\u00a0%");
     expect(out).toContain('data-tone="discount"');
     // under 5 % there is no stamp, as today
     expect(html(<Price amountMinor={9600} listAmountMinor={10000} />)).not.toContain(

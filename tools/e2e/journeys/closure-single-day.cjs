@@ -18,6 +18,7 @@ const { chromium, request } = require("playwright");
 const web = require("../lib/web.cjs");
 const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
+const { formatDay } = require("../lib/dates.cjs");
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const WEB = web.BASE;
 const API = process.env.API_URL || "http://127.0.0.1:54321";
@@ -129,7 +130,7 @@ const calendar = () =>
   const rowText = await text(row);
   log("listed:", rowText.slice(0, 200));
   check(
-    rowText.includes("GAM") && /\bEl [a-záéíóú]+ \d{1,2} de [a-z]+ ·/.test(rowText),
+    rowText.includes("GAM") && rowText.includes(`El ${formatDay(day, { form: "long" })} ·`),
     "the closure is listed as one day",
   );
   await staff.screenshot({ path: SHOTS + "/csd1-closed.png", fullPage: true });

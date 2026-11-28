@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { cx, Icon, TYPE } from "@yuntera/ui";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 
 /**
  * The optional human check on the forms that send a password or an e-mail to
@@ -41,7 +42,55 @@ function loadScript(): Promise<void> {
   return loading;
 }
 
-export function HumanCheck({ resetKey }: { resetKey?: unknown }) {
+/**
+ * §5.32: the human check's own labelled block, directly above the form's
+ * final button: its legend, the error (above, as every field's), then the
+ * check itself. `id` is what the error summary's link moves to.
+ */
+export function HumanCheckFrame({
+  id,
+  legend,
+  error,
+  children,
+}: {
+  id: string;
+  /** «Confirme que es una persona». */
+  legend: string;
+  /** The same words as the error summary's line, when the check failed. */
+  error?: string | null;
+  /** The check (the provider's widget), or a stand-in on the story page. */
+  children: ReactNode;
+}) {
+  return (
+    <fieldset
+      id={id}
+      tabIndex={-1}
+      className="flex min-w-0 flex-col gap-2 rounded-(--yt-radius-control) border-2 border-(--yt-edge) p-4 focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--yt-ring)"
+      data-human-check=""
+    >
+      <legend className={cx(TYPE.label, "float-left w-full text-(--yt-ink)")}>{legend}</legend>
+      {error ? (
+        <p className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}>
+          <Icon name="alerta" size={20} />
+          {error}
+        </p>
+      ) : null}
+      {children}
+    </fieldset>
+  );
+}
+
+export function HumanCheck({
+  resetKey,
+  legend = "Confirme que es una persona",
+  error,
+}: {
+  resetKey?: unknown;
+  /** §5.32: the block's legend. */
+  legend?: string;
+  error?: string | null;
+}) {
+  const id = useId();
   const siteKey = process.env.NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY;
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
@@ -72,9 +121,8 @@ export function HumanCheck({ resetKey }: { resetKey?: unknown }) {
 
   if (!siteKey) return null;
   return (
-    <div>
-      <p className="text-sm text-ink-muted">Confirme que es una persona para continuar.</p>
-      <div ref={box} className="mt-2 min-h-16" />
-    </div>
+    <HumanCheckFrame id={`human-check-${id.replace(/:/g, "")}`} legend={legend} error={error}>
+      <div ref={box} className="min-h-16" />
+    </HumanCheckFrame>
   );
 }

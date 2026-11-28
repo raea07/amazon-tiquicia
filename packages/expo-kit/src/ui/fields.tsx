@@ -17,6 +17,8 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   /** Shown as "(opcional)" next to the label. Required is the default and unmarked. */
   optional?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** `codeEntry`: the 6-digit code's type step (§5.34). */
+  step?: "codeEntry";
   testID?: string;
 }
 

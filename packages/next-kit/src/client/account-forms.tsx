@@ -1,8 +1,8 @@
 "use client";
 
-import { Alert, Badge, buttonClass, TextField } from "@yuntera/ui";
+import { Alert, Badge, buttonClass, FieldInput, TextField } from "@yuntera/ui";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "../auth-rules";
 import {
   changePassword,
@@ -24,7 +24,11 @@ import { HumanCheck } from "./human-check";
 
 const initial: ActionState = {};
 
-/** The 6-digit code field: digits keyboard on phones, and the code from an SMS or app offered. */
+/**
+ * The 6-digit code field: digits keyboard on phones, the code from an SMS or
+ * app offered, and the code-entry type step (§5.34: Fira 700 32/40, +0.3em),
+ * so each digit reads apart.
+ */
 export function CodeField({
   label = "Código de 6 dígitos",
   hint,
@@ -34,16 +38,19 @@ export function CodeField({
   hint?: string;
   name?: string;
 }) {
+  const id = useId();
   return (
-    <TextField
+    <FieldInput
+      id={id}
       label={label}
       hint={hint}
       name={name}
+      step="codeEntry"
       inputMode="numeric"
       autoComplete="one-time-code"
       pattern="[0-9 \-]{6,7}"
       maxLength={7}
-      className="max-w-48"
+      className="max-w-64"
     />
   );
 }

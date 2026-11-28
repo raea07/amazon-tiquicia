@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { accountDeletedNotice } from "../account/deleted";
 import { AccountDeletedNotice, ForgotPasswordForm } from "../account/screens";
+import { PasswordField } from "../carreta/field";
 import { SIGN_OUT_FAILED } from "../errors";
 import { Button, LinkButton } from "../ui/button";
 import { FormMessage } from "../ui/feedback";
@@ -76,15 +77,17 @@ function PasswordForm({
         returnKeyType="next"
         testID="sign-in-email"
       />
-      <TextField
+      <PasswordField
         label="Contraseña"
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"
         onSubmitEditing={submit}
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+        toggleTestID="sign-in-password-show"
         testID="sign-in-password"
       />
       <FormMessage error={error} testID="sign-in-message" />
@@ -154,6 +157,7 @@ export function SecondStepForm({ onSignedIn }: { onSignedIn?: () => void }) {
         inputMode="numeric"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
+        step="codeEntry"
         maxLength={7}
         returnKeyType="go"
         onSubmitEditing={submit}
@@ -264,14 +268,16 @@ export function SignUpForm({ onSignedIn, legal }: { onSignedIn?: () => void; leg
         inputMode="email"
         testID="sign-up-email"
       />
-      <TextField
+      <PasswordField
         label="Contraseña"
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
         hint="Al menos 8 caracteres."
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+        toggleTestID="sign-up-password-show"
         testID="sign-up-password"
       />
       <Checkbox checked={accepted} onChange={setAccepted} testID="sign-up-consent">

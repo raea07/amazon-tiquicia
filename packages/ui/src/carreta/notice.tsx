@@ -143,7 +143,10 @@ export function ErrorSummary({
             <a
               href={`#${error.fieldId}`}
               className={cx(
-                "inline-flex min-h-11 items-center font-semibold text-(--yt-danger) underline underline-offset-3",
+                "inline-flex min-h-11 max-w-full items-center font-semibold text-(--yt-danger) underline underline-offset-3",
+                // A message may quote an address («nombre@ejemplo.com»): it breaks
+                // inside rather than widen the page at 200 % text.
+                "[overflow-wrap:anywhere]",
                 FOCUS_RING,
               )}
             >

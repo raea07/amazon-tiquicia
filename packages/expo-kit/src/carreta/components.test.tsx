@@ -323,6 +323,17 @@ describe.each(["light", "dark"] as const)("in %s", (scheme) => {
     expect(html).toContain('type="password"');
     expect(html).toContain("Mostrar");
     expect(html).toContain('aria-pressed="false"');
+    // §5.34: an outline button, as on the web (a 2 pt ink edge).
+    // §5.34: an outline button, as on the web.
+    expect(html).toMatch(/aria-pressed="false"[^>]*data-kind="outline"/);
+  });
+
+  it("CarretaTextField step codeEntry: Fira 700 32/40 for the 6-digit code (§5.34)", () => {
+    const html = render(<CarretaTextField label="Código" step="codeEntry" />, scheme);
+    expect(html).toContain("font-size:32px");
+    expect(html).toContain("line-height:40px");
+    expect(html).toContain("font-weight:700");
+    expect(render(<CarretaTextField label="Nombre" />, scheme)).not.toContain("font-size:32px");
   });
 
   it("Check and Choice: 48 pt rows, on = primary fill, disabled dashed", () => {

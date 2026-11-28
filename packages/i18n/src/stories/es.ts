@@ -96,6 +96,14 @@ export const es = {
     from: "Desde",
     dateError: "25/12/2026",
     password: "Contraseña",
+    /** §5.2 DistrictPicker and PinPicker: invented places only. */
+    provinceA: "Provincia de Muestra",
+    cantonA: "Cantón de Muestra",
+    pinExplanation: "Marque el lugar exacto para que el repartidor llegue sin llamar.",
+    pinEmpty: "Todavía no ha marcado un lugar.",
+    /** §5.32: what stands in the block where the provider's check appears. */
+    humanStandIn: "Aquí aparece la comprobación cuando el sitio tiene su clave.",
+    humanError: "Complete la comprobación para crear su cuenta.",
   },
   stamps: {
     notYet: "Sin empezar",
@@ -276,6 +284,11 @@ export const es = {
     routePacked: "Empacado",
     routeOnTheWay: "En camino",
     routeHome: "En su casa",
+    /** §4.5 `steps`: the checkout's numbered steps. */
+    stepsLabel: "Pasos del pago",
+    stepAddress: "Dirección",
+    stepPayment: "Pago",
+    stepReview: "Revisar y pagar",
     variantLegend: "Elija el color",
     variantBlack: "Negro",
     variantBlackSentence: (price: string) => `${price} · llega el viernes 27`,

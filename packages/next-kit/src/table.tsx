@@ -7,8 +7,9 @@
  * - `cards` (T7a, the default): under 40em of frame every row becomes a
  *   block; the first cell is its title, the other cells show their column
  *   name, money sits top right, actions last. The head is not drawn there
- *   (`display:none`), so a card-list table needs a visible «Ordenar por»
- *   field when it can be sorted (the page draws it, from `sortChoices`).
+ *   (`display:none`), so a card-list table that sorts draws a visible
+ *   «Ordenar por» field above its cards there (`SortChoice`, built from
+ *   `sortChoices`).
  * - `compare` (T7b): under 36em of frame the first two columns (the box and
  *   the person) stay frozen with a 2 px ink edge and the rest slides inside
  *   the frame only; a column marked `under` rides under the frozen name, so
@@ -33,6 +34,7 @@ import {
   type ReactNode,
 } from "react";
 import { SelectAll } from "./client/select-all";
+import { SortChoice, type SortChoiceItem } from "./client/sort-choice";
 
 export interface DataTableColumn<Row> {
   /** A stable key, also the `?orden=` value when the column sorts. */
@@ -63,8 +65,33 @@ export interface DataTableSort {
   dir: "asc" | "desc";
   /** The address that sorts by a column (the server reads `?orden=`). */
   href: (key: string) => string;
-  /** The order in words, read after the header's name («orden ascendente»). */
-  words: { ascending: string; descending: string };
+  /**
+   * The order in words, read after the header's name («orden ascendente»),
+   * and the card layout's «Ordenar por» field (`sortBy`) with its button
+   * (`apply`, «Ordenar»).
+   */
+  words: { ascending: string; descending: string; sortBy: string; apply: string };
+}
+
+/**
+ * The sortable columns as the card layout's «Ordenar por» field offers them
+ * (§5.13, §9.1): each column's name, the current one with its order in
+ * words, and the address that sorts by it.
+ */
+export function sortChoices<Row>(
+  columns: readonly DataTableColumn<Row>[],
+  sort: DataTableSort,
+): SortChoiceItem[] {
+  return columns
+    .filter((column) => column.sort)
+    .map((column) => ({
+      key: column.key,
+      label:
+        column.key === sort.key
+          ? `${column.label}, ${sort.dir === "asc" ? sort.words.ascending : sort.words.descending}`
+          : column.label,
+      href: sort.href(column.key),
+    }));
 }
 
 export interface DataTableSelection<Row> {
@@ -251,6 +278,7 @@ function CarretaDataTable<Row>({
   const frozen = columns.filter((c) => c.frozen).map((c) => c.key);
   const riders = (key: string) => columns.filter((c) => c.under === key);
   const lead = columns.find((c) => !c.actions)?.key;
+  const choices = sort ? sortChoices(columns, sort) : [];
   const position = (key: string) => {
     if (cards) return "";
     const index = frozen.indexOf(key);
@@ -268,6 +296,17 @@ function CarretaDataTable<Row>({
         <p className={cx(TYPE.small, "hidden text-(--yt-ink-muted) @max-[36em]/cmp:block")}>
           {slideHint}
         </p>
+      ) : null}
+      {cards && sort && choices.length > 0 ? (
+        // The card layout draws no head: its sortable columns are a field (§9.1).
+        <div className="hidden @max-[40em]/cards:block">
+          <SortChoice
+            label={sort.words.sortBy}
+            apply={sort.words.apply}
+            choices={choices}
+            current={sort.key}
+          />
+        </div>
       ) : null}
       {cards && selectable?.allLabel ? (
         // The card layout draws no head: its «Elegir todos» stands above the cards.
@@ -402,9 +441,13 @@ type RowProps = { className?: string; children?: ReactNode };
 
 /**
  * Gives every `<td>` of the caller's rows the card layout's classes and its
- * column's name as `data-label`, and every `<tr>` the card row's classes. A
- * row or cell drawn by a component of the caller is left as it is (it keeps
- * working; it just shows no label in the card layout).
+ * column's name as `data-label`, and every `<tr>` the card row's classes.
+ *
+ * Rows and cells must be written as literal `<tr>` and `<td>` elements
+ * (fragments are opened). A row or cell drawn by a component of the caller
+ * is left as it is: it keeps working, but it gets no label and does not turn
+ * into a card under 40em, so in development the adapter says so in the
+ * console. All 35 callers in apps/ write their rows inline.
  */
 /**
  * The children with every fragment opened (`<>{rows}</>` and keyed
@@ -425,12 +468,27 @@ function flatten(children: ReactNode, prefix = ""): ReactNode[] {
   return out;
 }
 
+/** In development: a row or cell the adapter cannot reach (a caller's component). */
+function warnUnreached(element: ReactNode, what: "<tr>" | "<td>") {
+  if (process.env.NODE_ENV === "production" || !isValidElement(element)) return;
+  if (typeof element.type === "string") return;
+  console.warn(
+    `DataTable({caption, head, children}): a ${what} drawn by a component gets no card layout; write ${what} inline (next-kit table.tsx).`,
+  );
+}
+
 function legacyRows(children: ReactNode, head: readonly string[]): ReactNode {
   return flatten(children).map((row) => {
-    if (!isValidElement<RowProps>(row) || row.type !== "tr") return row;
+    if (!isValidElement<RowProps>(row) || row.type !== "tr") {
+      warnUnreached(row, "<tr>");
+      return row;
+    }
     let index = 0;
     const cells = flatten(row.props.children).map((cell) => {
-      if (!isValidElement<CellProps>(cell) || cell.type !== "td") return cell;
+      if (!isValidElement<CellProps>(cell) || cell.type !== "td") {
+        warnUnreached(cell, "<td>");
+        return cell;
+      }
       const column = index;
       index += 1;
       const label = head[column];

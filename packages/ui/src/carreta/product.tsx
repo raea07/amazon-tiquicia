@@ -71,7 +71,8 @@ export function ProductCard({
   return (
     <article
       className={cx(
-        "relative flex min-w-0 flex-col gap-1",
+        // A container, so the link's scroll margin can reach the card's top (cqw).
+        "@container/pcard relative flex min-w-0 flex-col gap-1",
         // The name's link covers the whole card (its ::after), so the card is the
         // target and the ring goes round the card, not round a line of the name.
         CARD_RING,
@@ -99,6 +100,11 @@ export function ProductCard({
             "text-(--yt-ink) no-underline after:absolute after:inset-0 after:content-[''] hover:underline hover:underline-offset-3",
             // the ring is the card's (CARD_RING); the link shows its underline when focused
             "focus-visible:underline focus-visible:underline-offset-3 focus-visible:outline-none",
+            // §2.3: the ring is round the whole card, but the browser scrolls the
+            // focused link (one line of the name) into view. Its scroll margin
+            // reaches up past the square photo (100cqw), the brand line and the
+            // ring, so a Tab never leaves the ring's top under a sticky header.
+            "scroll-mt-[calc(100cqw+1rem+2lh)]",
           )}
           data-card-link=""
         >

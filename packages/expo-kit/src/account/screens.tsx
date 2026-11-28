@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { useSession } from "../auth/session";
+import { PasswordField } from "../carreta/field";
 import { useApiQuery } from "../data/hooks";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "../ui/button";
@@ -223,31 +224,37 @@ export function ChangePasswordForm() {
 
   return (
     <Stack gap={4}>
-      <TextField
+      <PasswordField
         label="Contraseña actual"
         value={current}
         onChangeText={setCurrent}
-        secureTextEntry
         autoComplete="current-password"
         textContentType="password"
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+        toggleTestID="password-current-show"
         testID="password-current"
       />
-      <TextField
+      <PasswordField
         label="Contraseña nueva"
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+        toggleTestID="password-new-show"
         testID="password-new"
       />
-      <TextField
+      <PasswordField
         label="Escríbala de nuevo"
         value={repeat}
         onChangeText={setRepeat}
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
+        toggleTestID="password-repeat-show"
         testID="password-repeat"
       />
       <PasswordRules password={password} repeat={repeat} />
@@ -393,14 +400,16 @@ export function DeleteAccountScreenBody({
           <Text tint="muted" testID="deletion-kept">
             {ordersKeptText(orders_kept)}
           </Text>
-          <TextField
+          <PasswordField
             label="Su contraseña"
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
             autoComplete="current-password"
             textContentType="password"
             hint="La pedimos de nuevo para confirmar que es usted."
+            showLabel="Mostrar"
+            hideLabel="Ocultar"
+            toggleTestID="delete-password-show"
             testID="delete-password"
           />
           {/* Unticked by default: deleting has to be something the person does. */}

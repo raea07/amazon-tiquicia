@@ -199,8 +199,27 @@ describe("Card (§2.5.6): a band, no card on a card", () => {
     });
     const card = html(<ui.Card testID="c">{say("x")}</ui.Card>);
     expect(card).toContain('data-testid="c"');
-    expect(card).toContain("background-color:rgba(243,238,230,1.00)");
     expect(theme.colors.band).toBe("#F3EEE6");
+  });
+
+  it("keeps today's surface until the app moves, then takes the theme's band", async () => {
+    const { colors } = await import("../theme/tokens");
+    const { ThemeProvider } = await import("../theme/provider");
+    const rgba = (hex: string) => {
+      const n = Number.parseInt(hex.slice(1), 16);
+      return `background-color:rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},1.00)`;
+    };
+    // Not moved: the app's own text colours were contrast-tested on today's surface.
+    const today = html(<ui.Card>{say("x")}</ui.Card>);
+    expect(today).toContain(rgba(colors.surface));
+    expect(today).not.toContain(rgba(theme.colors.band));
+    // Moved: the band of §5.23.
+    const moved = html(
+      <ThemeProvider>
+        <ui.Card>{say("x")}</ui.Card>
+      </ThemeProvider>,
+    );
+    expect(moved).toContain(rgba(theme.colors.band));
   });
 });
 

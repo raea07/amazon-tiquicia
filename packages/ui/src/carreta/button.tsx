@@ -7,6 +7,7 @@
  */
 
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { keepCodesWhole } from "./codes";
 import { BAND_RING, cx, FOCUS_RING, KEEP, stepWithWeight, TYPE } from "./style";
 
 /** §5.1 kinds. `danger` only inside a danger zone (§5.15); `onBand` / `ghostBand` on a coloured bar. */
@@ -133,7 +134,7 @@ export function CarretaButton({
       aria-busy={loading ? true : props["aria-busy"]}
     >
       {icon}
-      <span>{loading ?? children}</span>
+      <span>{loading ?? keepCodesWhole(children)}</span>
       {loading ? (
         <span
           aria-hidden="true"

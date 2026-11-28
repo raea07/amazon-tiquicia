@@ -69,3 +69,21 @@ describe("Carreta style rule in next-kit", () => {
     }
   });
 });
+
+describe("base.css: a filled stamp inside a dimmed row (§4.3, WCAG 1.4.3)", () => {
+  const css = readFileSync(new URL("../styles/base.css", import.meta.url), "utf8");
+  it("draws it hollow (page fill, ink word) outside every layer, so it wins over the utilities", () => {
+    const rule = css.match(/:is\(([^)]*)\)\s*\[data-stamp-fill\]\s*\{([^}]*)\}/);
+    expect(rule, "the rule").not.toBeNull();
+    for (const dim of ["50", "60", "70", "75", "80", "90"]) {
+      expect(rule?.[1]).toContain(`.opacity-${dim}`);
+    }
+    expect(rule?.[2]).toContain("background-color: var(--yt-page)");
+    expect(rule?.[2]).toContain("color: var(--yt-ink)");
+    // Not inside an @layer block: the index of the rule is outside every layer's braces.
+    const at = css.indexOf("[data-stamp-fill]");
+    let depth = 0;
+    for (const ch of css.slice(0, at)) depth += ch === "{" ? 1 : ch === "}" ? -1 : 0;
+    expect(depth).toBe(0);
+  });
+});

@@ -13,6 +13,7 @@ import {
   statusWord,
 } from "@yuntera/core";
 import type { AriaRole, ReactNode } from "react";
+import { keepCodesWhole } from "./codes";
 import { type Locale, type RootProps, rootAttrs } from "./root";
 import { cx, KEEP, stepWithWeight } from "./style";
 
@@ -150,12 +151,14 @@ export function Tag({ tone, solid = false, children, title, role, className, ...
       )}
       data-tone={tone}
       data-solid={isSolid ? "" : undefined}
+      // A filled stamp: next-kit base.css draws it hollow inside a dimmed row.
+      data-stamp-fill={isSolid || FILLED.has(tone) ? "" : undefined}
       title={title}
       role={role}
       {...rootAttrs(root)}
     >
       {sign ? <Sign shape={sign} /> : null}
-      <span>{children}</span>
+      <span>{keepCodesWhole(children)}</span>
     </span>
   );
 }

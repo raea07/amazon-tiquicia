@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import { type RootProps, rootAttrs } from "./root";
-import { cx, FOCUS_RING, KEEP, TYPE } from "./style";
+import { cx, FOCUS_RING, KEEP, stepWithWeight, TYPE } from "./style";
 
 export type MonogramProps = RootProps & {
   /** §4.4: the seller's name; its first letter is drawn (Epilogue 800 on band). */
@@ -47,6 +47,12 @@ export type SellerBlockProps = RootProps & {
   place?: string;
   /** §4.4 optional: «Atiende: Marta». */
   attendedBy?: string;
+  /**
+   * `alone` (default): the block stands by itself in a buy box or a page, with
+   * 16 px above and below and a rule under it (`.seller` of carreta.css).
+   * `inList`: a row of a list of sellers, whose list draws the rules.
+   */
+  frame?: "alone" | "inList";
 };
 
 /** A seller in a buy box, a card or a list (§4.4, §5.8). */
@@ -58,11 +64,20 @@ export function SellerBlock({
   logo,
   place,
   attendedBy,
+  frame = "alone",
   className,
   ...root
 }: SellerBlockProps) {
   return (
-    <div className={cx("flex items-start gap-3", className)} {...rootAttrs(root)}>
+    <div
+      className={cx(
+        "flex items-start gap-3",
+        frame === "alone" && "border-b border-(--yt-rule) py-4",
+        className,
+      )}
+      data-frame={frame}
+      {...rootAttrs(root)}
+    >
       {logo ?? <Monogram name={name} />}
       <div className={cx("flex min-w-0 flex-col", TYPE.small, "text-(--yt-ink-muted)")}>
         <span>
@@ -70,7 +85,9 @@ export function SellerBlock({
           <a
             href={href}
             className={cx(
-              "inline-flex min-h-11 items-center font-semibold text-(--yt-ink) underline underline-offset-3 hover:decoration-2",
+              // The name at the body step (16/24, 600), the rest of the block at `small`.
+              "inline-flex min-h-11 items-center text-(--yt-ink) underline underline-offset-3 hover:decoration-2",
+              stepWithWeight("body", "font-semibold"),
               FOCUS_RING,
               KEEP.breakWord,
             )}
