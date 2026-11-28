@@ -23,7 +23,7 @@
  * cells' labels, without sorting, until its callers move (step 3).
  */
 
-import { cx, FOCUS_RING_INSET, KEEP, type RootProps, rootAttrs, TYPE } from "@yuntera/ui";
+import { cx, KEEP, type RootProps, rootAttrs, TYPE } from "@yuntera/ui";
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 export interface DataTableColumn<Row> {
@@ -163,9 +163,18 @@ const NARROW_ONLY = "hidden @max-[36em]/cmp:mt-1 @max-[36em]/cmp:block";
 const CUT_SHADE =
   "pointer-events-none absolute top-0.5 right-0.5 bottom-0.5 hidden w-6 bg-linear-to-r from-transparent to-[rgba(30,26,22,.28)] @max-[36em]/cmp:block";
 
-const SORT_LINK = cx(
-  "inline-flex min-h-11 min-w-11 items-center gap-1 text-(--yt-ink) underline underline-offset-3",
-  FOCUS_RING_INSET,
+/** §2.3: sortable head links draw their ring 4 px inside, clear of the order glyph. */
+const SORT_LINK =
+  "inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-(--yt-ink) underline underline-offset-3 focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-(--yt-ring)";
+
+/**
+ * The legacy frame slides sideways only from 40em of frame (the card layout
+ * never needs it), and controls inside it draw their ring inside (§2.3), so
+ * the frame never clips a side of it.
+ */
+const LEGACY_SLIDE = cx(
+  "@min-[40em]/cards:overflow-x-auto",
+  "[&_a:focus-visible]:-outline-offset-4 [&_button:focus-visible]:-outline-offset-4 [&_input:focus-visible]:-outline-offset-4 [&_select:focus-visible]:-outline-offset-4",
 );
 
 /** The whole 44 px cell is the box's target (its label), not the 24 px box alone. */
@@ -374,20 +383,22 @@ function LegacyDataTable({ caption, head, children }: LegacyDataTableProps) {
     // The callers' cells were written for a scrolling frame: on a frame of
     // 40em or more the table may still be wider than the page, so it slides
     // inside its own frame there instead of widening the page.
-    <div className={cx(FRAME_CARDS, "overflow-x-auto")} data-layout="cards">
-      <table className={cx(TABLE, TABLE_CARDS)}>
-        <caption className="sr-only">{caption}</caption>
-        <thead className={THEAD_CARDS}>
-          <tr>
-            {head.map((label) => (
-              <th key={label} scope="col" className={TH}>
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className={TBODY_CARDS}>{legacyRows(children, head)}</tbody>
-      </table>
+    <div className={FRAME_CARDS} data-layout="cards">
+      <div className={LEGACY_SLIDE}>
+        <table className={cx(TABLE, TABLE_CARDS)}>
+          <caption className="sr-only">{caption}</caption>
+          <thead className={THEAD_CARDS}>
+            <tr>
+              {head.map((label) => (
+                <th key={label} scope="col" className={TH}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className={TBODY_CARDS}>{legacyRows(children, head)}</tbody>
+        </table>
+      </div>
     </div>
   );
 }

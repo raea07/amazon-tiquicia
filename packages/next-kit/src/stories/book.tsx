@@ -35,6 +35,8 @@ import {
   FieldSelect,
   Fieldset,
   FieldTextArea,
+  FOCUS_RING,
+  FOCUS_RING_INSET,
   HistoryList,
   KeyValue,
   Notice,
@@ -65,7 +67,7 @@ import { BulkBar } from "../client/bulk-bar";
 import { DateField, FormResult, PasswordField } from "../client/fields";
 import { ConfirmDialog, Dialog, Drawer, Menu, Sheet } from "../client/overlays";
 import { SideNav } from "../client/side-nav";
-import { AppBar, PageHeader, Stat } from "../heads";
+import { AppBar, BAR_LINK, PageHeader, Stat } from "../heads";
 import { DataTable, type DataTableColumn } from "../table";
 
 export type SystemStoriesProps = {
@@ -202,7 +204,10 @@ export function SystemStories({ app, locale, shared, words: w, languageHref }: S
             back={
               <a
                 href="#historia-encabezados"
-                className="inline-flex min-h-11 items-center text-(--yt-link) underline"
+                className={cx(
+                  "inline-flex min-h-11 items-center text-(--yt-link) underline",
+                  FOCUS_RING,
+                )}
               >
                 {w.heads.back}
               </a>
@@ -561,7 +566,10 @@ function Tables({
       frozen: true,
       sort: true,
       render: (o) => (
-        <a href={`#${o.number}`} className="flex min-h-11 flex-col justify-center text-(--yt-ink)">
+        <a
+          href={`#${o.number}`}
+          className={cx("flex min-h-11 flex-col justify-center text-(--yt-ink)", FOCUS_RING_INSET)}
+        >
           <span className="font-semibold underline underline-offset-3">{o.name}</span>
           <span className={cx(TYPE.small, "text-(--yt-ink-muted)")}>
             {o.number} · {o.district}
@@ -675,7 +683,10 @@ function Tables({
                 <td>
                   <a
                     href={`#${o.number}`}
-                    className="inline-flex min-h-11 items-center font-semibold text-(--yt-link) underline"
+                    className={cx(
+                      "inline-flex min-h-11 items-center font-semibold text-(--yt-link) underline",
+                      FOCUS_RING_INSET,
+                    )}
                   >
                     {o.number}
                   </a>
@@ -1125,10 +1136,7 @@ function FieldPieces({ w, shared }: { w: StoryMessages; shared: SharedMessages }
         measured={false}
         back={{ href: "#historia-campo", label: shared.shell.back }}
         end={
-          <a
-            href="#historia-campo"
-            className="inline-flex min-h-12 items-center px-2 text-current underline"
-          >
+          <a href="#historia-campo" className={cx(BAR_LINK, "min-h-12")}>
             {shared.shell.change}
           </a>
         }
