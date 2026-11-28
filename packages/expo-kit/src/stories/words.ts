@@ -31,7 +31,11 @@ const es = {
   disabled: "Enviar (sin datos)",
   loading: "Guardando…",
   sizes: "Tamaños",
-  sizeWord: (size: string) => `Tamaño ${size}`,
+  // The words of the three plain sizes (the driver's two say their action).
+  sizeWord: { default: "Normal", sm: "Pequeño", lg: "Grande" } as Record<
+    "default" | "sm" | "lg",
+    string
+  >,
   arrived: "Llegué",
   deliver: "Entregar el paquete",
   stamps: "Sellos de estado",
@@ -149,6 +153,18 @@ const es = {
   close: "Cerrar",
   sheetText: "Una hoja se cierra con «Cerrar», con el botón atrás o tocando fuera.",
   status: "Estados de la base de datos",
+  long: "Textos largos",
+  longNote: "Los diez textos más largos de §19.4, con datos inventados.",
+  cancelOrder: "Cancelar el pedido YT-000000",
+  approveRefund: (amount: string) => `Aprobar la devolución de ${amount}`,
+  addOffer: "Agregar esta oferta al carrito",
+  openStop: "Abrir la parada 2: Persona de ejemplo B",
+  scanAgain: "Entendido, vuelvo a leer",
+  nextStep: "Seguir al paso 2: Pago",
+  saveAddress: "Guardar San Pedro, Montes de Oca",
+  deleteAccount: "Eliminar mi cuenta para siempre",
+  awaitingPayment: "Esperando el pago",
+  allCategories: "Todas las categorías (14)",
 };
 
 /** The same keys in English (a missing key fails typecheck). */
@@ -175,7 +191,7 @@ const en: typeof es = {
   disabled: "Send (no data)",
   loading: "Saving…",
   sizes: "Sizes",
-  sizeWord: (size) => `Size ${size}`,
+  sizeWord: { default: "Normal", sm: "Small", lg: "Large" },
   arrived: "I have arrived",
   deliver: "Deliver the parcel",
   stamps: "Status stamps",
@@ -293,6 +309,18 @@ const en: typeof es = {
   close: "Close",
   sheetText: "A sheet closes with «Close», the back button or a tap outside it.",
   status: "Database states",
+  long: "Long texts",
+  longNote: "The ten longest texts of §19.4, with invented data.",
+  cancelOrder: "Cancel order YT-000000",
+  approveRefund: (amount) => `Approve the ${amount} refund`,
+  addOffer: "Add this offer to the cart",
+  openStop: "Open stop 2: Example person B",
+  scanAgain: "Understood, I will scan again",
+  nextStep: "Go on to step 2: Payment",
+  saveAddress: "Save San Pedro, Montes de Oca",
+  deleteAccount: "Delete my account for good",
+  awaitingPayment: "Waiting for payment",
+  allCategories: "All categories (14)",
 };
 
 export const STORY_WORDS: Record<StoryLocale, typeof es> = { es, en };

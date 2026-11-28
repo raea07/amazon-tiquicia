@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { formatPrice } from "@yuntera/core";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -46,6 +47,7 @@ describe("the switch", () => {
       for (const id of [
         "fonts",
         "buttons",
+        "long",
         "stamps",
         "notices",
         "money",
@@ -88,6 +90,62 @@ describe("the switch", () => {
       const html = renderToStaticMarkup(<StoryScreen app={app} switchValue="1" code="000000" />);
       expect(html).not.toContain(STORY_WORDS.es.codeTitle);
       expect(html).not.toContain(">000000<");
+    }
+  });
+});
+
+describe("the words of the story screen", () => {
+  /** The words a page shows, tags left out. */
+  const text = (html: string) => html.replace(/<[^>]+>/g, " ");
+
+  it.each(["es", "en"] as const)(
+    "in %s: the ten long texts of §19.4 are on every app's screen",
+    (locale) => {
+      const w = STORY_WORDS[locale];
+      const long = [
+        w.cancelOrder,
+        w.approveRefund(formatPrice(2_650_000)),
+        w.addOffer,
+        w.openStop,
+        w.scanAgain,
+        w.nextStep,
+        w.saveAddress,
+        w.deleteAccount,
+        w.awaitingPayment,
+        w.allCategories,
+      ];
+      expect(new Set(long).size).toBe(10);
+      for (const app of APPS) {
+        const html = renderToStaticMarkup(
+          <StoryScreen app={app} switchValue="1" params={{ idioma: locale }} />,
+        );
+        for (const words of long) expect(html, `${app}: ${words}`).toContain(words);
+      }
+    },
+  );
+
+  it("the Spanish page shows no English word and the English page no Spanish size word", () => {
+    const es = text(renderToStaticMarkup(<StoryScreen app="driver" switchValue="1" />));
+    for (const english of ["Tamaño default", "Tamaño sm", "Tamaño lg", "default", " sm ", " lg "])
+      expect(es).not.toContain(english);
+    for (const size of Object.values(STORY_WORDS.es.sizeWord)) expect(es).toContain(size);
+    const en = text(
+      renderToStaticMarkup(<StoryScreen app="driver" switchValue="1" params={{ idioma: "en" }} />),
+    );
+    for (const size of Object.values(STORY_WORDS.en.sizeWord)) expect(en).toContain(size);
+    expect(en).not.toContain("Pequeño");
+  });
+
+  it("the page says its language: es-CR in Spanish, en in English", () => {
+    for (const app of APPS) {
+      expect(renderToStaticMarkup(<StoryScreen app={app} switchValue="1" />)).toMatch(
+        /data-testid="story-screen"[^>]*lang="es-CR"|lang="es-CR"[^>]*data-testid="story-screen"/,
+      );
+      expect(
+        renderToStaticMarkup(<StoryScreen app={app} switchValue="1" params={{ idioma: "en" }} />),
+      ).toMatch(
+        /data-testid="story-screen"[^>]*lang="en"|lang="en"[^>]*data-testid="story-screen"/,
+      );
     }
   });
 });

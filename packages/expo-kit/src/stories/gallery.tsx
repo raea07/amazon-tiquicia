@@ -141,6 +141,8 @@ function Gallery({
     <ScrollView
       testID="story-screen"
       role="main"
+      // The language of the words on the screen, for a screen reader (react-native-web writes `lang`).
+      {...({ lang: locale === "en" ? "en" : "es-CR" } as object)}
       style={{ flex: 1, backgroundColor: c.page }}
       contentContainerStyle={[
         styles.page,
@@ -231,7 +233,16 @@ function Gallery({
         <CarretaButton kind="primary" disabled onPress={noop}>
           {w.disabled}
         </CarretaButton>
-        <CarretaButton kind="primary" loading={w.loading} onPress={noop}>
+        {/* The same button at rest and loading: the stories run checks that the width stays (§5.1). */}
+        <CarretaButton kind="primary" onPress={noop} testID="story-save">
+          {w.save}
+        </CarretaButton>
+        <CarretaButton
+          kind="primary"
+          loading={w.loading}
+          onPress={noop}
+          testID="story-save-loading"
+        >
           {w.save}
         </CarretaButton>
         <Text style={[textOf(theme, "h3"), { color: c.ink }]}>{w.sizes}</Text>
@@ -242,7 +253,7 @@ function Gallery({
             size={size}
             onPress={noop}
           >
-            {size === "driver" ? w.arrived : size === "driverFixed" ? w.deliver : w.sizeWord(size)}
+            {size === "driver" ? w.arrived : size === "driverFixed" ? w.deliver : w.sizeWord[size]}
           </CarretaButton>
         ))}
       </Section>
@@ -278,6 +289,38 @@ function Gallery({
         </View>
         <Text style={[textOf(theme, "h3"), { color: c.ink }]}>{w.count}</Text>
         <CountBadge count={3} label={w.countLabel(3)} />
+      </Section>
+
+      <Section id="long" title={w.long}>
+        <Text style={[textOf(theme, "small"), { color: c.inkMuted }]}>{w.longNote}</Text>
+        <CarretaButton kind="danger" onPress={noop}>
+          {w.cancelOrder}
+        </CarretaButton>
+        <CarretaButton kind="primary" onPress={noop}>
+          {w.approveRefund(formatPrice(2_650_000))}
+        </CarretaButton>
+        <CarretaButton kind="primary" size="lg" block onPress={noop}>
+          {w.addOffer}
+        </CarretaButton>
+        <CarretaButton kind="outline" size="driver" onPress={noop}>
+          {w.openStop}
+        </CarretaButton>
+        <CarretaButton kind="outline" onPress={noop}>
+          {w.scanAgain}
+        </CarretaButton>
+        <CarretaButton kind="primary" size="driverFixed" onPress={noop}>
+          {w.nextStep}
+        </CarretaButton>
+        <CarretaButton kind="outline" onPress={noop}>
+          {w.saveAddress}
+        </CarretaButton>
+        <CarretaButton kind="danger" onPress={noop}>
+          {w.deleteAccount}
+        </CarretaButton>
+        <View style={styles.wrap}>
+          <Tag tone="half">{w.awaitingPayment}</Tag>
+        </View>
+        <Row title={w.allCategories} onPress={noop} last />
       </Section>
 
       <Section id="notices" title={w.notices}>

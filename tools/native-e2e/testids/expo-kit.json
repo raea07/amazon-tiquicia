@@ -271,6 +271,14 @@
       "files": ["packages/expo-kit/src/stories/gallery.tsx"]
     },
     {
+      "id": "story-save",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-save-loading",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
       "id": "story-screen",
       "files": ["packages/expo-kit/src/stories/gallery.tsx"]
     }

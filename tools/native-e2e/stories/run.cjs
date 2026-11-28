@@ -6,14 +6,20 @@
 //   eval "$(tools/dev/stack.sh env <lane>)"
 //   node tools/native-e2e/stories/run.cjs [shop|seller|driver|warehouse …]
 //
-// For each app, at 390 and 320 px, light and dark, normal and 200 % text:
+// For each app, at 390 and 320 px, light and dark, normal and 200 % text,
+// in Spanish and in English (`?idioma=en`):
 // - axe-core finds 0 violations;
 // - the page does not scroll sideways;
 // - no control is under 48 px high or wide (the driver's 56 and 64 px
 //   actions at least 56 and 64 high);
 // - no word is broken inside the word, unless it is longer than its whole line;
 // - no time, amount or quantity (text joined by U+00A0 or U+202F, as the
-//   core helpers write it) is split over two lines.
+//   core helpers write it) is split over two lines;
+// - the loading button is as wide as the same button at rest (§5.1, «width
+//   unchanged»; testIDs story-save and story-save-loading).
+// At 390 px and normal text, in both schemes and both languages, the Tab key
+// also walks every control of the page: each one that takes focus must draw
+// the 3 px solid focus ring of §2.3.
 //
 // 200 % text: the phone's text size cannot be set in a browser, and the web
 // export writes every size in px, so each element's font size and line
@@ -40,6 +46,42 @@ const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const WIDTHS = [390, 320];
 const SCHEMES = ["light", "dark"];
 const TEXT = [1, 2];
+const LOCALES = ["es", "en"];
+/** Tab presses at most, to walk the page once (the shop story has about 90 controls). */
+const MAX_TABS = 400;
+
+/**
+ * Presses Tab through the page and reads the outline of every element that
+ * takes focus. Stops when focus comes back to an element already seen.
+ */
+async function walkFocus(page) {
+  const seen = new Set();
+  const missing = [];
+  let reached = 0;
+  for (let i = 0; i < MAX_TABS; i += 1) {
+    await page.keyboard.press("Tab");
+    const now = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      if (!el.dataset.focusWalk) el.dataset.focusWalk = String(Math.random()).slice(2);
+      const style = getComputedStyle(el);
+      return {
+        key: el.dataset.focusWalk,
+        what: `${el.getAttribute("role") || el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 50)}»`,
+        width: Number.parseFloat(style.outlineWidth),
+        style: style.outlineStyle,
+      };
+    });
+    if (!now) continue;
+    if (seen.has(now.key)) break;
+    seen.add(now.key);
+    reached += 1;
+    if (!(now.style === "solid" && now.width >= 3)) {
+      missing.push(`${now.what} has outline ${now.style} ${now.width}px`);
+    }
+  }
+  return { reached, missing };
+}
 
 /** Doubles every element's font size and line height (200 % text), once. */
 function doubleText() {
@@ -155,7 +197,7 @@ function measure({ app }) {
   return { app, sideways, small, checked, broken, split, longer };
 }
 
-async function runOne(browser, app, width, scheme, text) {
+async function runOne(browser, app, width, scheme, text, locale) {
   const context = await browser.newContext({
     viewport: { width, height: 844 },
     deviceScaleFactor: 1,
@@ -166,7 +208,7 @@ async function runOne(browser, app, width, scheme, text) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  const where = `${urlOf(app)}/sistema-interno?apariencia=${scheme === "dark" ? "oscuro" : "claro"}`;
+  const where = `${urlOf(app)}/sistema-interno?apariencia=${scheme === "dark" ? "oscuro" : "claro"}&idioma=${locale}`;
   await page.goto(where, { waitUntil: "networkidle" });
   const found = await page
     .getByTestId("story-screen")
@@ -174,7 +216,7 @@ async function runOne(browser, app, width, scheme, text) {
     .waitFor({ timeout: 20_000 })
     .then(() => true)
     .catch(() => false);
-  const row = { app, width, scheme, text: `${text * 100}%`, url: where };
+  const row = { app, width, scheme, text: `${text * 100}%`, locale, url: where };
   if (!found) {
     await context.close();
     return {
@@ -198,11 +240,25 @@ async function runOne(browser, app, width, scheme, text) {
     );
     await page.setViewportSize({ width, height: tall });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: join(SHOTS, "stories", `story-${app}-${scheme}-390.png`) });
+    await page.screenshot({
+      path: join(SHOTS, "stories", `story-${app}-${scheme}-${locale}-390.png`),
+    });
     await page.setViewportSize({ width, height: 844 });
     await page.waitForTimeout(300);
   }
   const measured = await page.evaluate(measure, { app });
+  // §5.1: loading keeps the width of the button at rest.
+  const widths = await page.evaluate(() =>
+    ["story-save", "story-save-loading"].map(
+      (id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().width ?? 0,
+    ),
+  );
+  const loadingWidth =
+    widths[0] > 0 && Math.abs(widths[0] - widths[1]) <= 0.5
+      ? []
+      : [`loading button is ${widths[1]} px wide, the same button at rest ${widths[0]} px`];
+  const focus =
+    width === 390 && text === 1 ? await walkFocus(page) : { reached: null, missing: [] };
   await page.addScriptTag({ content: AXE });
   const axe = await page.evaluate(async () => {
     // axe is the global the script tag above set.
@@ -223,6 +279,8 @@ async function runOne(browser, app, width, scheme, text) {
     ...measured.small.map((s) => `target: ${s}`),
     ...measured.broken.map((s) => `word broken: ${s}`),
     ...measured.split.map((s) => `time, amount or quantity split: ${s}`),
+    ...loadingWidth,
+    ...focus.missing.map((s) => `no focus ring: ${s}`),
   ];
   return {
     ...row,
@@ -233,6 +291,9 @@ async function runOne(browser, app, width, scheme, text) {
     brokenWords: measured.broken.length,
     splitValues: measured.split.length,
     valuesLongerThanTheirLine: measured.longer,
+    buttonWidthAtRestAndLoading: widths,
+    focusReached: focus.reached,
+    focusWithoutRing: focus.missing.length,
     failures,
   };
 }
@@ -247,11 +308,14 @@ async function main() {
       for (const width of WIDTHS) {
         for (const scheme of SCHEMES) {
           for (const text of TEXT) {
-            const row = await runOne(browser, app, width, scheme, text);
-            rows.push(row);
-            const mark = row.failures.length === 0 ? "ok  " : "FAIL";
-            console.log(`${mark} ${app} ${width}px ${scheme} ${row.text}`);
-            for (const failure of row.failures) console.log(`       ${failure}`);
+            for (const locale of LOCALES) {
+              const row = await runOne(browser, app, width, scheme, text, locale);
+              rows.push(row);
+              const mark = row.failures.length === 0 ? "ok  " : "FAIL";
+              const tabs = row.focusReached === null ? "" : ` (Tab reached ${row.focusReached})`;
+              console.log(`${mark} ${app} ${width}px ${scheme} ${row.text} ${locale}${tabs}`);
+              for (const failure of row.failures) console.log(`       ${failure}`);
+            }
           }
         }
       }
