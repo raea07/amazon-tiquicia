@@ -454,7 +454,10 @@ async function main() {
     const page = await context.newPage();
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.addInitScript(HELPERS);
-    const response = await page.goto(url, { waitUntil: "networkidle" });
+    // The shop keeps a connection open, so wait for the page and its streamed story, not for silence.
+    const response = await page.goto(url, { waitUntil: "load" });
+    if (response?.status() === 200) await page.locator(".yt-story").waitFor();
+    await page.waitForTimeout(150); // hydration
     await page.evaluate(() => document.fonts.ready);
     return { page, status: response ? response.status() : 0 };
   };

@@ -79,8 +79,8 @@ export const en: Messages<typeof es> = {
     jump: "Go to page",
     go: "Go",
     summary: (from: number, to: number, total: number, noun: string, page: number, pages: number) =>
-      `Showing ${from}–${to} of ${total} ${noun}. Page ${page} of ${pages}.`,
-    single: (total: number, noun: string) => `Page 1 of 1. You can see all ${total} ${noun}.`,
+      `Showing ${from}–${to} of ${total}\u00a0${noun}. Page ${page} of ${pages}.`,
+    single: (total: number, noun: string) => `Page 1 of 1. You can see all ${total}\u00a0${noun}.`,
   },
   quantity: {
     label: "Quantity",

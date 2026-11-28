@@ -62,6 +62,10 @@ describe("@yuntera/i18n", () => {
     expect(t("en").bulk.chosen(3, "parcel", "parcels")).toBe("3\u00a0parcels chosen");
     expect(t("es").form.errorSummary(1)).toBe("Revise 1\u00a0dato para continuar");
     expect(t("es").form.errorSummary(2)).toBe("Revise 2\u00a0datos para continuar");
+    expect(t("es").pager.summary(1, 7, 214, "pedidos", 1, 31)).toBe(
+      "Mostrando 1–7 de 214\u00a0pedidos. Página 1 de 31.",
+    );
+    expect(t("en").pager.single(4, "products")).toContain("4\u00a0products");
   });
 
   it("keeps the lockup descriptors in Spanish in English (§19.7)", () => {

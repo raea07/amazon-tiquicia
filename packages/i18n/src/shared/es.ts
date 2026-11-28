@@ -103,9 +103,9 @@ export const es = {
     go: "Ir",
     /** «Mostrando 1–7 de 214 pedidos. Página 1 de 31.» */
     summary: (from: number, to: number, total: number, noun: string, page: number, pages: number) =>
-      `Mostrando ${from}–${to} de ${total} ${noun}. Página ${page} de ${pages}.`,
+      `Mostrando ${from}–${to} de ${total}\u00a0${noun}. Página ${page} de ${pages}.`,
     /** «Página 1 de 1. Ya ve sus 4 productos.» */
-    single: (total: number, noun: string) => `Página 1 de 1. Ya ve sus ${total} ${noun}.`,
+    single: (total: number, noun: string) => `Página 1 de 1. Ya ve sus ${total}\u00a0${noun}.`,
   },
   /** §5.9 */
   quantity: {
