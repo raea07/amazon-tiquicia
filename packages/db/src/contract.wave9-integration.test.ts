@@ -16,10 +16,16 @@
  *     that order without the delivery phone (085000, point 6), a complaint
  *     filed from the shop and answered from the old Atención (the case
  *     follows by trigger).
+ *   - Since 085100 (the stored language): the profile forms of the store
+ *     build, of the web shop of e7e8cd1 (the hosted preview) and of the
+ *     main line at ff23071 save a name and a phone without a language; each
+ *     now keeps a language chosen with set_locale, and each reads
+ *     my_profile with its own schema.
  *
  * What it leaves: one return request (withdrawn) and one complaint
  * (answered), with their cases, of comprador2; one cancelled order of its own
- * shopper. Without git or that commit, the suite says so and skips.
+ * shopper; a shopper of its own (LANGUAGE_SHOPPER) whose language is Spanish
+ * again. Without git or that commit, the suite says so and skips.
  */
 
 import { execFileSync } from "node:child_process";
@@ -34,6 +40,7 @@ vi.setConfig({ testTimeout: 60_000 });
 const db = contractDatabase();
 const SHOPPER = "comprador2@yuntera.example";
 const STAFF = "central@yuntera.example";
+const LANGUAGE_SHOPPER = "idioma-viejo@yuntera.example";
 const ROOT = join(__dirname, "../../..");
 
 type OldApi = Record<string, (...args: never[]) => Promise<unknown>>;
@@ -91,12 +98,28 @@ describe.skipIf(!db.enabled)("old callers against wave 9 (against a seeded datab
       "select email, id from auth.users where email = any($1)",
       [[SHOPPER, STAFF]],
     );
+    const own = await db.query<{ id: string }>(
+      `insert into auth.users (id, email, raw_user_meta_data)
+       values (gen_random_uuid(), $1::text, '{"full_name": "Prueba Idioma Viejo"}')
+       on conflict do nothing returning id`,
+      [LANGUAGE_SHOPPER],
+    );
+    const found = own.rows[0]
+      ? own
+      : await db.query<{ id: string }>("select id from auth.users where email = $1", [
+          LANGUAGE_SHOPPER,
+        ]);
+    ids.set(LANGUAGE_SHOPPER, found.rows[0]?.id ?? "");
     for (const row of rows) ids.set(row.email, row.id);
     const pg = await import("pg");
     pool = new pg.default.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
   });
 
   afterAll(async () => {
+    await db.query(
+      "update public.profiles p set locale = 'es-CR' from auth.users u where u.id = p.id and u.email = $1",
+      [LANGUAGE_SHOPPER],
+    );
     await (pool as { end: () => Promise<void> } | undefined)?.end();
     await db.close();
   });
@@ -240,5 +263,31 @@ describe.skipIf(!db.enabled)("old callers against wave 9 (against a seeded datab
       [complaintId],
     );
     expect(kase.rows[0]).toEqual({ status: "closed", answers: "1" });
+  });
+
+  it("the profile forms of 3f251c3, e7e8cd1 and ff23071 keep a chosen language (085100)", async () => {
+    for (const commit of ["3f251c3", "e7e8cd1", "ff23071"]) {
+      const app = await oldApi(commit, LANGUAGE_SHOPPER, ids, pool);
+      if (!app) {
+        console.warn(`git cannot show ${commit}: skipped`);
+        continue;
+      }
+      const chosen = await callRpc(
+        pool as never,
+        "set_locale",
+        { p_locale: "en" },
+        { sub: ids.get(LANGUAGE_SHOPPER) ?? "", role: "authenticated", aal: "aal2" },
+      );
+      expect(chosen.ok && chosen.data).toEqual({ locale: "en" });
+      // Each commit's own form: a name and a phone, no language.
+      await app.updateProfile?.({ fullName: `Prueba Idioma ${commit}`, phone: null } as never);
+      const profile = (await app.myProfile?.()) as { locale: string; full_name: string } | null;
+      expect(profile?.full_name).toBe(`Prueba Idioma ${commit}`);
+      expect(profile?.locale, `${commit}: saving the profile keeps English`).toBe("en");
+      await db.query(
+        "update public.profiles p set locale = 'es-CR' from auth.users u where u.id = p.id and u.email = $1",
+        [LANGUAGE_SHOPPER],
+      );
+    }
   });
 });

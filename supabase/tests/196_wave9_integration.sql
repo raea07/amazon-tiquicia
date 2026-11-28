@@ -149,9 +149,10 @@ begin
   assert private.mask_shopper_codes('Pedido entregado con 5173, tel. 8888-1234.',
            null, current_setting('t.user_d')::uuid)
          = 'Pedido entregado con 5173, tel. 8888-1234.', 'nothing to mask: unchanged';
-  -- A live code inside a phone is masked too.
+  -- A live code inside a phone is masked too, with the whole phone since
+  -- 085100 (a masked window would show where the code sits).
   assert private.mask_shopper_codes('Llámeme al 8888-6284.', null, current_setting('t.user_d')::uuid)
-         = 'Llámeme al 8888-••••.', 'a code inside a phone is masked';
+         = 'Llámeme al ••••.', 'a code inside a phone is masked';
 end $$;
 
 -- ── One hourly allowance of four-digit numbers, all entry points together ──

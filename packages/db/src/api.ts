@@ -189,6 +189,7 @@ export function createApi(transport: RpcTransport) {
     updateProfile: (input: {
       fullName: string;
       phone?: string | null;
+      /** Omitted: the stored language stays (since 085100). To change only the language, use setLocale. */
       locale?: "es-CR" | "en";
       marketingOptIn?: boolean;
     }) =>

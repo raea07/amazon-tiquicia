@@ -9,6 +9,9 @@
  *     a product's summary, 084400), and get_order and cart_lines (redefined
  *     directly in 084600; cart_lines now names the product of a paused
  *     offer, read here with both the store build's and today's schema).
+ *     Since 085100 its profile form (update_profile with a name and a phone,
+ *     no language) keeps a language set with set_locale, where it had reset
+ *     it to Spanish, and my_profile still parses with its schema.
  *     Their answers, and get_order and my_orders
  *     of an order cancelled for no payment (whose reason the new screens now
  *     show) and of one staff cancelled with their own note (whose reason
@@ -24,8 +27,8 @@
  *     driver_start_route (084400) answer nothing and take the same arguments,
  *     and are called by contract.stock-product-races.test.ts.
  *
- * What it leaves: a shopper of its own with three cancelled orders; the variant
- * it switches off is switched on again.
+ * What it leaves: a shopper of its own with three cancelled orders, whose
+ * language is Spanish again; the variant it switches off is switched on again.
  */
 
 import { execFileSync } from "node:child_process";
@@ -200,6 +203,17 @@ export const cartLine = z.object({
   handling_days: z.number().int().nullable(),
 });
 // END 3f251c3 cartLine
+// BEGIN 3f251c3 profile
+export const profile = z.object({
+  id,
+  email: z.string().nullable(),
+  full_name: z.string().nullable(),
+  phone: z.string().nullable(),
+  phone_verified: z.boolean(),
+  locale: z.enum(["es-CR", "en"]),
+  marketing_opt_in: z.boolean(),
+});
+// END 3f251c3 profile
 
 describe.skipIf(!db.enabled)("callers of before wave 8 (against a seeded database)", () => {
   let pool: pg.Pool;
@@ -265,7 +279,14 @@ describe.skipIf(!db.enabled)("callers of before wave 8 (against a seeded databas
       return;
     }
     const self = execFileSync("cat", [__filename], { encoding: "utf8" });
-    for (const name of ["orderSummary", "orderDetail", "placedOrder", "orderAction", "cartLine"]) {
+    for (const name of [
+      "orderSummary",
+      "orderDetail",
+      "placedOrder",
+      "orderAction",
+      "cartLine",
+      "profile",
+    ]) {
       const block = self.slice(
         self.indexOf(`// BEGIN 3f251c3 ${name}\n`) + `// BEGIN 3f251c3 ${name}\n`.length,
         self.indexOf(`// END 3f251c3 ${name}`),
@@ -374,6 +395,27 @@ describe.skipIf(!db.enabled)("callers of before wave 8 (against a seeded databas
     } finally {
       await db.query("update public.offers set status = 'active' where id = $1", [offer.id]);
     }
+  });
+
+  it("keeps the language when the store build saves its profile form (085100)", async () => {
+    // The language is chosen elsewhere (the website, or a later build).
+    expect(await rpc(SHOPPER, "set_locale", { p_locale: "en" })).toEqual({ locale: "en" });
+    try {
+      const before = profile.parse(await rpc(SHOPPER, "my_profile", {}));
+      expect(before.locale).toBe("en");
+      // The store build's call, as its api.ts sends it: p_locale is undefined,
+      // so it is not in the request at all.
+      await rpc(SHOPPER, "update_profile", {
+        p_full_name: "Prueba Llamadas Viejas",
+        p_phone: before.phone ?? undefined,
+      });
+      const after = profile.parse(await rpc(SHOPPER, "my_profile", {}));
+      expect(after.locale, "saving the name no longer resets the language").toBe("en");
+      expect(after.full_name).toBe("Prueba Llamadas Viejas");
+    } finally {
+      await rpc(SHOPPER, "set_locale", { p_locale: "es-CR" });
+    }
+    expect(profile.parse(await rpc(SHOPPER, "my_profile", {})).locale).toBe("es-CR");
   });
 
   it("answers the 717048f seller centre's variant switch in its shape", async () => {
