@@ -15,9 +15,13 @@ export const HEADER_ID = "cabecera";
 /** How many departments the bar shows before «Más (N)» (§7: 5 departments). */
 const BAR_DEPARTMENTS = 5;
 
-/** A link of the header's rows (§7, `.hdr-link`): 44 px, Fira 500 15/20, inset ring. */
+/**
+ * A link of the header's rows (§7, `.hdr-link`): 44 px, Fira 500 15/20, inset
+ * ring. 4 px side padding on a phone (the lockup, «Ayuda», «Ingresar» and
+ * «Carrito N» share one 358 px row at 390), 8 px from 900 px.
+ */
 const headerLink = cx(
-  "inline-flex min-h-(--yt-target) min-w-(--yt-target) items-center gap-2 px-2 text-(--yt-ink) no-underline hover:underline",
+  "inline-flex min-h-(--yt-target) min-w-(--yt-target) items-center justify-center gap-1 px-1 text-(--yt-ink) no-underline hover:underline desk:gap-2 desk:px-2",
   TYPE.label,
   "font-medium",
   FOCUS_RING_INSET,

@@ -38,7 +38,13 @@ describe("the shop's words (apps/web)", () => {
     expect(shell.header.cart).toBe("Carrito");
     expect(shell.header.departments).toBe("Categorías");
     expect(shell.footer.help.complaint).toBe("Presentar un reclamo");
+    // apps/web/src/app/not-found.tsx writes these out for the shopper app's
+    // test (apps/shop-native/src/lib/wording.test.ts): they must stay equal.
     expect(shell.states.notFoundTitle).toBe("No encontramos esa página");
+    expect(shell.states.notFoundBody).toBe(
+      "Puede que el enlace esté mal escrito o que el producto ya no esté a la venta.",
+    );
+    expect(shell.states.goHome).toBe("Ir al inicio");
     expect(shared.shell.skipToContent).toBe("Saltar al contenido");
   });
 
