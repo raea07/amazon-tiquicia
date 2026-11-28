@@ -2650,8 +2650,11 @@ stories show none. Two measurements run against a lane:
 `node tools/native-e2e/stories/off.cjs` checks that an export without the
 switch draws nothing there. Both measure sideways scroll against the
 context's width (on a mobile context `innerWidth` grows with a wide page, so
-it would hide itself), and the web one shoots each focus ring after the
-browser's own focus scroll, so a ring side under a sticky bar fails.
+it would hide itself), and the web one shoots each focus ring after a real
+Tab press from the stop before, so a ring side under a sticky bar fails.
+What only the web shop's own header causes (it is today's app header, not
+a shared piece: sideways scroll at 200 % text, a ring's top under it) is
+printed as a note for that app's builder, not as a finding.
 
 **Consequences.** The routes and screens are deleted in step 6. A store
 build must be made without `EXPO_PUBLIC_YUNTERA_STORIES`.

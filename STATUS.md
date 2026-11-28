@@ -20,32 +20,46 @@ None of this is in a store build: the testers' shopper app is still 0.1.0
 readers, real mail programs and English screens.
 
 **Step 2 of the Carreta rebuild, the shared components, was built on 27 and
-28 November 2026 on branch `worktree-wf_8f482176-110-14`, on top of the
-main line at `b2bb399`** (decisions
+28 November 2026 on branch `worktree-wf_8f482176-110-14`, on top of the main
+line at `b2bb399`** (decisions
 [58](docs/02-architecture/decisions.md#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)
-and 70 to 74). `packages/ui`, `packages/next-kit` and `packages/expo-kit`
+and 70 to 75). `packages/ui`, `packages/next-kit` and `packages/expo-kit`
 hold the Carreta components, and today's shared pieces draw them. So every
 web page and phone screen keeps its layout, structure and page colours, but
-shows the new pieces inside it: buttons (noche, outline, link, rojo),
-stamps with a drawn sign in place of pastel pills, notices in place of
-pastel boxes, prices in Epilogue, 48 px fields with the error above the
-input, page heads, key-value figures, tables that become cards on a phone,
-a «Mostrar» button on the sign-in password, and on the phones cards as
-bands and the new rows. Dates read in the long form on every screen
-(«lunes 23 de noviembre», «viernes 27 de noviembre, 10:31 a. m.»), also in
-lists. `packages/i18n` holds the shared words in Spanish and English. No
-app page has been rebuilt yet, and no app has switched to the Carreta sheet
-or theme. Story pages at `/sistema-interno` show every component, only in a
-build with the story switch. Verified on this machine in lane 8: the unit
-and database tests, two full runs of the 35 browser journeys (one passed
-all 35; in the other `system-health` failed once at its first look for an
-invoice the fake tax service had accepted, a race with the invoice worker
-that step 2 did not cause), the 19 phone journeys, the touch-target check,
-and the story measurements (web 60 runs with 0 findings, phone 64 runs with
-0 failures). Not verified: a real phone or
-tablet, screen readers, the scanner's touch signal on a device, dark mode
-inside an app, print, and English on real pages (only the story pages have
-it). None of this is on the test websites or in a store build.
+shows the new pieces inside it: buttons (noche, outline, link, rojo), stamps
+with a drawn sign in place of pastel pills, notices in place of pastel
+boxes, prices in Epilogue, 48 px fields with the error above the input, page
+heads, key-value figures, tables that become cards on a phone, the Carreta
+lockup in the back-office header, a «Mostrar» button on the web sign-in
+password and on every password of the phone apps' account screens, the
+6-digit code in large spaced figures, and on the phones the new rows. Phone
+cards keep today's surface colour until their app moves (decision 71). On
+today's dimmed rows a filled stamp shows its hollow form (decision 75).
+Dates read in the long form on every screen («lunes 23 de noviembre»,
+«viernes 27 de noviembre, 10:31 a. m.»), also in lists. `packages/i18n`
+holds the shared words in Spanish and English. No app page has been rebuilt
+yet, and no app has switched to the Carreta sheet or theme. Story pages at
+`/sistema-interno` show every component, only in a build with the story
+switch. Two outside checks of this step found 6 major and 11 minor gaps on
+28 November 2026; all were fixed or answered, and the stories measurements
+were corrected (they had missed sideways scroll on a phone and rings under a
+sticky header). Verified on this machine in lane 8 after the fixes: the unit
+tests, all 35 browser journeys and all 19 phone journeys, the touch-target
+check, the selector and word guards, and the story measurements (web: 60
+runs with 0 findings, 5,192 of 5,200 focus rings clear on four sides; phone:
+64 runs with 0 failures). The 8 other rings and 8 runs with sideways scroll
+at 200 % text are caused only by the web shop's own header (below). Known
+and not fixed in this step: the web shop's own header is 223 px tall at 390
+px, so a focused control can sit under it (the story's product card ring at
+390 px), and with 200 % text it widens the page by 11 px at 390 px and 81 px
+at 320 px (the web builder of step 3 measures and wraps it); the shopper phone app
+shows a paid order with a ○ stamp where the website shows ✓ (step 4); the
+seller phone app's product thumbnails have no text alternative and two of
+its lists are a scroll area without a focusable item in the web export (step
+4, as before step 2). Not verified: a real phone or tablet, screen readers,
+the scanner's touch signal on a device, dark mode inside an app, print, and
+English on real pages (only the story pages have it). None of this is on the
+test websites or in a store build.
 
 Wave 9 was joined with this branch, on top of stage 1, on 27 November 2026: the support desk
 inside the staff console (Casos, the customer view, saved answers and the
@@ -1397,7 +1411,9 @@ D2 in the decisions and the Android release in the store documents" is done
   **Step 2, the shared components, is built** (28 November 2026, on its
   own branch, see the top of this file): the Carreta buttons, stamps,
   notices, fields, prices, page heads, tables and phone rows inside
-  today's layouts, and dates in the long form («lunes 23 de noviembre»).
+  today's layouts, and dates in the long form («lunes 23 de noviembre»);
+  two outside checks found gaps on 28 November 2026, which were fixed the
+  same day.
   No page has its Carreta layout yet, and no app has switched to the
   Carreta sheet: page colours, spacing and layout are the earlier look in
   all 8 apps. Still owed: the shopper website and shopper app with
