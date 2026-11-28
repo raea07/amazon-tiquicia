@@ -9,6 +9,7 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { WHEEL_PAINT } from "../src/carreta/delivery";
 import {
   ArrivalDate,
   Breadcrumbs,
@@ -243,6 +244,17 @@ describe("Fields (§5.2, .field, .input, .check, .choice)", () => {
     has(classesOf(disabled, "div"), "has-disabled:text-(--yt-ink-muted)");
   });
 
+  it("disabled check: the label's own words turn muted, with no pointer (.check.is-disabled)", () => {
+    const disabled = html(<Check id="d" label="No disponible" disabled />);
+    // The label sets its own ink, so the row's muted colour alone does not reach it:
+    // the row is the group and the label mutes itself when the row holds a disabled input.
+    has(classesOf(disabled, "div"), "group");
+    const label = classesOf(disabled, "label");
+    has(label, "group-has-disabled:text-(--yt-ink-muted) group-has-disabled:cursor-not-allowed");
+    // a bare has-disabled: on the label can never match (the input is its sibling)
+    expect(label.filter((c) => c.startsWith("has-disabled:"))).toEqual([]);
+  });
+
   it("radio row: a round box and a dot", () => {
     const out = html(<Check id="r" type="radio" name="orden" value="precio" label="Precio" />);
     has(classesOf(out, "input"), "rounded-(--yt-radius-round)");
@@ -407,14 +419,53 @@ describe("Notice and error summary (§5.4)", () => {
 });
 
 describe("Our own delivery (§4.1, §4.2, §5.5, §5.6)", () => {
-  it("wheel: painted in brand and warning with a wheel-rim edge; unpainted all rim", () => {
+  it("wheel: the reference drawing; fixed paint that never meets the strip's achiote; unpainted ink outline", () => {
     const painted = html(<Wheel size={24} painted label={null} />);
-    expect(painted).toContain("var(--yt-app-shop)");
-    expect(painted).toContain("var(--yt-wheel-rim)");
+    expect(painted).toContain('viewBox="0 0 100 100"');
     expect(painted).toContain('aria-hidden="true"');
-    expect(html(<Wheel size={48} painted={false} label="Nada todavía" />)).not.toContain(
-      "var(--yt-brand)",
+    // rim disc r 48 in the wheel-rim token (noche in light, texto-claro in dark)
+    expect(painted).toContain('<circle cx="50" cy="50" r="48" fill="var(--yt-wheel-rim)"');
+    // maíz ground r 43, eight achiote petals, white hub r 18, eight studs and a noche centre
+    expect(painted).toContain(`<circle cx="50" cy="50" r="43" fill="${WHEEL_PAINT.ground}"`);
+    expect(painted.match(/<ellipse /g)).toHaveLength(8);
+    expect(
+      painted.match(new RegExp(`<ellipse [^>]*fill="${WHEEL_PAINT.petal}"`, "g")),
+    ).toHaveLength(8);
+    expect(painted).toContain(
+      'cx="71.21" cy="28.79" rx="6.5" ry="11" transform="rotate(45 71.21 28.79)"',
     );
+    expect(painted).toContain(`<circle cx="50" cy="50" r="18" fill="${WHEEL_PAINT.hub}"`);
+    expect(painted.match(/ r="2.2" /g)).toHaveLength(8);
+    expect(painted).toContain('cx="54.78" cy="38.45" r="2.2"');
+    expect(painted).toContain(`<circle cx="50" cy="50" r="6" fill="${WHEEL_PAINT.stud}"`);
+    expect(WHEEL_PAINT).toEqual({
+      ground: "#F2B705",
+      petal: "#B8420F",
+      hub: "#FFFFFF",
+      stud: "#1E1A16",
+    });
+    // §4.1 "the paint does not change": no token may move it. The ground under the
+    // petals is maíz, so the wheel keeps its paint on the achiote strip in light.
+    for (const token of ["--yt-brand", "--yt-app-shop", "--yt-warning", "--yt-primary"]) {
+      expect(painted, token).not.toContain(token);
+    }
+    const strip = html(
+      <DeliveryStrip
+        order="Pida hoy."
+        arrival="Le llega mañana."
+        ownDrivers="Con nuestros propios repartidores."
+        zoneLink={{ href: "/zona", label: "Cambiar zona" }}
+        wheelLabel={null}
+      />,
+    );
+    expect(strip).toContain(`fill="${WHEEL_PAINT.ground}"`);
+
+    const unpainted = html(<Wheel size={48} painted={false} label="Nada todavía" />);
+    has(classesOf(unpainted, "svg"), "text-(--yt-ink)");
+    expect(unpainted).toContain('r="46" fill="none" stroke="currentColor" stroke-width="4"');
+    expect(unpainted).toContain('r="18" fill="none" stroke="currentColor" stroke-width="3"');
+    expect(unpainted).not.toContain("<ellipse");
+    expect(unpainted).not.toContain("var(--yt-brand)");
   });
 
   it("strip: achiote band, on-brand words, the zone link 44 px with the inset ring and the band's ring", () => {

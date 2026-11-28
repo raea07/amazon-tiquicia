@@ -318,7 +318,7 @@ export function Check({
   return (
     <div
       className={cx(
-        "flex min-h-11 gap-3 has-disabled:text-(--yt-ink-muted)",
+        "group flex min-h-11 gap-3 has-disabled:text-(--yt-ink-muted)",
         description ? "items-start py-2" : "items-center",
         className,
       )}
@@ -338,7 +338,9 @@ export function Check({
           htmlFor={id}
           className={cx(
             stepWithWeight("label", "font-normal"),
-            "cursor-pointer text-(--yt-ink) has-disabled:cursor-not-allowed",
+            // the input is a sibling of the label, so the row (group) carries the
+            // disabled state: words muted and no pointer (carreta.css .check.is-disabled)
+            "cursor-pointer text-(--yt-ink) group-has-disabled:cursor-not-allowed group-has-disabled:text-(--yt-ink-muted)",
             KEEP.breakWord,
           )}
         >

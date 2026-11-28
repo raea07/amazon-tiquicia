@@ -24,41 +24,82 @@ export type WheelProps = RootProps & {
 };
 
 /**
+ * The wheel's paint (§4.1: "the paint does not change"). Fixed colours, the
+ * same in light and dark and the same as the reference drawing
+ * (docs/brand/system/src/assets.py `wheel_body`): a maíz ground, eight achiote
+ * petals, a white hub with eight noche studs and a noche centre. They are
+ * literal on purpose: no semantic token may move them, and the achiote petals
+ * sit on a maíz ground, so the wheel keeps its paint on the achiote strip.
+ */
+export const WHEEL_PAINT = {
+  ground: "#F2B705",
+  petal: "#B8420F",
+  hub: "#FFFFFF",
+  stud: "#1E1A16",
+} as const;
+
+/** Petal and stud centres of the reference drawing (viewBox 0 0 100 100). */
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const around = (radius: number, offset: number) =>
+  Array.from({ length: 8 }, (_, i) => {
+    const a = ((i * 45 + offset) * Math.PI) / 180;
+    return {
+      angle: i * 45,
+      x: round2(50 + radius * Math.sin(a)),
+      y: round2(50 - radius * Math.cos(a)),
+    };
+  });
+const PETALS = around(30, 0);
+const STUDS = around(12.5, 22.5);
+
+/**
  * The painted oxcart wheel: "Yuntera lo lleva" (§4.1). At most one per
- * screen; never on errors, checkout steps or e-mail. The rim follows
- * `--yt-wheel-rim` (light in dark), the paint never changes.
+ * screen; never on errors, checkout steps or e-mail. Painted: the rim follows
+ * `--yt-wheel-rim` (noche in light, texto-claro in dark), the paint never
+ * changes. Unpainted: the ink outline of the empty state (rim, hub, centre).
  */
 export function Wheel({ size, painted, label, className, ...root }: WheelProps) {
-  const spokes = [0, 45, 90, 135];
   return (
     <svg
-      viewBox="0 0 48 48"
+      viewBox="0 0 100 100"
       width={size}
       height={size}
       role={label ? "img" : undefined}
       aria-label={label ?? undefined}
       aria-hidden={label ? undefined : true}
       focusable="false"
-      className={cx("block shrink-0", className)}
+      className={cx("block shrink-0", painted ? undefined : "text-(--yt-ink)", className)}
       data-wheel={painted ? "painted" : "unpainted"}
       {...rootAttrs(root)}
     >
-      {painted ? <circle cx="24" cy="24" r="19" fill="var(--yt-app-shop)" /> : null}
-      <circle cx="24" cy="24" r="20" fill="none" stroke="var(--yt-wheel-rim)" strokeWidth="4" />
-      {spokes.map((angle) => (
-        <line
-          key={angle}
-          x1="24"
-          y1="6"
-          x2="24"
-          y2="42"
-          stroke={painted ? "var(--yt-warning)" : "var(--yt-wheel-rim)"}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          transform={`rotate(${angle} 24 24)`}
-        />
-      ))}
-      <circle cx="24" cy="24" r="5" fill="var(--yt-wheel-rim)" />
+      {painted ? (
+        <>
+          <circle cx="50" cy="50" r="48" fill="var(--yt-wheel-rim)" />
+          <circle cx="50" cy="50" r="43" fill={WHEEL_PAINT.ground} />
+          {PETALS.map((p) => (
+            <ellipse
+              key={p.angle}
+              cx={p.x}
+              cy={p.y}
+              rx="6.5"
+              ry="11"
+              transform={`rotate(${p.angle} ${p.x} ${p.y})`}
+              fill={WHEEL_PAINT.petal}
+            />
+          ))}
+          <circle cx="50" cy="50" r="18" fill={WHEEL_PAINT.hub} />
+          {STUDS.map((s) => (
+            <circle key={s.angle} cx={s.x} cy={s.y} r="2.2" fill={WHEEL_PAINT.stud} />
+          ))}
+          <circle cx="50" cy="50" r="6" fill={WHEEL_PAINT.stud} />
+        </>
+      ) : (
+        <>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="4" />
+          <circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" strokeWidth="3" />
+          <circle cx="50" cy="50" r="6" fill="currentColor" />
+        </>
+      )}
     </svg>
   );
 }
