@@ -9,11 +9,27 @@ import { formatDay, toCostaRicaTime } from "@yuntera/core";
 /** ₡12 500: core's formatPrice (U+202F between thousands, a decimal comma only with céntimos). */
 export { formatPrice } from "@yuntera/core";
 
-/** Dates as people say them in Costa Rica: "lunes 23 de noviembre" (the web's formatDate). */
+/**
+ * A day in the long form of §10.4, as the web's formatDate writes it: «lunes
+ * 23 de noviembre», with the year when the options ask for one and the time
+ * when they ask for an hour. Options without a day (a month and year) keep
+ * the Intl form («noviembre de 2026»).
+ */
 export function formatDate(
   value: string,
   options: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" },
 ): string {
+  if (options.day === undefined) return formatMonth(value, options);
+  return formatDay(value, {
+    form: "long",
+    year: options.year !== undefined,
+    time: options.hour !== undefined,
+    locale: "es",
+  });
+}
+
+/** A month and year as before («noviembre de 2026»), in the Costa Rica calendar. */
+function formatMonth(value: string, options: Intl.DateTimeFormatOptions): string {
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
   return new Intl.DateTimeFormat("es-CR", {
     ...options,

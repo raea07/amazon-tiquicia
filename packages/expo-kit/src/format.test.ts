@@ -29,6 +29,23 @@ describe("dates, as §10.4 writes them", () => {
     expect(formatDate(value)).toBe(web.formatDate(value));
   });
 
+  it.each([
+    ["2026-11-23", { day: "numeric", month: "long" }],
+    ["2026-11-23", { day: "numeric", month: "long", year: "numeric" }],
+    ["2026-01-05T15:00:00Z", { day: "numeric", month: "short", year: "numeric" }],
+    ["2025-03-10", { month: "long", year: "numeric" }],
+  ] as const)("with options, %s reads as on the web", (value, options) => {
+    expect(formatDate(value, options)).toBe(web.formatDate(value, options));
+  });
+
+  it("writes the long form of §10.4: no comma after the weekday, the year when asked", () => {
+    expect(formatDate("2026-11-23")).toBe("lunes 23 de noviembre");
+    expect(formatDate("2026-11-23", { day: "numeric", month: "long", year: "numeric" })).toBe(
+      "lunes 23 de noviembre de 2026",
+    );
+    expect(formatDate("2025-03-10", { month: "long", year: "numeric" })).toBe("marzo de 2025");
+  });
+
   it("never shifts a calendar date with the time zone", () => {
     expect(formatDate("2026-11-23")).toMatch(/lunes.*23.*noviembre/);
   });

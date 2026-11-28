@@ -36,9 +36,11 @@ const html = (node: React.ReactNode) => renderToStaticMarkup(node);
 const tagWith = (out: string, attribute: string) =>
   out.match(/<[a-z]+\b[^>]*>/g)?.find((tag) => tag.includes(attribute)) ?? "";
 
+// The switches as packages/ui ships them (all on since step 2a); a test that
+// flips one gets them back afterwards.
+const SHIPPED = { ...SWITCHES };
 afterEach(() => {
-  SWITCHES.button = false;
-  SWITCHES.statusBadges = false;
+  Object.assign(SWITCHES, SHIPPED);
 });
 
 describe("adapters of §2.5.6", () => {
@@ -74,7 +76,9 @@ describe("adapters of §2.5.6", () => {
     const err = html(<Stat label="Paquetes atrasados" value={1} tone="danger" />);
     expect(warn).toContain('data-tone="warn"');
     expect(err).toContain('data-tone="err"');
-    expect(warn).toMatch(/!/);
+    // ui draws the ! as a shape, so the stamp's text stays the figure alone.
+    expect(warn).toContain('data-sign="bang"');
+    expect(err).toContain('data-sign="bang"');
     expect(warn + err).not.toMatch(/border-warning|border-danger/);
   });
 
@@ -146,6 +150,7 @@ describe("adapters of §2.5.6", () => {
   });
 
   it("SubmitButton keeps today's button until ui switches Button, then renders the Carreta one", () => {
+    SWITCHES.button = false;
     const before = html(<SubmitButton variant="secondary">Guardar</SubmitButton>);
     expect(before).not.toContain("data-kind");
     SWITCHES.button = true;
@@ -160,11 +165,23 @@ describe("adapters of §2.5.6", () => {
   });
 
   it("InvoiceStatusBadge follows the ui status-badge switch to StatusTag", () => {
+    // Off, it draws today's Badge (itself switched by `badge`).
+    SWITCHES.statusBadges = false;
+    SWITCHES.badge = false;
     expect(html(<InvoiceStatusBadge status="accepted" />)).not.toContain("data-tone");
     SWITCHES.statusBadges = true;
     expect(html(<InvoiceStatusBadge status="accepted" />)).toBe(
       html(<StatusTag {...invoiceStatusTagProps({ status: "accepted" })} />),
     );
+  });
+
+  it("as packages/ui ships them, InvoiceStatusBadge and SubmitButton draw the Carreta pieces", () => {
+    expect(SHIPPED.statusBadges).toBe(true);
+    expect(SHIPPED.button).toBe(true);
+    expect(html(<InvoiceStatusBadge status="rejected" />)).toBe(
+      html(<StatusTag {...invoiceStatusTagProps({ status: "rejected" })} />),
+    );
+    expect(html(<SubmitButton>Guardar</SubmitButton>)).toContain('data-kind="primary"');
   });
 });
 
