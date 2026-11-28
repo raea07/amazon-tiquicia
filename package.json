@@ -23,8 +23,8 @@
     "native:e2e": "pnpm --filter @yuntera/native-e2e journeys"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "turbo": "2.11.13",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
