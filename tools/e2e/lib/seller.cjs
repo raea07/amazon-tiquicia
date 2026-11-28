@@ -384,8 +384,11 @@ async function balanceTiles(page) {
       .locator(":scope > div")
       .evaluateAll((rows) =>
         rows.map((row) => {
-          const [name, ...explanation] = row.firstElementChild.innerText.split("\n");
-          return [name, row.lastElementChild.innerText, ...explanation].join("\n");
+          // innerText, as allInnerTexts gave before: the lines as the screen shows them.
+          // biome-ignore lint/performance/useDomNodeTextContent: the lines as shown are needed
+          const shown = (el) => el.innerText;
+          const [name, ...explanation] = shown(row.firstElementChild).split("\n");
+          return [name, shown(row.lastElementChild), ...explanation].join("\n");
         }),
       ),
     owed: await text(
