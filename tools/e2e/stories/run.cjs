@@ -11,19 +11,25 @@
 // the console; light and forced dark (prefers-color-scheme: dark); normal and
 // 200 % text; in Spanish and in English (`?idioma=en`):
 //   - axe-core: 0 violations (WCAG 2.x A and AA rules and best practices)
+//   - the whole page, the app's frame included: axe's landmark-one-main and
+//     landmark-unique, and the first Tab stop is a skip link to `main`
 //   - no sideways scroll of the page
 //   - no stand-alone control under 44 px (48 where §5 asks for it on touch)
 //   - every input, select and textarea with a visible label
 //   - no word broken inside the word (outside the places §3 rule 6 allows)
-//   - no time, amount or quantity split over two lines (§3 rule 8)
+//   - no time, amount or quantity split over two lines (§3 rule 8); at 200 %
+//     text only a card price (`data-may-break`, §5.7) may split
 //   - no text size off the type scale (normal size only; 200 % doubles it)
 //   - focus rings by pixels: every focus stop shot blurred and focused; on each
 //     of the four sides the changed pixels contrast 3:1 or more (normal size)
 //   - focus never hidden behind a sticky bar: real Tab presses, at least one of
 //     five inner points of the focused control hit-tests to it
+//   - at 200 % text, 390 and 320 px: the same Tab check for every stop inside
+//     a sliding frame (the T7b table: never left under its frozen columns or
+//     outside the frame, §2.3)
 //
 // Only the story content (`.yt-story`) is measured, except sideways scroll,
-// which is the whole page: the app's own header and footer are today's and
+// the landmarks and the skip link, which are the whole page: the app's own header and footer are today's and
 // move in step 3. Writes <lane state>/stories.json and exits 1 on any finding.
 //
 // Then, once per app at 390 px in each language, the behaviour of the client
@@ -126,7 +132,10 @@ const HELPERS = () => {
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       const el = n.parentElement;
-      if (!el || hiddenEl(el) || (big && el.closest("[class*='overflow-wrap:anywhere']"))) continue;
+      // At 200 % text only a card price (§5.7, `data-may-break`) may split; a
+      // time, an amount or a quantity anywhere else never does (§3 rule 8),
+      // also inside a place that may break a long word (rule 6).
+      if (!el || hiddenEl(el) || (big && el.closest("[data-may-break]"))) continue;
       const cs = getComputedStyle(el);
       if (cs.display === "none" || cs.visibility === "hidden") continue;
       for (const m of n.textContent.matchAll(RE)) {
@@ -478,8 +487,13 @@ async function ringPixels(page, context) {
   return { stops: n, ok, bad, ownFrame };
 }
 
-/** Real Tab presses from the top; a focused story control must not be fully hidden (WCAG 2.4.11). */
-async function obscured(page) {
+/**
+ * Real Tab presses from the top; a focused story control must not be fully
+ * hidden (WCAG 2.4.11). With `framed`, only the stops inside a sliding frame
+ * (`[data-slide-frame]`, the T7b table and the adapter's frame) are counted
+ * and checked: the run at 200 % text, where the app's own header is today's.
+ */
+async function obscured(page, framed = false) {
   const total = await page.evaluate(
     (selector) =>
       [...document.querySelectorAll(selector)].filter(
@@ -496,9 +510,10 @@ async function obscured(page) {
   for (let i = 0; i < Math.min(total + 2, 400); i++) {
     await page.keyboard.press("Tab");
     await page.waitForTimeout(10);
-    const h = await page.evaluate(() => {
+    const h = await page.evaluate((framed) => {
       const el = document.activeElement;
       if (!el || el === document.body || !el.closest(".yt-story")) return { story: false };
+      if (framed && !el.closest("[data-slide-frame]")) return { story: false };
       let r = el.getBoundingClientRect();
       if (!r.width || !r.height) return { story: true };
       const rs = el.getClientRects();
@@ -524,11 +539,34 @@ async function obscured(page) {
         story: true,
         hidden: `${(el.textContent || el.id || el.tagName).trim().replace(/\s+/g, " ").slice(0, 30)} under ${top ? top.tagName.toLowerCase() + (top.id ? `#${top.id}` : "") : "nothing"} · ${window.__where(el)}`,
       };
-    });
+    }, framed);
     if (h.story) inStory++;
     if (h.hidden) hidden.push(h.hidden);
   }
   return { tabs: inStory, hidden: [...new Set(hidden)] };
+}
+
+/** The first Tab stop of the page is a skip link to its main landmark (§2.3, WCAG 2.4.1). */
+async function skipLink(page) {
+  // A story notice takes focus when the page loads (FormResult), so Tab starts
+  // from a mark put at the very top of the body, not from where focus is.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const mark = document.createElement("span");
+    mark.tabIndex = -1;
+    mark.id = "historia-inicio-de-tab";
+    document.body.prepend(mark);
+    mark.focus();
+  });
+  await page.keyboard.press("Tab");
+  return page.evaluate(() => {
+    document.getElementById("historia-inicio-de-tab")?.remove();
+    const el = document.activeElement;
+    const href = el?.getAttribute("href") ?? "";
+    const target = href.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+    if (target && (target.tagName === "MAIN" || target.closest("main"))) return null;
+    return `first Tab stop is ${el ? el.tagName.toLowerCase() : "nothing"} «${(el?.textContent ?? "").trim().slice(0, 30)}», not a skip link to main`;
+  });
 }
 
 // ── Behaviour of the client pieces ──────────────────────────────────────────
@@ -762,6 +800,20 @@ async function main() {
               }));
             });
             rec.axe = axe;
+            // The page as a whole, the app's frame included: one main landmark,
+            // and no two landmarks of one kind with the same name.
+            rec.pageAxe = await page.evaluate(async () => {
+              const result = await window.axe.run(document, {
+                runOnly: { type: "rule", values: ["landmark-one-main", "landmark-unique"] },
+                resultTypes: ["violations"],
+              });
+              return result.violations.map((v) => ({
+                id: v.id,
+                impact: v.impact,
+                nodes: v.nodes.slice(0, 6).map((n) => n.target.join(" ")),
+                count: v.nodes.length,
+              }));
+            });
             const normal = await page.evaluate(inPage, ALLOWED);
             Object.assign(rec, {
               // Against the context's width, not innerWidth: on a mobile context
@@ -776,11 +828,17 @@ async function main() {
             });
             if (!FAST) rec.ring = await ringPixels(page, context);
             const fresh = await open(context, target, scheme);
+            rec.skip = await skipLink(fresh.page);
             rec.focus = await obscured(fresh.page);
             await fresh.page.close();
             const big = await open(context, target, scheme);
             await big.page.evaluate(doubleText);
             await big.page.waitForTimeout(80);
+            // Two frames drawn with the doubled text, so every container query
+            // (the T7b frame, the xl price) has answered before anything is read.
+            await big.page.evaluate(
+              () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+            );
             const bigWidth = big.page.viewportSize().width;
             const b = await big.page.evaluate(bigCheck, bigWidth);
             // What only the app's own frame widens (today's web shop header, not
@@ -794,6 +852,10 @@ async function main() {
               midword: b.midword,
               splits: b.splits,
             };
+            // §17's 200 % method, then real Tab presses: a stop inside a sliding
+            // frame (the T7b table) must not be left under its frozen columns or
+            // outside the frame (§2.3), at the phone widths.
+            if (width === 320 || width === 390) rec.big.focus = await obscured(big.page, true);
             await big.page.close();
           }
           await context.close();
@@ -853,9 +915,14 @@ async function main() {
     runs: runs.length,
     failing,
     axeViolations: runs.reduce((a, r) => a + (r.axe ?? []).reduce((b, v) => b + v.count, 0), 0),
+    pageAxeViolations: runs.reduce(
+      (a, r) => a + (r.pageAxe ?? []).reduce((b, v) => b + v.count, 0),
+      0,
+    ),
     focusStops: stops,
     ringsOk: ringOk,
     tabsInStory: runs.reduce((a, r) => a + (r.focus?.tabs ?? 0), 0),
+    tabsInFramesBig: runs.reduce((a, r) => a + (r.big?.focus?.tabs ?? 0), 0),
     behaviourRuns: runs.filter((r) => r.kind === "behaviour").length,
     behaviourFindings: runs.reduce((a, r) => a + (r.behaviour?.length ?? 0), 0),
     ringsSkipped: FAST,
@@ -866,7 +933,7 @@ async function main() {
   fs.mkdirSync(STATE, { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ when: new Date().toISOString(), totals, runs }, null, 1));
   console.info(
-    `\n${totals.runs} runs, ${failing} with findings; ${totals.axeViolations} axe violation nodes; ${FAST ? "rings skipped" : `${stops} focus stops, ${ringOk} with a ring of 3:1 or more on all four sides`}; ${totals.tabsInStory} Tab stops in the stories checked for hiding; ${totals.behaviourRuns} behaviour runs, ${totals.behaviourFindings} behaviour findings; ${totals.ownFrameNotes} runs where only the app's own frame (not a shared piece) widens the page at 200 % text; ${totals.ownFrameRings} rings whose top only the app's own sticky header covers.\nWrote ${file}`,
+    `\n${totals.runs} runs, ${failing} with findings; ${totals.axeViolations} axe violation nodes; ${totals.pageAxeViolations} page landmark violation nodes; ${FAST ? "rings skipped" : `${stops} focus stops, ${ringOk} with a ring of 3:1 or more on all four sides`}; ${totals.tabsInStory} Tab stops in the stories checked for hiding; ${totals.tabsInFramesBig} Tab stops inside sliding frames checked for hiding at 200 % text; ${totals.behaviourRuns} behaviour runs, ${totals.behaviourFindings} behaviour findings; ${totals.ownFrameNotes} runs where only the app's own frame (not a shared piece) widens the page at 200 % text; ${totals.ownFrameRings} rings whose top only the app's own sticky header covers.\nWrote ${file}`,
   );
   process.exit(failing ? 1 : 0);
 }
@@ -878,6 +945,9 @@ function summarise(rec) {
   if (rec.kind === "behaviour") return rec.behaviour ?? [];
   for (const v of rec.axe ?? [])
     f.push(`axe ${v.id} (${v.impact}) ×${v.count}: ${v.nodes.join(" | ")}`);
+  for (const v of rec.pageAxe ?? [])
+    f.push(`page axe ${v.id} (${v.impact}) ×${v.count}: ${v.nodes.join(" | ")}`);
+  if (rec.skip) f.push(`skip link: ${rec.skip}`);
   if (rec.sideways) f.push(`sideways scroll ${rec.sideways}`);
   if (rec.small?.length) f.push(`small ${rec.small.join(" | ")}`);
   if (rec.unlabelled?.length) f.push(`unlabelled ${rec.unlabelled.join(" | ")}`);
@@ -892,6 +962,8 @@ function summarise(rec) {
     f.push(`200%: sideways scroll ${rec.big.sideways} px (${rec.big.wide.join("; ")})`);
   if (rec.big?.midword.length) f.push(`200% mid-word ${rec.big.midword.join(" | ")}`);
   if (rec.big?.splits.length) f.push(`200% split ${rec.big.splits.join(" | ")}`);
+  if (rec.big?.focus?.hidden.length)
+    f.push(`200% focus hidden ${rec.big.focus.hidden.join(" | ")}`);
   return f;
 }
 
