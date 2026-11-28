@@ -49,8 +49,8 @@ function doubleText() {
     return [el, Number.parseFloat(style.fontSize), Number.parseFloat(style.lineHeight)];
   });
   for (const [el, size, line] of sizes) {
-    if (Number.isFinite(size)) el.style.setProperty("font-size", `${size * 2}px`, "important");
-    if (Number.isFinite(line)) el.style.setProperty("line-height", `${line * 2}px`, "important");
+    if (Number.isFinite(size)) el.style.setProperty("font-size", `${size * 2}px`);
+    if (Number.isFinite(line)) el.style.setProperty("line-height", `${line * 2}px`);
   }
 }
 
@@ -75,11 +75,13 @@ function measure({ app }) {
 
   // Targets.
   const small = [];
+  let checked = 0;
   const controls = document.querySelectorAll(
     'button, a[href], input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"]',
   );
   for (const el of controls) {
     if (!visible(el)) continue;
+    checked += 1;
     const r = el.getBoundingClientRect();
     const size = el.getAttribute("data-size");
     const high = size === "driverFixed" ? 64 : size === "driver" || size === "lg" ? 56 : 48;
@@ -99,8 +101,22 @@ function measure({ app }) {
     }
     return tops.length;
   };
+  // The width of some words on one line, in the font of `el`.
+  const probe = document.createElement("span");
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0";
+  document.body.appendChild(probe);
+  const naturalWidth = (el, words) => {
+    const style = getComputedStyle(el);
+    for (const prop of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing"]) {
+      probe.style[prop] = style[prop];
+    }
+    probe.style.fontVariantNumeric = style.fontVariantNumeric;
+    probe.textContent = words;
+    return probe.getBoundingClientRect().width;
+  };
   const broken = [];
   const split = [];
+  const longer = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -110,16 +126,17 @@ function measure({ app }) {
     if (parent.getBoundingClientRect().width < 4) continue;
     const text = node.textContent;
     const box = parent.getBoundingClientRect().width;
-    for (const match of text.matchAll(/[^\s]+/g)) {
+    // A word: letters between spaces and written hyphens (a line may end after
+    // a hyphen that is written, as in «YT-000000»; no hyphen is ever added).
+    for (const match of text.matchAll(/[^\s\-\u2010]+/g)) {
       const word = match[0];
+      // A run joined by U+00A0 or U+202F is checked below as a value.
+      if (/[\u00a0\u202f]/.test(word)) continue;
       range.setStart(node, match.index);
       range.setEnd(node, match.index + word.length);
-      const rects = range.getClientRects();
-      if (lineCount(rects) > 1) {
-        const width = [...rects].reduce((sum, r) => sum + r.width, 0);
-        const joined = /[  ]/.test(word);
-        if (joined) split.push(`«${word}» in ${describe(parent)}`);
-        else if (width <= box) broken.push(`«${word}» in ${describe(parent)}`);
+      // Allowed only when the word is longer than its whole line (§3 rules 6 and 7).
+      if (lineCount(range.getClientRects()) > 1 && naturalWidth(parent, word) <= box) {
+        broken.push(`«${word}» in ${describe(parent)}`);
       }
     }
     // A run joined by U+00A0 or U+202F that the regular-space split above may have cut.
@@ -128,11 +145,14 @@ function measure({ app }) {
       range.setEnd(node, match.index + match[0].length);
       if (lineCount(range.getClientRects()) > 1) {
         const item = `«${match[0]}» in ${describe(parent)}`;
-        if (!split.includes(item)) split.push(item);
+        // A value longer than its whole line cannot stay on one: reported apart.
+        if (naturalWidth(parent, match[0]) > box) longer.push(item);
+        else if (!split.includes(item)) split.push(item);
       }
     }
   }
-  return { app, sideways, small, broken, split };
+  probe.remove();
+  return { app, sideways, small, checked, broken, split, longer };
 }
 
 async function runOne(browser, app, width, scheme, text) {
@@ -171,10 +191,16 @@ async function runOne(browser, app, width, scheme, text) {
   }
   if (width === 390 && text === 1) {
     mkdirSync(join(SHOTS, "stories"), { recursive: true });
-    await page.screenshot({
-      path: join(SHOTS, "stories", `story-${app}-${scheme}-390.png`),
-      fullPage: true,
-    });
+    // The story scrolls inside its own view: the window is made as tall as
+    // the story for the picture, then put back.
+    const tall = await page.evaluate(
+      () => document.querySelector('[data-testid="story-screen"]').scrollHeight,
+    );
+    await page.setViewportSize({ width, height: tall });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(SHOTS, "stories", `story-${app}-${scheme}-390.png`) });
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(300);
   }
   const measured = await page.evaluate(measure, { app });
   await page.addScriptTag({ content: AXE });
@@ -202,9 +228,11 @@ async function runOne(browser, app, width, scheme, text) {
     ...row,
     axeViolations: axe.length,
     sideways: measured.sideways.length,
+    controlsChecked: measured.checked,
     smallTargets: measured.small.length,
     brokenWords: measured.broken.length,
     splitValues: measured.split.length,
+    valuesLongerThanTheirLine: measured.longer,
     failures,
   };
 }

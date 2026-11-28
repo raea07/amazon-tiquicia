@@ -136,6 +136,7 @@ function Gallery({
   return (
     <ScrollView
       testID="story-screen"
+      role="main"
       style={{ flex: 1, backgroundColor: c.page }}
       contentContainerStyle={[
         styles.page,
@@ -672,6 +673,6 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
   band: { padding: 16, gap: 8 },
   cards: { flexDirection: "row", gap: 12 },
-  cardCell: { flex: 1, maxWidth: "50%" },
+  cardCell: { flex: 1 },
   iconCell: { width: 72, alignItems: "center", gap: 4 },
 });

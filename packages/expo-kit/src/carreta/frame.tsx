@@ -456,7 +456,15 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 8,
     alignSelf: "flex-start",
+    maxWidth: "100%",
+    flexShrink: 1,
   },
-  wordmark: { fontWeight: "800", fontSize: 21, lineHeight: 26, letterSpacing: -0.63 },
+  wordmark: {
+    fontWeight: "800",
+    fontSize: 21,
+    lineHeight: 26,
+    letterSpacing: -0.63,
+    flexShrink: 1,
+  },
   descriptor: { fontWeight: "600", opacity: 0.62 },
 });
