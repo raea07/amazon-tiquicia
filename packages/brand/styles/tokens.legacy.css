@@ -187,7 +187,10 @@
   --yt-target-app: 48px;
   --yt-target-driver: 56px;
   --yt-target-driver-fixed: 64px;
-  --yt-header-h: 120px;
+  --yt-header-h: 119px;
+}
+@media (min-width: 900px) {
+  :root { --yt-header-h: 122px; }
 }
 @theme inline {
   --color-page: var(--yt-page);

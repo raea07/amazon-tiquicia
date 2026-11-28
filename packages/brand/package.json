@@ -8,7 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css",
+    "./tokens.css": "./styles/tokens.legacy.css",
     "./tokens.legacy.css": "./styles/tokens.legacy.css",
     "./carreta/tokens.css": "./styles/tokens.css",
     "./carreta-base.css": "./styles/carreta-base.css",

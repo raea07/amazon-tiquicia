@@ -10,6 +10,7 @@
  */
 
 import type {
+  AriaAttributes,
   ButtonHTMLAttributes,
   ComponentProps,
   InputHTMLAttributes,
@@ -18,15 +19,32 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 import { useId } from "react";
+import {
+  type AlertTone,
+  type ButtonSize,
+  type ButtonVariant,
+  buttonPropsOf,
+  noticePropsOfAlert,
+  SWITCHES,
+  type Tone,
+  tagPropsOfBadge,
+} from "./adapters";
+import {
+  CarretaButton,
+  type CarretaButtonOptions,
+  type CarretaButtonProps,
+  carretaButtonClass,
+} from "./carreta/button";
+import { Icon } from "./carreta/icon";
+import { Notice } from "./carreta/notice";
+import { rootAttrs } from "./carreta/root";
+import { cx, FOCUS_RING, TYPE } from "./carreta/style";
+import { Tag } from "./carreta/tag";
 
-export function cx(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(" ");
-}
+export type { ButtonSize, ButtonVariant, Tone };
+export { cx };
 
 // ── Buttons ─────────────────────────────────────────────────────────────────
-
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_BASE =
   "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors " +
@@ -55,42 +73,88 @@ const BUTTON_SIZE: Record<ButtonSize, string> = {
  * was.
  */
 export function touchLinkClass(className?: string): string {
-  return cx("inline-flex min-h-11 -my-3 items-center text-link underline", className);
+  return cx(
+    "inline-flex min-h-11 -my-3 items-center text-(--yt-link) underline underline-offset-3",
+    className,
+  );
 }
 
-/** Class names for anything that should look like a button (a link, for instance). */
-export function buttonClass(
-  options: { variant?: ButtonVariant; size?: ButtonSize; block?: boolean; className?: string } = {},
-): string {
+/** Today's options of `buttonClass` (§2.5.5 maps them; accepted until step 4 ends). */
+export interface LegacyButtonOptions {
+  /** @deprecated §2.5.5: use `kind`. */
+  variant?: ButtonVariant;
+  /** @deprecated §2.5.5: sm → "sm", md and lg → "default". */
+  size?: ButtonSize;
+  block?: boolean;
+  className?: string;
+  kind?: undefined;
+}
+
+/**
+ * Class names for anything that should look like a button (a link, for
+ * instance). With `kind` (§5.1) it gives the Carreta button; with today's
+ * `variant` it gives today's look until the button adapter is switched on.
+ */
+export function buttonClass(options: CarretaButtonOptions | LegacyButtonOptions = {}): string {
+  if (options.kind) return carretaButtonClass(options);
   const { variant = "primary", size = "md", block = false, className } = options;
+  if (SWITCHES.button) {
+    return carretaButtonClass({ ...buttonPropsOf({ variant, size }), block, className });
+  }
   return cx(BUTTON_BASE, BUTTON_VARIANT[variant], BUTTON_SIZE[size], block && "w-full", className);
 }
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/** Today's `Button` props (accepted until step 4 ends). */
+export interface LegacyButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** @deprecated §2.5.5: use `kind`. */
   variant?: ButtonVariant;
+  /** @deprecated §2.5.5: sm → "sm", md and lg → "default". */
   size?: ButtonSize;
   block?: boolean;
+  kind?: undefined;
+  "data-testid"?: string;
 }
 
-export function Button({
-  variant,
-  size,
-  block,
-  className,
-  type = "button",
-  ...props
-}: ButtonProps) {
+/** `Button` takes the Carreta props (§5.1, `kind` required) or today's (`variant`). */
+export type ButtonProps = CarretaButtonProps | LegacyButtonProps;
+
+export function Button(props: ButtonProps) {
+  if (props.kind) return <CarretaButton {...props} />;
+  const { variant, size, block, className, type = "button", kind: _kind, ...rest } = props;
+  if (SWITCHES.button) {
+    return (
+      <CarretaButton
+        {...rest}
+        {...buttonPropsOf({ variant, size })}
+        block={block}
+        className={className}
+        type={type}
+      >
+        {rest.children ?? null}
+      </CarretaButton>
+    );
+  }
   return (
-    <button type={type} className={buttonClass({ variant, size, block, className })} {...props} />
+    <button type={type} className={buttonClass({ variant, size, block, className })} {...rest} />
   );
 }
 
 // ── Form fields ─────────────────────────────────────────────────────────────
 
-const CONTROL =
-  "block w-full min-h-11 rounded-md border border-border-strong bg-surface px-3 text-base text-ink " +
-  "placeholder:text-anil-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus " +
-  "aria-invalid:border-danger disabled:bg-surface-muted disabled:text-ink-muted";
+/**
+ * Today's fields keep their props and their DOM, and take the Carreta look
+ * of §5.2 (carreta.css `.input`): 48 px, a 2 px edge, Fira 16, hover ink
+ * edge, the ring, a dashed band when disabled, 3 px rojo with aria-invalid.
+ */
+const CONTROL = cx(
+  "block w-full min-w-0 min-h-12 rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-page) px-3 text-(--yt-ink)",
+  TYPE.body,
+  FOCUS_RING,
+  "placeholder:text-(--yt-ink-muted) hover:border-(--yt-ink)",
+  "aria-invalid:border-3 aria-invalid:border-(--yt-danger)",
+  "disabled:border-dashed disabled:bg-(--yt-band) disabled:text-(--yt-ink-muted)",
+  "[&[readonly]]:border-(--yt-band) [&[readonly]]:bg-(--yt-band)",
+);
 
 interface FieldShellProps {
   label: string;
@@ -111,22 +175,30 @@ function FieldShell({
   children,
 }: FieldShellProps & { id: string; children: ReactNode }) {
   return (
-    <div className={cx("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-ink">
+    // §5.2: label above, the hint under the label, the error ABOVE the input.
+    <div className={cx("flex min-w-0 flex-col gap-2", className)}>
+      <label htmlFor={id} className={cx(TYPE.label, "text-(--yt-ink)")}>
         {label}
-        {optional ? <span className="ml-1 font-normal text-ink-muted">(opcional)</span> : null}
+        {optional ? (
+          <span className="ml-1 font-normal text-(--yt-ink-muted)">(opcional)</span>
+        ) : null}
       </label>
-      {children}
       {hint && !error ? (
-        <p id={`${id}-hint`} className="text-sm text-ink-muted">
+        <p id={`${id}-hint`} className={cx(TYPE.small, "text-(--yt-ink-muted)")}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-sm font-medium text-danger">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}
+        >
+          <Icon name="alerta" size={20} />
           {error}
         </p>
       ) : null}
+      {children}
     </div>
   );
 }
@@ -225,7 +297,7 @@ export function TextAreaField({
       <textarea
         id={id}
         rows={rows}
-        className={cx(CONTROL, "py-2")}
+        className={cx(CONTROL, "resize-y py-3")}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         required={!optional}
@@ -236,8 +308,6 @@ export function TextAreaField({
 }
 
 // ── Feedback ────────────────────────────────────────────────────────────────
-
-export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "promo";
 
 const BADGE_TONE: Record<Tone, string> = {
   neutral: "bg-anil-100 text-anil-800",
@@ -253,6 +323,23 @@ export function Badge({
   className,
   ...props
 }: ComponentProps<"span"> & { tone?: Tone }) {
+  if (SWITCHES.badge) {
+    const { children, id, title, role } = props;
+    // id, data-testid and every aria-* pass through (Tag's rootAttrs), and title and role too.
+    const passed = Object.fromEntries(
+      Object.entries(props).filter(([key]) => key.startsWith("aria-") || key === "data-testid"),
+    );
+    return (
+      <Tag
+        {...passed}
+        {...tagPropsOfBadge({ tone, children })}
+        id={id}
+        title={title}
+        role={role}
+        className={className}
+      />
+    );
+  }
   return (
     <span
       className={cx(
@@ -265,7 +352,7 @@ export function Badge({
   );
 }
 
-const ALERT_TONE: Record<Exclude<Tone, "neutral" | "promo">, string> = {
+const ALERT_TONE: Record<AlertTone, string> = {
   info: "border-celeste-300 bg-celeste-50 text-celeste-950",
   success: "border-selva-300 bg-selva-50 text-selva-900",
   warning: "border-maiz-300 bg-maiz-50 text-maiz-900",
@@ -278,20 +365,36 @@ export function Alert({
   children,
   className,
   "data-testid": testId,
-}: {
-  tone?: Exclude<Tone, "neutral" | "promo">;
+  ...root
+}: AriaAttributes & {
+  tone?: AlertTone;
   title?: string;
   children?: ReactNode;
   className?: string;
   /** A stable hook for the browser journeys (SISTEMA §20.5). */
   "data-testid"?: string;
+  /** An anchor (an error summary link, a form result that takes the focus). */
+  id?: string;
 }) {
+  // id and every aria-* reach the root, like data-testid (§20.5: find a message without its words).
+  const passed = rootAttrs(root);
+  if (SWITCHES.alert) {
+    return (
+      <Notice
+        {...passed}
+        {...noticePropsOfAlert({ tone, title, children })}
+        className={className}
+        data-testid={testId}
+      />
+    );
+  }
   return (
     <div
       // Errors interrupt; everything else is announced politely.
       role={tone === "danger" ? "alert" : "status"}
       className={cx("rounded-md border px-4 py-3 text-sm", ALERT_TONE[tone], className)}
       data-testid={testId}
+      {...passed}
     >
       {title ? <p className="font-semibold">{title}</p> : null}
       {children ? <div className={title ? "mt-1" : undefined}>{children}</div> : null}
@@ -300,12 +403,7 @@ export function Alert({
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={cx("rounded-lg border border-border bg-surface shadow-sm", className)}
-      {...props}
-    />
-  );
+  return <div className={cx("border border-(--yt-rule) bg-(--yt-page)", className)} {...props} />;
 }
 
 export function EmptyState({
@@ -318,10 +416,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
-      <WheelGlyph className="size-12 text-celeste-300" />
-      <h2 className="font-display text-xl font-bold text-ink">{title}</h2>
-      {children ? <p className="max-w-md text-ink-muted">{children}</p> : null}
+    <div className="flex flex-col items-center gap-3 border-t border-(--yt-rule) px-6 py-12 text-center text-(--yt-ink)">
+      <WheelGlyph className="size-12 text-(--yt-wheel-rim)" />
+      <h2 className={cx(TYPE.section, "text-(--yt-ink) [overflow-wrap:break-word]")}>{title}</h2>
+      {children ? (
+        <p className={cx(TYPE.body, "max-w-md text-(--yt-ink-muted)")}>{children}</p>
+      ) : null}
       {action}
     </div>
   );
@@ -329,7 +429,13 @@ export function EmptyState({
 
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-arena-200", className)} />
+    <div
+      aria-hidden="true"
+      className={cx(
+        "animate-pulse rounded-(--yt-radius-tag) bg-(--yt-band) motion-reduce:animate-none",
+        className,
+      )}
+    />
   );
 }
 
@@ -359,8 +465,11 @@ export function WheelGlyph({ className, spin = false }: { className?: string; sp
 
 export function Spinner({ label = "Cargando…" }: { label?: string }) {
   return (
-    <span role="status" className="inline-flex items-center gap-2 text-ink-muted">
-      <WheelGlyph spin className="size-5 text-brand" />
+    <span
+      role="status"
+      className={cx("inline-flex items-center gap-2 text-(--yt-ink-muted)", TYPE.body)}
+    >
+      <WheelGlyph spin className="size-5 text-(--yt-ink)" />
       <span>{label}</span>
     </span>
   );

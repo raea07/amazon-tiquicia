@@ -17,6 +17,7 @@ import {
   dark,
   elevation,
   fontFiles,
+  headerHeight,
   headerHeightMax,
   light,
   motion,
@@ -91,8 +92,14 @@ describe("styles/tokens.legacy.css", () => {
     const added = declarations(legacyCss.slice(today.length));
     expect(added.length).toBeGreaterThan(0);
     for (const [name] of added) expect(todayNames.has(name), name).toBe(false);
-    // Each added name is declared once.
-    expect(new Set(added.map(([name]) => name)).size).toBe(added.length);
+    // Each added name is declared once, except the header height, which the
+    // desktop media block of carreta.css declares again (§6: 119, then 122).
+    const once = added.filter(([name]) => name !== "--yt-header-h");
+    expect(new Set(once.map(([name]) => name)).size).toBe(once.length);
+    expect(added.filter(([name]) => name === "--yt-header-h").map(([, v]) => v)).toEqual([
+      "119px",
+      "122px",
+    ]);
   });
 
   it("adds the Carreta-only colours §2.5 lists, and no colour of today", () => {
@@ -252,6 +259,7 @@ describe("Carreta tokens equal docs/brand/system/tokens.json", () => {
     expect(motion).toEqual(tokensJson.motion);
     expect(target).toEqual(tokensJson.target);
     expect(headerHeightMax).toEqual(tokensJson.headerHeightMax);
+    expect(headerHeight).toEqual(tokensJson.headerHeight);
     expect(appThemeColor).toEqual(tokensJson.themeColor);
   });
 
@@ -363,5 +371,29 @@ describe("theme colour (Carreta)", () => {
     for (const token of Object.values(appThemeColor)) {
       expect(light[token]).toMatch(/^#[0-9A-F]{6}$/);
     }
+  });
+});
+
+describe("the header height fallback equals the reference stylesheet", () => {
+  const reference = system("carreta.css");
+  it("is 119 px under 900 px and 122 px from 900 px, as in carreta.css", () => {
+    expect(reference).toContain(`--yt-header-h:${headerHeight.phone}px`);
+    expect(reference).toMatch(
+      new RegExp(
+        `@media \\(min-width:900px\\)\\{\\s*:root\\{--yt-header-h:${headerHeight.desktop}px\\}`,
+      ),
+    );
+    for (const sheet of ["../styles/tokens.css", "../styles/tokens.legacy.css"]) {
+      const css = read(sheet);
+      expect(css, sheet).toContain(`  --yt-header-h: ${headerHeight.phone}px;`);
+      expect(css, sheet).toContain(
+        `@media (min-width: 900px) {\n  :root { --yt-header-h: ${headerHeight.desktop}px; }\n}`,
+      );
+    }
+  });
+
+  it("stays under the maximum the header may measure", () => {
+    expect(headerHeight.phone).toBeLessThanOrEqual(headerHeightMax.phone);
+    expect(headerHeight.desktop).toBeLessThanOrEqual(headerHeightMax.desktop);
   });
 });

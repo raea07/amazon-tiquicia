@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { renderTokensCss } from "./css";
-import { color, contrastRatio, semantic, themeColor } from "./tokens";
+import { appThemeColor, color, contrastRatio, light, semantic, themeColor } from "./tokens";
 
 describe("tokens.css", () => {
   it("is in sync with tokens.ts", () => {
@@ -50,9 +50,21 @@ describe("contrast (WCAG 2.2 AA)", () => {
 });
 
 describe("theme colour", () => {
-  it("is the brand colour", () => {
+  it("each app's theme colour is its appThemeColor token (§15)", () => {
+    const appsDir = fileURLToPath(new URL("../../../apps/", import.meta.url));
+    for (const [app, token] of Object.entries(appThemeColor)) {
+      expect(light[token], app).toMatch(/^#[0-9A-F]{6}$/);
+      const layout = readFileSync(`${appsDir}${app}/src/app/layout.tsx`, "utf8");
+      expect(layout, `${app} layout.tsx`).toContain(`themeColor: light[appThemeColor.${app}]`);
+      const manifest = `${appsDir}${app}/src/app/manifest.ts`;
+      if (existsSync(manifest)) {
+        expect(readFileSync(manifest, "utf8"), `${app} manifest.ts`).toContain(
+          `light[appThemeColor.${app}]`,
+        );
+      }
+    }
+    // Today's export keeps its value until step 6 (§2.5 phase C); no app reads it.
     expect(themeColor).toBe(semantic.brand);
-    expect(themeColor).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it("is read from here by every app, never typed into a layout or manifest", () => {

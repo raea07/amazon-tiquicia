@@ -22,6 +22,7 @@
     "@yuntera/core": "workspace:*",
     "@yuntera/db": "workspace:*",
     "@yuntera/expo-kit": "workspace:*",
+    "@yuntera/i18n": "workspace:*",
     "expo": "~58.0.26",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",

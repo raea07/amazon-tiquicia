@@ -11,6 +11,7 @@ export {
   font,
   fontFiles,
   fontSize,
+  headerHeight,
   headerHeightMax,
   light,
   motion,
