@@ -235,9 +235,12 @@ async function newPasswordOnWebsite(page, confirmUrl, password) {
     .getByRole("button", { name: /contraseña/i })
     .last()
     .click();
-  // The website's success box (packages/ui Alert, role status), found by its
-  // role and checked by its words (README rule 2).
-  await page.getByRole("status").filter({ hasText: "su contraseña cambió" }).first().waitFor();
+  // The website shows «Continuar» only once the password has changed: found
+  // by its role and name, then the success box (packages/ui Alert, role
+  // status) is checked by its words, never found by them (README rule 2).
+  await page.getByRole("link", { name: "Continuar" }).first().waitFor();
+  const said = (await page.getByRole("status").first().innerText()).replace(/\s+/g, " ");
+  check(said.includes("su contraseña cambió"), "the website says the password changed");
 }
 
 /**

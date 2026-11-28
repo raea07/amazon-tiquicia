@@ -1,4 +1,4 @@
-export { ThemeProvider, useTheme } from "./provider";
+export { ThemeProvider, useMovedTheme, useTheme } from "./provider";
 export {
   colors,
   elevation,

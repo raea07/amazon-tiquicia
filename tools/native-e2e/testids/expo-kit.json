@@ -237,6 +237,50 @@
     {
       "id": "sign-up-submit",
       "files": ["packages/expo-kit/src/auth/forms.tsx"]
+    },
+    {
+      "id": "story-${id}",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-appearance",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-dark",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-en",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-es",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-language",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-light",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-open-sheet",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-save",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-save-loading",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
+    },
+    {
+      "id": "story-screen",
+      "files": ["packages/expo-kit/src/stories/gallery.tsx"]
     }
   ]
 }
