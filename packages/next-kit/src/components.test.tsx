@@ -342,6 +342,8 @@ describe("DataTable of §5.13", () => {
     );
     expect(out).toContain('data-layout="compare"');
     expect(out).toContain("@max-[36em]/cmp:sticky");
+    // The sliding frame brings a focused cell fully into view (§2.3).
+    expect(out).toMatch(/<div class="relative [^"]*overflow-x-auto[^"]*" data-slide-frame="">/);
     expect(out).toContain("Deslice la tabla");
     // The total rides under the name and its own column hides on a narrow frame.
     expect(out).toMatch(

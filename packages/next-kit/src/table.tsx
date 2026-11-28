@@ -34,6 +34,7 @@ import {
   type ReactNode,
 } from "react";
 import { SelectAll } from "./client/select-all";
+import { SlideFrame } from "./client/slide-frame";
 import { SortChoice, type SortChoiceItem } from "./client/sort-choice";
 
 export interface DataTableColumn<Row> {
@@ -321,7 +322,7 @@ function CarretaDataTable<Row>({
           />
         </div>
       ) : null}
-      <div className={cx("relative", cards ? null : WRAP_COMPARE)}>
+      <SlideFrame className={cx("relative", cards ? null : WRAP_COMPARE)}>
         <table className={cx(TABLE, cards && TABLE_CARDS)}>
           <caption
             className={
@@ -429,7 +430,7 @@ function CarretaDataTable<Row>({
           </tbody>
         </table>
         {cards ? null : <span aria-hidden="true" className={CUT_SHADE} />}
-      </div>
+      </SlideFrame>
     </div>
   );
 }
@@ -510,7 +511,7 @@ function LegacyDataTable({ caption, head, children }: LegacyDataTableProps) {
     // 40em or more the table may still be wider than the page, so it slides
     // inside its own frame there instead of widening the page.
     <div className={FRAME_CARDS} data-layout="cards">
-      <div className={LEGACY_SLIDE}>
+      <SlideFrame className={LEGACY_SLIDE}>
         <table className={cx(TABLE, TABLE_CARDS)}>
           <caption className="sr-only">{caption}</caption>
           <thead className={THEAD_CARDS}>
@@ -524,7 +525,7 @@ function LegacyDataTable({ caption, head, children }: LegacyDataTableProps) {
           </thead>
           <tbody className={TBODY_CARDS}>{legacyRows(children, head)}</tbody>
         </table>
-      </div>
+      </SlideFrame>
     </div>
   );
 }
