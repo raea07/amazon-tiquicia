@@ -4,9 +4,11 @@
  * inputs keep the testIDs the phone journeys type into.
  */
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
+const source = (file: string) =>
+  readFileSync(fileURLToPath(new URL(file, import.meta.url).href), "utf8");
 
 /** The JSX element that carries `testID="<id>"`, from its opening tag. */
 function elementOf(text: string, id: string): string {

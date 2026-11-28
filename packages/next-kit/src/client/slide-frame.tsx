@@ -17,6 +17,7 @@ export function SlideFrame({ className, children }: { className?: string; childr
     }
   };
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only moves focus into view; the controls inside are the interactive ones.
     <div className={className} onFocus={bring} data-slide-frame="">
       {children}
     </div>
