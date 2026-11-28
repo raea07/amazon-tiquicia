@@ -5,7 +5,7 @@
 // (testids/warehouse.json and expo-kit.json) or by role and accessible name;
 // the names are the words the screens show today.
 
-const { allText, heading, on, rowWith, shows } = require("./screen.cjs");
+const { allText, heading, on, rowWith, shows, squash, testIds } = require("./screen.cjs");
 
 const PASSWORD = process.env.SEED_PASSWORD || "yuntera-local-dev";
 
@@ -60,8 +60,17 @@ const scannerSays = (page, scanner, words, options) =>
 /** Waits until a line of a receipt says `words` («esperadas 12 · recibidas 10 …»). */
 const receiveLineSays = (page, words) => shows(page, /^receive-line/, words);
 
-/** The note of a location that says moves and counts need signal, by its testID. */
-const signalNote = (page) => page.getByTestId("location-signal-note");
+/**
+ * The notes of a location, found by their testID, that say moves and counts
+ * need signal. The words are checked on the elements found, never used to
+ * find them: `count()` is the number of such notes that say «necesitan señal».
+ */
+const signalNote = (page) => ({
+  count: async () =>
+    (await testIds(page, "location-signal-note").allTextContents()).filter((words) =>
+      squash(words).includes("necesitan señal"),
+    ).length,
+});
 
 /** Waits until the form `id` (move-error, count-error, count-difference) of a card says `words`. */
 const cardSays = (card, id, words) => shows(card, id, words);
