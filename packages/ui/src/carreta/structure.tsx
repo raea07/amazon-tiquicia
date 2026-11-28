@@ -760,7 +760,14 @@ export function Lockup({
         className="font-(family-name:--yt-font-title) text-[24px]/[28px] font-extrabold tracking-[-0.03em]"
       >
         {wordmark}
-        {descriptor ? <span className="ml-1.5 font-semibold opacity-62">{descriptor}</span> : null}
+        {/* A real space, not a margin, so the visible words «yuntera ruta» are
+            the start of the link's name (WCAG 2.5.3, axe label-content-name-mismatch). */}
+        {descriptor ? (
+          <>
+            {" "}
+            <span className="font-semibold opacity-62">{descriptor}</span>
+          </>
+        ) : null}
       </span>
     </a>
   );

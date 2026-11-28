@@ -46,6 +46,10 @@ export type ProductCardProps = RootProps & {
   delivery?: { form: "delivered" | "date"; text: string };
 };
 
+/** The one focus ring of §2.3, drawn round the card while its name's link has focus. */
+const CARD_RING =
+  "has-[a[data-card-link]:focus-visible]:outline-3 has-[a[data-card-link]:focus-visible]:outline-solid has-[a[data-card-link]:focus-visible]:outline-offset-2 has-[a[data-card-link]:focus-visible]:outline-(--yt-ring)";
+
 /** One product in a grid (§5.7). 2 across under 900, 3 with filters, 4 without (the grid is the page's). */
 export function ProductCard({
   href,
@@ -65,7 +69,16 @@ export function ProductCard({
   ...root
 }: ProductCardProps) {
   return (
-    <article className={cx("relative flex min-w-0 flex-col gap-1", className)} {...rootAttrs(root)}>
+    <article
+      className={cx(
+        "relative flex min-w-0 flex-col gap-1",
+        // The name's link covers the whole card (its ::after), so the card is the
+        // target and the ring goes round the card, not round a line of the name.
+        CARD_RING,
+        className,
+      )}
+      {...rootAttrs(root)}
+    >
       <div className="relative mb-2 aspect-square overflow-hidden rounded-(--yt-radius-photo) bg-(--yt-photo)">
         {image}
         {madeHere ? (
@@ -84,8 +97,10 @@ export function ProductCard({
           href={href}
           className={cx(
             "text-(--yt-ink) no-underline after:absolute after:inset-0 after:content-[''] hover:underline hover:underline-offset-3",
-            FOCUS_RING,
+            // the ring is the card's (CARD_RING); the link shows its underline when focused
+            "focus-visible:underline focus-visible:underline-offset-3 focus-visible:outline-none",
           )}
+          data-card-link=""
         >
           {name}
         </a>

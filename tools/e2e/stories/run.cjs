@@ -104,6 +104,19 @@ const HELPERS = () => {
     return `${section ? section.getAttribute("aria-labelledby") : "?"}${mark ? ` [${mark}]` : ""} <${el.tagName.toLowerCase()}>`;
   };
   window.__where = where;
+  // A stretched link (§5.7 product card: its ::after covers a positioned
+  // ancestor) has that ancestor as its target and carries its ring there.
+  window.__targetBox = (el) => {
+    const after = getComputedStyle(el, "::after");
+    if (
+      el.tagName === "A" &&
+      after.position === "absolute" &&
+      after.content !== "none" &&
+      el.offsetParent
+    )
+      return el.offsetParent;
+    return el;
+  };
   const hiddenEl = (el) =>
     el.closest(".sr-only,script,style,svg,[aria-hidden=true],dialog:not([open])");
   window.splitCheck = (big) => {
@@ -210,7 +223,7 @@ const inPage = (allowed) => {
     )
       continue;
     const cs = getComputedStyle(el);
-    const r = el.getBoundingClientRect();
+    const r = window.__targetBox(el).getBoundingClientRect();
     const p = el.parentElement;
     const inline =
       el.tagName === "A" &&
@@ -326,9 +339,10 @@ async function ringPixels(page, context) {
       const el = document.querySelector(`[data-fi="${i}"]`);
       el.scrollIntoView({ block: "center", inline: "nearest" });
       if (document.activeElement) document.activeElement.blur();
-      let r = el.getBoundingClientRect();
+      const box = window.__targetBox(el);
+      let r = box.getBoundingClientRect();
       const rs = el.getClientRects();
-      if (getComputedStyle(el).display === "inline" && rs.length > 1) r = rs[0];
+      if (box === el && getComputedStyle(el).display === "inline" && rs.length > 1) r = rs[0];
       return {
         name: `${(el.textContent || el.getAttribute("aria-label") || el.id || el.tagName).trim().replace(/\s+/g, " ").slice(0, 32)} · ${window.__where(el)}`,
         r: { x: r.left, y: r.top, w: r.width, h: r.height },

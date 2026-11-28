@@ -244,6 +244,19 @@ describe("Fields (§5.2, .field, .input, .check, .choice)", () => {
     has(classesOf(disabled, "div"), "has-disabled:text-(--yt-ink-muted)");
   });
 
+  it("check: the label is the 44 px target of the row, the box lines up with it under a sentence", () => {
+    has(
+      classesOf(html(<Check id="c" label="Ofertas por correo" />), "label"),
+      "flex min-h-11 items-center",
+    );
+    const withSentence = html(
+      <Check id="s" label="Avisos" description="Le escribimos al salir." />,
+    );
+    has(classesOf(withSentence, "label"), "min-h-11");
+    has(classesOf(withSentence, "span", "size-6"), "mt-2.5");
+    has(classesOf(withSentence, "div"), "items-start");
+  });
+
   it("disabled check: the label's own words turn muted, with no pointer (.check.is-disabled)", () => {
     const disabled = html(<Check id="d" label="No disponible" disabled />);
     // The label sets its own ink, so the row's muted colour alone does not reach it:
@@ -291,6 +304,18 @@ describe("Fields (§5.2, .field, .input, .check, .choice)", () => {
     expect(out).toContain('enterKeyHint="search"');
     has(classesOf(out, "button"), "min-h-14 bg-(--yt-primary)");
     expect(out).toMatch(/<button type="submit"[^>]*>Buscar<\/button>/);
+  });
+
+  it("scan field: the joined input draws the inset ring and each control rises only while focused", () => {
+    const out = html(
+      <ScanField inputId="codigo" name="code" label="Escanee" buttonLabel="Buscar" />,
+    );
+    const input = classesOf(out, "input");
+    has(input, [...inset, "focus-visible:relative", "focus-visible:z-10"]);
+    // a plain `relative` input would sit over the button's ring at every moment
+    expect(input).not.toContain("relative");
+    expect(input).not.toContain("focus-visible:outline-offset-2");
+    has(classesOf(out, "button"), [...ring, "focus-visible:relative", "focus-visible:z-10"]);
   });
 });
 
@@ -577,9 +602,22 @@ describe("Shop pieces (§5.7–5.9, §5.12, §5.33)", () => {
     expect(out.match(/<a /g)).toHaveLength(1);
     has(classesOf(out, "div", "aspect-square"), "bg-(--yt-photo) mb-2");
     has(classesOf(out, "h3"), "font-medium text-[16px]/[24px] [overflow-wrap:anywhere]");
-    has(classesOf(out, "a"), ["after:absolute", "after:inset-0", "hover:underline", ...ring]);
+    has(classesOf(out, "a"), ["after:absolute", "after:inset-0", "hover:underline"]);
     expect(out).toContain("[overflow-wrap:anywhere]");
     expect(out).toContain('data-tone="discount"');
+  });
+
+  it("card: the whole card is the target, so the one ring goes round the card while its link has focus", () => {
+    const out = html(card);
+    const link = classesOf(out, "a");
+    // the link draws no ring of its own: a ring round one line of the name would be cut
+    // by the card's edge (stories run: bottom side 1.00:1) and mark less than the target
+    has(link, "focus-visible:outline-none focus-visible:underline");
+    expect(out).toContain("data-card-link");
+    has(
+      classesOf(out, "article"),
+      ring.map((c) => c.replace("focus-visible:", "has-[a[data-card-link]:focus-visible]:")),
+    );
   });
 
   it("price: Epilogue at the price step, tabular, never splits (outside a card)", () => {
@@ -841,6 +879,15 @@ describe("Structure (§5.10, §5.11, §5.15–5.22, §5.29, §11)", () => {
       />,
     );
     has(classesOf(out, "a"), ["min-h-11", "[--yt-ring:var(--yt-on-app)]", ...inset]);
+  });
+
+  it("lockup: the visible words are the start of the link's name (a real space before the descriptor)", () => {
+    const out = html(
+      <Lockup wordmark="yuntera" descriptor="ruta" href="/" label="yuntera ruta, inicio" />,
+    );
+    const visible = out.replace(/<[^>]+>/g, "");
+    expect(visible).toBe("yuntera ruta");
+    expect("yuntera ruta, inicio".startsWith(visible)).toBe(true);
   });
 
   it("upload: an 8 px bar with an edge while uploading; failed in rojo with !", () => {

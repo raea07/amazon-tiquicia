@@ -21,7 +21,7 @@ import type {
 } from "react";
 import { Icon } from "./icon";
 import { type RootProps, rootAttrs } from "./root";
-import { cx, FOCUS_RING, KEEP, stepWithWeight, TYPE } from "./style";
+import { cx, FOCUS_RING, FOCUS_RING_INSET, KEEP, stepWithWeight, TYPE } from "./style";
 
 /** The `aria-describedby` of a control: its error first, then its hint. */
 export function fieldDescribedBy(id: string, hint?: ReactNode, error?: string | null) {
@@ -87,9 +87,9 @@ export function Field({
 }
 
 /** The box of every control, without its edge colour and type (the scan field sets its own). */
-const CONTROL_BOX = cx(
+/** The control box without its ring, for a control that needs the inset ring. */
+const CONTROL_SHAPE = cx(
   "block w-full min-w-0 min-h-12 rounded-(--yt-radius-control) border-2 bg-(--yt-page) px-3 text-(--yt-ink)",
-  FOCUS_RING,
   "placeholder:text-(--yt-ink-muted)",
   "hover:border-(--yt-ink)",
   "aria-invalid:border-3 aria-invalid:border-(--yt-danger)",
@@ -98,6 +98,8 @@ const CONTROL_BOX = cx(
   // and every disabled input, which would lose their edge (§5.2).
   "[&[readonly]]:border-(--yt-band) [&[readonly]]:bg-(--yt-band)",
 );
+
+const CONTROL_BOX = cx(CONTROL_SHAPE, FOCUS_RING);
 
 /** `.input`, `.select`, `.textarea` (§5.2): 48 px, 2 px edge, Fira 16. */
 const CONTROL = cx(CONTROL_BOX, "border-(--yt-edge)", TYPE.body);
@@ -273,9 +275,17 @@ const BOX_INPUT = (round: boolean) =>
     FOCUS_RING,
   );
 
-function ChoiceBox({ round, children }: { round: boolean; children: ReactNode }) {
+function ChoiceBox({
+  round,
+  className,
+  children,
+}: {
+  round: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <span className="relative grid size-6 shrink-0 place-items-center">
+    <span className={cx("relative grid size-6 shrink-0 place-items-center", className)}>
       {children}
       <svg
         viewBox="0 0 24 24"
@@ -319,12 +329,13 @@ export function Check({
     <div
       className={cx(
         "group flex min-h-11 gap-3 has-disabled:text-(--yt-ink-muted)",
-        description ? "items-start py-2" : "items-center",
+        description ? "items-start" : "items-center",
         className,
       )}
       data-type={type}
     >
-      <ChoiceBox round={type === "radio"}>
+      {/* With a sentence under it, the box lines up with the 44 px label row (10 + 24 + 10). */}
+      <ChoiceBox round={type === "radio"} className={description ? "mt-2.5" : undefined}>
         <input
           type={type}
           id={id}
@@ -338,6 +349,8 @@ export function Check({
           htmlFor={id}
           className={cx(
             stepWithWeight("label", "font-normal"),
+            // the label is the 44 px target of the row (§5.2), since the box is only 24
+            "flex min-h-11 items-center",
             // the input is a sibling of the label, so the row (group) carries the
             // disabled state: words muted and no pointer (carreta.css .check.is-disabled)
             "cursor-pointer text-(--yt-ink) group-has-disabled:cursor-not-allowed group-has-disabled:text-(--yt-ink-muted)",
@@ -508,9 +521,12 @@ export function ScanField({
           aria-describedby={fieldDescribedBy(inputId, hint, error)}
           data-testid={inputTestId}
           className={cx(
-            CONTROL_BOX,
-            // `.scan .input`: 56 px, 18 px words, an ink edge
-            "relative min-h-14 rounded-r-none border-(--yt-ink) focus-visible:z-10",
+            // `.scan .input`: 56 px, 18 px words, an ink edge. Joined to its button,
+            // so its ring is drawn inside (§2.3, carreta.css `.search .input`) and it
+            // rises above the button only while focused.
+            CONTROL_SHAPE,
+            FOCUS_RING_INSET,
+            "min-h-14 rounded-r-none border-(--yt-ink) focus-visible:relative focus-visible:z-10",
             stepWithWeight("h3", "font-normal"),
           )}
         />
@@ -523,6 +539,8 @@ export function ScanField({
             TYPE.button,
             KEEP.words,
             FOCUS_RING,
+            // its left side lies over the input: raised while focused so it is seen
+            "focus-visible:relative focus-visible:z-10",
           )}
         >
           {buttonLabel}
