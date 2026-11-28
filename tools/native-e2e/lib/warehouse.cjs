@@ -5,7 +5,7 @@
 // (testids/warehouse.json and expo-kit.json) or by role and accessible name;
 // the names are the words the screens show today.
 
-const { allText, heading, on, shows } = require("./screen.cjs");
+const { allText, heading, on, rowWith, shows } = require("./screen.cjs");
 
 const PASSWORD = process.env.SEED_PASSWORD || "yuntera-local-dev";
 
@@ -25,8 +25,7 @@ async function openLocation(page, base, code) {
 }
 
 /** The location screen of `code` has drawn. */
-const locationOpen = (page, code) =>
-  page.getByTestId("location-title").filter({ hasText: code }).first().waitFor();
+const locationOpen = (page, code) => shows(page, "location-title", code);
 
 /** On a location: «Contar un producto que no está en la lista», opened. */
 async function openCountIn(page) {
@@ -37,15 +36,13 @@ async function openCountIn(page) {
 }
 
 /** The board's row of a parcel that came back, by its tracking code. */
-const returnedRow = (page, tracking) =>
-  page.getByTestId("returned-row").filter({ hasText: tracking }).first();
+const returnedRow = (page, tracking) => rowWith(page, "returned-row", tracking).first();
 
 /** The board's title: the name of the warehouse chosen. */
 const boardTitle = (page, name) => page.getByRole("heading", { name, exact: true }).first();
 
 /** Waits until the row of location `code` in Ubicaciones says `words` («3 unidades · 1 producto»). */
-const locationRowSays = (page, code, words) =>
-  page.getByTestId(`location-${code}`).filter({ hasText: words }).first().waitFor();
+const locationRowSays = (page, code, words) => shows(page, `location-${code}`, words);
 
 /** The board of a warehouse with no parcel on the floor says so. */
 const noShipments = (page) => shows(page, "board-no-shipments", "No hay pedidos en el piso ahora.");
@@ -61,20 +58,13 @@ const scannerSays = (page, scanner, words, options) =>
   shows(page, `${scanner}-feedback`, words, options);
 
 /** Waits until a line of a receipt says `words` («esperadas 12 · recibidas 10 …»). */
-const receiveLineSays = (page, words) =>
-  page
-    .getByTestId(/^receive-line/)
-    .filter({ hasText: words })
-    .first()
-    .waitFor();
+const receiveLineSays = (page, words) => shows(page, /^receive-line/, words);
 
-/** A location says that moves and counts need signal. */
-const signalNote = (page) =>
-  page.getByTestId("location-signal-note").filter({ hasText: /necesitan señal/ });
+/** The note of a location that says moves and counts need signal, by its testID. */
+const signalNote = (page) => page.getByTestId("location-signal-note");
 
 /** Waits until the form `id` (move-error, count-error, count-difference) of a card says `words`. */
-const cardSays = (card, id, words) =>
-  card.getByTestId(id).filter({ hasText: words }).first().waitFor();
+const cardSays = (card, id, words) => shows(card, id, words);
 
 /** On a location: what the last move or count says («Se movió…», «ahora hay…»). */
 const stockResult = (page, words, options) => shows(page, "stock-result", words, options);
