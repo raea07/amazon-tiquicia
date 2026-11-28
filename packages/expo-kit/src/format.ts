@@ -4,7 +4,7 @@
  * the same characters; `format.test.ts` checks them against core.
  */
 
-import { formatDay } from "@yuntera/core";
+import { formatDay, toCostaRicaTime } from "@yuntera/core";
 
 /** ₡12 500: core's formatPrice (U+202F between thousands, a decimal comma only with céntimos). */
 export { formatPrice } from "@yuntera/core";
@@ -30,6 +30,18 @@ export function formatDate(
  * «el» in a sentence («Entregado el …», «hasta el …»), where the short form's
  * «hoy» would not read; a list that wants «hoy, 6:33 p. m.» calls core
  * `formatDay` with `now` itself.
+ *
+ * The year follows the month when the moment is not in the current year in
+ * Costa Rica («miércoles 31 de diciembre de 2025, 5:30 p. m.»), as §10.4 asks
+ * of every form: a date of another year never reads as this year's. `now` is
+ * the moment that decides the current year (the clock when not given).
  */
-export const formatDateTime = (value: string) =>
-  formatDay(value, { form: "long", time: true, locale: "es" });
+export const formatDateTime = (value: string, now: Date = new Date()) =>
+  formatDay(value, {
+    form: "long",
+    time: true,
+    locale: "es",
+    year: yearInCostaRica(new Date(value)) !== yearInCostaRica(now),
+  });
+
+const yearInCostaRica = (instant: Date) => toCostaRicaTime(instant).date.slice(0, 4);

@@ -22,6 +22,9 @@ describe("prices, as core writes them", () => {
 });
 
 describe("dates, as §10.4 writes them", () => {
+  // The moment that decides the current year: 28 November 2026 in Costa Rica.
+  const NOW = new Date("2026-11-28T18:00:00Z");
+
   it.each(["2026-11-23", "2026-12-31"])("a calendar date %s reads as on the web", (value) => {
     expect(formatDate(value)).toBe(web.formatDate(value));
   });
@@ -32,24 +35,43 @@ describe("dates, as §10.4 writes them", () => {
 
   it("a moment with its time: the long form of core, the time after a comma", () => {
     // 21 November 2026, 20:42 UTC = 2:42 p. m. in Costa Rica.
-    expect(formatDateTime("2026-11-21T20:42:00Z")).toBe(
+    expect(formatDateTime("2026-11-21T20:42:00Z", NOW)).toBe(
       `sábado 21 de noviembre, 2:42${NBSP}p.${NBSP}m.`,
     );
-    expect(formatDateTime("2026-11-27T06:00:00Z")).toBe(
+    expect(formatDateTime("2026-11-27T06:00:00Z", NOW)).toBe(
       `viernes 27 de noviembre, 12${NBSP}a.${NBSP}m.`,
     );
   });
 
   it("is core's formatDay, character for character", () => {
     for (const value of ["2026-11-21T20:42:00Z", "2026-01-01T12:00:00Z", "2026-12-02T23:59:00Z"]) {
-      expect(formatDateTime(value)).toBe(
+      expect(formatDateTime(value, NOW)).toBe(
         core.formatDay(value, { form: "long", time: true, locale: "es" }),
       );
     }
   });
 
+  it("adds the year to a moment of another year, never to one of this year", () => {
+    // 31 December 2025, 23:30 UTC = 5:30 p. m. in Costa Rica, still 2025.
+    expect(formatDateTime("2025-12-31T23:30:00Z", NOW)).toBe(
+      `miércoles 31 de diciembre de 2025, 5:30${NBSP}p.${NBSP}m.`,
+    );
+    // 2 January 2027, 06:00 UTC = midnight in Costa Rica, already 2027.
+    expect(formatDateTime("2027-01-02T06:00:00Z", NOW)).toBe(
+      `sábado 2 de enero de 2027, 12${NBSP}a.${NBSP}m.`,
+    );
+    // 1 January 2027, 05:30 UTC is still 31 December 2026 in Costa Rica: no year.
+    expect(formatDateTime("2027-01-01T05:30:00Z", NOW)).toBe(
+      `jueves 31 de diciembre, 11:30${NBSP}p.${NBSP}m.`,
+    );
+    // The year is that of Costa Rica at `now`, not of UTC.
+    expect(formatDateTime("2026-06-01T18:00:00Z", new Date("2027-01-01T05:30:00Z"))).not.toMatch(
+      /2026/,
+    );
+  });
+
   it("never abbreviates a month or a weekday", () => {
-    const tokens = formatDateTime("2026-12-02T18:00:00Z").split(/[\s,\u00a0]+/);
+    const tokens = formatDateTime("2026-12-02T18:00:00Z", NOW).split(/[\s,\u00a0]+/);
     expect(tokens).toContain("miércoles");
     expect(tokens).toContain("diciembre");
     for (const short of ["dic", "dic.", "mié", "mié.", "nov", "nov."])
