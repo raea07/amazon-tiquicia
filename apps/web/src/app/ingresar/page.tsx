@@ -5,19 +5,23 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignInForm, SignUpForm } from "@/components/auth-forms";
+import { ClosedHeader } from "@/components/shell/closed-header";
 import { getViewer, safeReturnPath } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Ingresar", robots: { index: false } };
 
 export default function SignInPage({ searchParams }: PageProps<"/ingresar">) {
   return (
-    <div className="shell flex justify-center py-10">
-      <div className="w-full max-w-md">
-        <Suspense fallback={<Skeleton className="h-96" />}>
-          <Access searchParams={searchParams} />
-        </Suspense>
+    <>
+      <ClosedHeader back="shop" />
+      <div className="shell flex justify-center py-10">
+        <div className="w-full max-w-md">
+          <Suspense fallback={<Skeleton className="h-96" />}>
+            <Access searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

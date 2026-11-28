@@ -2,6 +2,7 @@ import { Skeleton } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CatalogListing, parseListingParams } from "@/components/catalog-listing";
+import { ShopStrip } from "@/components/shell/strip";
 
 export const metadata: Metadata = {
   title: "Buscar",
@@ -11,12 +12,15 @@ export const metadata: Metadata = {
 
 export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
   return (
-    <div className="shell py-8">
-      {/* The query is only known at request time, so the results stream in. */}
-      <Suspense fallback={<ListingSkeleton />}>
-        <Results searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <>
+      <ShopStrip />
+      <div className="shell py-8">
+        {/* The query is only known at request time, so the results stream in. */}
+        <Suspense fallback={<ListingSkeleton />}>
+          <Results searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </>
   );
 }
 

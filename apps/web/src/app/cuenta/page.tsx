@@ -9,6 +9,7 @@ import { AddressForm } from "@/components/shared/address-form";
 import { getDistricts } from "@/lib/data";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { getWords } from "@/lib/words";
 
 export const metadata: Metadata = { title: "Su cuenta", robots: { index: false } };
 
@@ -26,6 +27,7 @@ export default function AccountPage() {
 }
 
 async function Account() {
+  const addressWords = (await getWords()).shell.address;
   const viewer = await requireViewer("/cuenta");
   const api = await sessionApi();
   const [profile, addresses, districts] = await Promise.all([
@@ -123,6 +125,7 @@ async function Account() {
               districts={districts}
               defaultName={profile?.full_name ?? viewer.name}
               returnTo="/cuenta"
+              words={addressWords}
             />
           </div>
         </details>

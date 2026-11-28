@@ -1,153 +1,255 @@
-import { Skeleton, YunteraLogo } from "@yuntera/ui";
+import { CountBadge, cx, FOCUS_RING_INSET, Icon, Lockup, Skeleton, TYPE } from "@yuntera/ui";
 import type { Route } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { cartUnits, readCart, readLocation } from "@/lib/cart";
-import { getDistricts, getMenuCategories } from "@/lib/data";
+import { cartUnits, readCart } from "@/lib/cart";
+import { getMenuCategories } from "@/lib/data";
 import { getViewer } from "@/lib/session";
+import { getWords } from "@/lib/words";
+import { HeaderBehavior } from "./header-behavior";
+
+/** The header's id: the measuring island and the skip link's neighbours find it by it. */
+export const HEADER_ID = "cabecera";
+
+/** How many departments the bar shows before «Más (N)» (§7: 5 departments). */
+const BAR_DEPARTMENTS = 5;
+
+/** A link of the header's rows (§7, `.hdr-link`): 44 px, Fira 500 15/20, inset ring. */
+const headerLink = cx(
+  "inline-flex min-h-(--yt-target) min-w-(--yt-target) items-center gap-2 px-2 text-(--yt-ink) no-underline hover:underline",
+  TYPE.label,
+  "font-medium",
+  FOCUS_RING_INSET,
+);
 
 /**
- * The header is part of the prerendered shell: logo and search arrive
- * instantly. The three things that depend on who is looking — delivery
- * district, account, cart — are small islands that stream in behind fallbacks
- * of the same size, so nothing shifts when they arrive. So is the category
- * menu, which staff can change at any time: read from the cache on each
- * request, it never forces every page's prepared shell to be rebuilt.
+ * The shop's header (SISTEMA.md §7, §5.22, `home.html`).
+ *
+ * Phone (under 900 px), two rows, 119 px measured in the reference: the
+ * lockup, «Ayuda», «Ingresar» and «Carrito N»; then the search with its
+ * visible label. Desktop: one row of the lockup, the search, the account and
+ * the cart, then the department bar («Todas las categorías», 5 departments,
+ * «Más (N)», «Ayuda»). Every row wraps, so at 200 % text the header grows in
+ * height and never widens the page.
+ *
+ * It sticks to the top and hides while the page scrolls down (§7); the
+ * island `HeaderBehavior` measures it into `--yt-header-h` (scroll padding,
+ * §2.3) and lets it scroll with the page when it is taller than a quarter
+ * of the screen (large text), so it never covers the control that has focus.
+ *
+ * Checkout and sign-in show the closed header (lockup, Ayuda, Volver): a page
+ * asks for it with `ClosedHeader` (closed-header.tsx), and a style rule in
+ * globals.css hides the parts marked `data-header-part="open"`.
+ *
+ * The parts that depend on who is looking (account, cart) and the
+ * department menu (staff can change it) are small islands in <Suspense>; the
+ * rest is part of every page's prepared shell.
  */
-export function Header() {
+export async function Header() {
+  const words = await getWords();
+  const { header } = words.shell;
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="shell flex flex-wrap items-center gap-x-4 gap-y-3 py-3">
-        <Link href="/" aria-label="Yuntera, inicio" className="rounded-md">
-          <YunteraLogo size={30} />
-        </Link>
-
-        {/* biome-ignore lint/a11y/useSemanticElements: role="search" on a form is announced by older screen readers that do not know the <search> element */}
-        <form
-          action="/buscar"
-          role="search"
-          className="order-last flex w-full gap-2 md:order-none md:flex-1"
-        >
-          <label htmlFor="q" className="sr-only">
-            Buscar productos
-          </label>
-          <input
-            id="q"
-            name="q"
-            type="search"
-            placeholder="¿Qué ocupa?"
-            autoComplete="off"
-            enterKeyHint="search"
-            className="min-h-11 w-full rounded-md border border-border-strong bg-surface px-4 text-base placeholder:text-anil-500"
+    <header
+      id={HEADER_ID}
+      data-shop-header=""
+      className="sticky top-0 z-30 border-b border-(--yt-rule) bg-(--yt-page) transition-transform duration-200 ease-out motion-reduce:transition-none data-[hidden]:-translate-y-full data-[unstuck]:static"
+    >
+      <HeaderBehavior headerId={HEADER_ID} />
+      <div className="shell">
+        <div className="flex min-h-(--yt-target-app) flex-wrap items-center gap-1 desk:min-h-18 desk:gap-6">
+          <Lockup
+            wordmark={words.shared.lockup.wordmark}
+            descriptor={null}
+            href="/"
+            label={header.home}
+            className="shrink-0"
           />
-          <button
-            type="submit"
-            className="min-h-11 rounded-md bg-brand px-4 font-semibold text-on-brand hover:bg-brand-hover"
+
+          {/* biome-ignore lint/a11y/useSemanticElements: role="search" on a form is announced by older screen readers that do not know the <search> element */}
+          <form
+            action="/buscar"
+            role="search"
+            data-header-part="open"
+            className="order-last flex w-full min-w-0 flex-col gap-1 pb-1 desk:order-none desk:w-auto desk:max-w-155 desk:flex-1 desk:pb-0"
           >
-            Buscar
-          </button>
-        </form>
+            <label htmlFor="q" className={cx(TYPE.fine, "font-semibold text-(--yt-ink)")}>
+              {header.searchLabel}
+            </label>
+            <div className="flex min-w-0">
+              <input
+                id="q"
+                name="q"
+                type="search"
+                placeholder={header.searchPlaceholder}
+                autoComplete="off"
+                enterKeyHint="search"
+                className={cx(
+                  "relative min-h-(--yt-target) w-full min-w-0 rounded-l-(--yt-radius-control) border-2 border-r-0 border-(--yt-ink) bg-(--yt-page) px-3 text-(--yt-ink) placeholder:text-(--yt-ink-muted) focus-visible:z-10 desk:min-h-(--yt-target-app)",
+                  TYPE.body,
+                  FOCUS_RING_INSET,
+                )}
+              />
+              <button
+                type="submit"
+                className={cx(
+                  "min-h-(--yt-target) shrink-0 cursor-pointer rounded-r-(--yt-radius-control) border-2 border-(--yt-primary) bg-(--yt-primary) px-4 text-(--yt-on-primary) hover:underline desk:min-h-(--yt-target-app)",
+                  TYPE.button,
+                  "focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--yt-ring)",
+                )}
+              >
+                {header.searchButton}
+              </button>
+            </div>
+          </form>
 
-        <nav aria-label="Su cuenta" className="ml-auto flex items-center gap-1 text-sm md:ml-0">
-          <Suspense fallback={<Skeleton className="h-11 w-36" />}>
-            <LocationLink />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-11 w-24" />}>
-            <AccountLink />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-11 w-24" />}>
-            <CartLink />
-          </Suspense>
-        </nav>
+          <nav
+            aria-label={header.accountNav}
+            className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1"
+          >
+            {/* §6: «Ayuda» leaves row 1 under 360 px; on desktop it sits in the department bar. */}
+            <Link
+              href="/ayuda"
+              className={cx(headerLink, "max-narrow:hidden desk:hidden")}
+              data-header-part="open"
+            >
+              {header.help}
+            </Link>
+            <span data-header-part="open" className="contents">
+              <Suspense fallback={<Skeleton className="h-11 w-24" />}>
+                <AccountLink />
+              </Suspense>
+              <Suspense fallback={<Skeleton className="h-11 w-28" />}>
+                <CartLink />
+              </Suspense>
+            </span>
+            {/* The closed header of checkout and sign-in (§7): shown by a style rule only. */}
+            <Link href="/ayuda" className={headerLink} data-header-part="closed">
+              <Icon name="ayuda" className="hidden desk:block" />
+              {header.help}
+            </Link>
+            <Link href="/carrito" className={headerLink} data-header-part="closed-cart">
+              {header.backToCart}
+            </Link>
+            <Link href="/" className={headerLink} data-header-part="closed-shop">
+              {header.backToShop}
+            </Link>
+          </nav>
+        </div>
+
+        <Suspense
+          fallback={
+            <div className="hidden min-h-(--yt-target-app) desk:block" aria-hidden="true" />
+          }
+        >
+          <DepartmentBar />
+        </Suspense>
       </div>
-
-      <Suspense fallback={<div className="h-12 border-t border-border" aria-hidden="true" />}>
-        <CategoryBar />
-      </Suspense>
     </header>
   );
 }
 
-const navItem =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 font-medium text-ink hover:bg-surface-muted";
-
-async function LocationLink() {
-  const { postalCode, chosen } = await readLocation();
-  const districts = await getDistricts();
-  const place = districts.find((d) => d.postal_code === postalCode);
-  return (
-    <Link href="/zona" className={navItem}>
-      <PinIcon />
-      <span>
-        <span className="sr-only">Entregar en </span>
-        {chosen && place ? place.district : "Elija su zona"}
-      </span>
-    </Link>
-  );
-}
-
 async function AccountLink() {
-  const viewer = await getViewer();
+  const [viewer, words] = await Promise.all([getViewer(), getWords()]);
+  const { header } = words.shell;
   return viewer ? (
-    <Link href="/cuenta" className={navItem}>
-      {viewer.name?.split(" ")[0] ?? "Mi cuenta"}
+    <Link href="/cuenta" className={headerLink}>
+      <Icon name="persona" className="hidden desk:block" />
+      {viewer.name?.split(" ")[0] ?? header.myAccount}
     </Link>
   ) : (
-    <Link href="/ingresar" className={navItem}>
-      Ingresar
+    <Link href="/ingresar" className={headerLink}>
+      <Icon name="persona" className="hidden desk:block" />
+      {header.signIn}
     </Link>
   );
 }
 
 async function CartLink() {
-  const units = cartUnits(await readCart());
+  const [items, words] = await Promise.all([readCart(), getWords()]);
+  const units = cartUnits(items);
+  const { header } = words.shell;
   return (
-    <Link href="/carrito" className={navItem}>
-      Carrito
-      <span
-        className={`inline-flex min-w-6 justify-center rounded-full px-1.5 text-xs font-bold ${
-          units > 0 ? "bg-brand text-on-brand" : "bg-arena-200 text-ink-muted"
-        }`}
-      >
-        {units}
-        <span className="sr-only"> {units === 1 ? "producto" : "productos"}</span>
-      </span>
+    <Link href="/carrito" className={headerLink}>
+      <Icon name="carrito" className="hidden desk:block" />
+      <span>{header.cart}</span>
+      <CountBadge count={units} label={header.cartCount(units)} />
     </Link>
   );
 }
 
-async function CategoryBar() {
-  // A hole in the shell, not part of it (see the comment on Header).
+/** A link of the department bar (§7, `.dept-bar a`): 48 px, Fira 500 15/20. */
+const barLink = cx(
+  "inline-flex min-h-(--yt-target-app) items-center gap-2 px-3 text-(--yt-ink) no-underline hover:underline",
+  TYPE.label,
+  "font-medium",
+  FOCUS_RING_INSET,
+);
+
+/**
+ * The department bar of the desktop header (§7): «Todas las categorías»,
+ * the first five departments, «Más (N)» with the rest, and «Ayuda». Hidden
+ * under 900 px (the departments live on the home page there). Its links stay
+ * in the document at every width, under the navigation «Categorías».
+ */
+async function DepartmentBar() {
+  // A hole in the shell, not part of it: staff can change the menu at any time.
   await connection();
-  const categories = (await getMenuCategories()).filter(
-    (c) => !c.parent_slug && c.product_count > 0,
-  );
+  const [all, words] = await Promise.all([getMenuCategories(), getWords()]);
+  const { header } = words.shell;
+  const departments = all.filter((c) => !c.parent_slug && c.product_count > 0);
+  const shown = departments.slice(0, BAR_DEPARTMENTS);
+  const rest = departments.slice(BAR_DEPARTMENTS);
   return (
-    <nav aria-label="Categorías" className="border-t border-border">
-      <ul className="shell flex gap-1 overflow-x-auto py-0.5 text-sm">
-        {categories.map((category) => (
-          <li key={category.slug} className="shrink-0">
-            <Link
-              href={`/c/${category.slug}` as Route}
-              className="inline-flex min-h-11 items-center rounded-md px-3 text-ink-muted hover:bg-surface-muted hover:text-ink"
-            >
+    <nav
+      aria-label={header.departments}
+      data-header-part="open"
+      className="hidden border-t border-(--yt-rule) desk:block"
+    >
+      <ul className="flex min-h-(--yt-target-app) flex-wrap items-stretch">
+        <li>
+          <Link href="/#departamentos" className={cx(barLink, "pl-0 font-bold")}>
+            {header.allDepartments}
+          </Link>
+        </li>
+        {shown.map((category) => (
+          <li key={category.slug}>
+            <Link href={`/c/${category.slug}` as Route} className={barLink}>
               {category.name_es}
             </Link>
           </li>
         ))}
+        {rest.length > 0 ? (
+          <li className="relative">
+            <details className="group">
+              <summary
+                className={cx(
+                  barLink,
+                  "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+                )}
+              >
+                {header.more(rest.length)}
+                <Icon name="abajo" className="transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="absolute top-full left-0 z-40 min-w-64 rounded-(--yt-radius-overlay) border border-(--yt-rule) bg-(--yt-page) py-2 shadow-(--yt-elevation-overlay)">
+                {rest.map((category) => (
+                  <li key={category.slug}>
+                    <Link href={`/c/${category.slug}` as Route} className={cx(barLink, "w-full")}>
+                      {category.name_es}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ) : null}
+        <li className="ml-auto">
+          <Link href="/ayuda" className={barLink}>
+            <Icon name="ayuda" />
+            {header.help}
+          </Link>
+        </li>
       </ul>
     </nav>
-  );
-}
-
-function PinIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-4 text-brand" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M10 1.5a6 6 0 0 0-6 6c0 4.2 5.1 10.2 5.4 10.5a.8.8 0 0 0 1.2 0C10.9 17.7 16 11.7 16 7.5a6 6 0 0 0-6-6Zm0 8.3a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6Z"
-      />
-    </svg>
   );
 }

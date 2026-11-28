@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ListingSkeleton } from "@/app/buscar/page";
 import { CatalogListing, parseListingParams } from "@/components/catalog-listing";
+import { ShopStrip } from "@/components/shell/strip";
 import { getCategories } from "@/lib/data";
 
 export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
@@ -20,11 +21,14 @@ export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Prom
 
 export default function CategoryPage({ params, searchParams }: PageProps<"/c/[slug]">) {
   return (
-    <div className="shell py-8">
-      <Suspense fallback={<ListingSkeleton />}>
-        <Category params={params} searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <>
+      <ShopStrip />
+      <div className="shell py-8">
+        <Suspense fallback={<ListingSkeleton />}>
+          <Category params={params} searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </>
   );
 }
 

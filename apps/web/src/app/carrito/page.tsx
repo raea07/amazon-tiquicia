@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { updateCartLine } from "@/app/actions";
 import { swapCartOffer } from "@/app/cart-actions";
+import { ShopStrip } from "@/components/shell/strip";
 import { readCart, readLocation } from "@/lib/cart";
 import { publicApi } from "@/lib/supabase";
 
@@ -14,15 +15,18 @@ export const metadata: Metadata = { title: "Carrito", robots: { index: false } }
 
 export default function CartPage() {
   return (
-    <div className="shell py-8">
-      <h1 className="text-3xl font-bold">Su carrito</h1>
-      <div className="mt-6">
-        {/* The cart is read from this visitor's cookie, so it renders per request. */}
-        <Suspense fallback={<Skeleton className="h-64" />}>
-          <Cart />
-        </Suspense>
+    <>
+      <ShopStrip />
+      <div className="shell py-8">
+        <h1 className="text-3xl font-bold">Su carrito</h1>
+        <div className="mt-6">
+          {/* The cart is read from this visitor's cookie, so it renders per request. */}
+          <Suspense fallback={<Skeleton className="h-64" />}>
+            <Cart />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

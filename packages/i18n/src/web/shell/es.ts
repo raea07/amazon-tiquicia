@@ -1,0 +1,160 @@
+/**
+ * The shop's frame and its shared pieces, in Spanish (usted): the header, the
+ * delivery strip, the footer, the root states (not found, error, loading) and
+ * the pieces more than one page group draws (product card, price unit, zone
+ * notice, breadcrumb, address form). Owned by the shop's shell.
+ *
+ * Kept free of run-time imports, like every message file (plain Node can
+ * require it). Money, dates, times and units come from packages/core;
+ * status words stay there too (§4.3, §19.1–3). The words shared with the
+ * other apps (skip link, loading, pager…) are in `shared/` (`t(locale)`).
+ */
+
+/** «1 producto», «2 productos»: a count and its noun joined by U+00A0 (§3 rule 8). */
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export const es = {
+  /** The page's title and description (the root metadata). */
+  meta: {
+    /** «Yuntera — <the brand's tagline>»: the tagline comes from packages/brand. */
+    description:
+      "Compre a vendedores costarricenses y reciba su pedido con nuestros propios repartidores; hoy entregamos en el Gran Área Metropolitana. Pague con SINPE Móvil, tarjeta o contra entrega.",
+  },
+  /** §7: the header. */
+  header: {
+    /** The lockup link's accessible name. */
+    home: "Yuntera, inicio",
+    searchLabel: "Buscar en Yuntera",
+    searchPlaceholder: "¿Qué ocupa?",
+    searchButton: "Buscar",
+    /** The navigation that holds Ayuda, the account and the cart. */
+    accountNav: "Su cuenta",
+    signIn: "Ingresar",
+    /** When a signed-in person has no name yet. */
+    myAccount: "Mi cuenta",
+    cart: "Carrito",
+    /** The cart count's words for assistive technology: «2 productos». */
+    cartCount: (n: number) => counted(n, "producto", "productos"),
+    help: "Ayuda",
+    /** The department bar (from 900 px). */
+    departments: "Categorías",
+    allDepartments: "Todas las categorías",
+    /** «Más (9)»: the departments that do not fit the bar. */
+    more: (n: number) => `Más (${n})`,
+    /** The closed header of checkout and sign-in (§7). */
+    backToShop: "Volver a la tienda",
+    backToCart: "Volver al carrito",
+  },
+  /** §5.5: the delivery strip. The sentence itself is core's deliveryStripSentence. */
+  strip: {
+    /** The zone the strip names before the shopper chooses one. */
+    defaultPlace: "el GAM",
+    chooseZone: "Elija su zona",
+    changeZone: "Cambiar zona",
+    /** A district the shopper chose that we do not serve. */
+    notServed: (district: string) => `Por ahora no entregamos en ${district}.`,
+    notServedNext: "Elija otro distrito para ver cuándo le llega.",
+    /** When the estimate cannot be read: no promise at all. */
+    unknown: "Entregamos en el Gran Área Metropolitana con nuestros propios repartidores.",
+  },
+  /** §7: the footer. */
+  footer: {
+    facts: {
+      payTitle: "Pague como prefiera:",
+      pay: "SINPE Móvil, tarjeta o en efectivo cuando recibe.",
+      returnsTitle: "Devoluciones sin enredos:",
+      returns: "8 días hábiles desde que recibe, sin dar explicaciones.",
+      deliveryTitle: "Entrega propia:",
+      delivery: "con nuestros propios repartidores, hasta su puerta.",
+    },
+    whereTitle: "Dónde entregamos",
+    where:
+      "En el Gran Área Metropolitana. La fecha y el costo del envío a su distrito aparecen en cada producto.",
+    areas: ["San José", "Heredia", "Alajuela", "Cartago"],
+    checkZone: "Vea si llegamos a su distrito",
+    helpTitle: "Ayuda",
+    help: {
+      delivery: "Entregas y zonas",
+      returns: "Devoluciones y garantía",
+      payments: "Medios de pago",
+      complaint: "Presentar un reclamo",
+    },
+    aboutTitle: "Yuntera",
+    about: {
+      ranking: "Cómo ordenamos los resultados",
+      terms: "Términos y condiciones",
+      privacy: "Privacidad",
+      deleteAccount: "Eliminar su cuenta",
+    },
+    /** The legal line: «<legal name>. Cédula jurídica: … Contacto: <e-mail>. …». */
+    legal: (legalName: string, email: string) =>
+      `${legalName}. Cédula jurídica: pendiente de inscripción. Contacto: ${email}. Todos los precios están en colones e incluyen el IVA.`,
+  },
+  /** §11, T14: the root states. */
+  states: {
+    notFoundTitle: "No encontramos esa página",
+    notFoundBody: "Puede que el enlace esté mal escrito o que el producto ya no esté a la venta.",
+    goHome: "Ir al inicio",
+    /** What the error page adds for a shopper who was paying. */
+    errorPaying:
+      "Si estaba pagando, revise “Sus pedidos” antes de intentarlo otra vez: no le cobraremos dos veces.",
+    loading: "Cargando la página…",
+  },
+  /** §5.7: the product card as the shop draws it. */
+  card: {
+    madeHere: "Hecho en Costa Rica",
+    deliveredByUs: "Entregado por Yuntera",
+    shippedBySeller: "Enviado por el vendedor",
+    outOfStock: "Agotado por ahora",
+    noReviews: "Sin reseñas todavía",
+    regularPrice: "Precio regular:",
+    /** «4,5 de 5». The score is written by the caller with a decimal comma. */
+    ratingValue: (score: string) => `${score} de 5`,
+    /** «(2 reseñas)». */
+    ratingCount: (n: number) => `(${counted(n, "reseña", "reseñas")})`,
+    /** «Vendido por Cafetal Los Santos». */
+    soldBy: (shop: string) => `Vendido por ${shop}`,
+  },
+  /** §5.7, §5.12: the unit price under a price: «₡1 456 por 100 g». */
+  unitPrice: (price: string, quantity: string) => `${price} por ${quantity}`,
+  /** §5.21 */
+  breadcrumb: {
+    label: "Ruta",
+    home: "Inicio",
+  },
+  /** The zone notice: a page that cannot deliver to the shopper's district. */
+  zone: {
+    title: "Por ahora no entregamos en su zona",
+    body: "Elija otro distrito para ver la fecha y el costo del envío.",
+    action: "Elegir otra zona",
+  },
+  /** §11: the empty state's default action. */
+  empty: {
+    backHome: "Volver al inicio",
+  },
+  /** The address form (checkout and the account page). */
+  address: {
+    recipient: "Nombre de quien recibe",
+    phone: "Teléfono",
+    phonePlaceholder: "8888-1234",
+    phoneHint: "El repartidor llama o escribe a este número si no encuentra la casa.",
+    senas: "Señas",
+    senasPlaceholder:
+      "De la iglesia 200 metros al sur y 50 al este, casa esquinera con portón negro",
+    senasHint:
+      "Como se las daría a un vecino: referencias, color de la casa, portón, número de apartamento.",
+    pinLegend: "Ubicación exacta de la entrega",
+    pinExplanation:
+      "Las señas ayudan al repartidor; el punto en el mapa es lo que lo lleva hasta su puerta.",
+    pinEmptyHint:
+      "Si pide para otra casa, abra ese lugar en Google Maps y copie el código Plus que aparece.",
+    save: "Guardar dirección",
+    saving: "Guardando…",
+  },
+  /** D7 A: a Spanish page offers English in one line (the routing adds the link). */
+  language: {
+    /** Written in the language it offers. */
+    offerOther: "Read this page in English",
+    otherName: "English",
+  },
+} as const;

@@ -16,6 +16,7 @@ import { Suspense } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductGrid } from "@/components/shared/product-card";
+import { ShopStrip } from "@/components/shell/strip";
 import { ZoneFreshness } from "@/components/zone-freshness";
 import { readLocation } from "@/lib/cart";
 import { getProductPage } from "@/lib/data";
@@ -48,11 +49,14 @@ function pictures(product: ProductPage) {
 
 export default function ProductRoute(props: PageProps<"/p/[slug]">) {
   return (
-    <div className="shell py-6 md:py-8">
-      <Suspense fallback={<ProductSkeleton />}>
-        <Product {...props} />
-      </Suspense>
-    </div>
+    <>
+      <ShopStrip />
+      <div className="shell py-6 md:py-8">
+        <Suspense fallback={<ProductSkeleton />}>
+          <Product {...props} />
+        </Suspense>
+      </div>
+    </>
   );
 }
 

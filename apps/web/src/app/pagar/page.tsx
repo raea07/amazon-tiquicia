@@ -6,27 +6,33 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout-form";
 import { AddressForm } from "@/components/shared/address-form";
+import { ClosedHeader } from "@/components/shell/closed-header";
 import { readCart, readLocation } from "@/lib/cart";
 import { getDistricts } from "@/lib/data";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { getWords } from "@/lib/words";
 
 export const metadata: Metadata = { title: "Finalizar compra", robots: { index: false } };
 
 export default function CheckoutPage() {
   return (
-    <div className="shell py-8">
-      <h1 className="text-3xl font-bold">Finalizar compra</h1>
-      <div className="mt-6">
-        <Suspense fallback={<Skeleton className="h-96" />}>
-          <Checkout />
-        </Suspense>
+    <>
+      <ClosedHeader back="cart" />
+      <div className="shell py-8">
+        <h1 className="text-3xl font-bold">Finalizar compra</h1>
+        <div className="mt-6">
+          <Suspense fallback={<Skeleton className="h-96" />}>
+            <Checkout />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
 async function Checkout() {
+  const addressWords = (await getWords()).shell.address;
   const viewer = await requireViewer("/pagar");
   const items = await readCart();
   if (items.length === 0) redirect("/carrito");
@@ -50,6 +56,7 @@ async function Checkout() {
             defaultName={viewer.name}
             defaultPostalCode={location.chosen ? location.postalCode : undefined}
             returnTo="/pagar"
+            words={addressWords}
           />
         </div>
       </section>
@@ -83,7 +90,12 @@ async function Checkout() {
           quedan guardadas: cuando volvamos a entregar ahí, podrá elegirlas de nuevo.
         </Alert>
         <div className="mt-6">
-          <AddressForm districts={districts} defaultName={viewer.name} returnTo="/pagar" />
+          <AddressForm
+            districts={districts}
+            defaultName={viewer.name}
+            returnTo="/pagar"
+            words={addressWords}
+          />
         </div>
       </div>
     );

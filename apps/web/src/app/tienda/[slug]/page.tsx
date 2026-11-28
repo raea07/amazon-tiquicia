@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { type CardProduct, ProductGrid } from "@/components/shared/product-card";
+import { ShopStrip } from "@/components/shell/strip";
 import { getShopPage } from "@/lib/data";
 
 /**
@@ -28,11 +29,14 @@ export async function generateMetadata({ params }: PageProps<"/tienda/[slug]">):
 
 export default function ShopRoute(props: PageProps<"/tienda/[slug]">) {
   return (
-    <div className="shell py-6 md:py-8">
-      <Suspense fallback={<ShopSkeleton />}>
-        <Shop {...props} />
-      </Suspense>
-    </div>
+    <>
+      <ShopStrip />
+      <div className="shell py-6 md:py-8">
+        <Suspense fallback={<ShopSkeleton />}>
+          <Shop {...props} />
+        </Suspense>
+      </div>
+    </>
   );
 }
 

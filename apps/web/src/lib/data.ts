@@ -67,6 +67,20 @@ export async function getDistricts() {
   return publicApi().listDistricts();
 }
 
+/**
+ * The delivery estimate of a district (zone, earliest and latest day, fee),
+ * as the database computes it with its holidays and capacity: what the
+ * delivery strip may promise (lib/delivery-strip.ts). It depends on the
+ * clock, so `hour` (core `promiseHour`) keys the cache, as on product pages;
+ * dropped with the districts when staff change a zone.
+ */
+export async function getDeliveryEstimate(postalCode: string, _hour: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(DISTRICTS_TAG);
+  return publicApi().deliveryEstimate(postalCode);
+}
+
 export async function searchCatalog(input: CatalogSearchInput) {
   "use cache";
   cacheLife("minutes");

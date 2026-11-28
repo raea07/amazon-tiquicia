@@ -3,6 +3,7 @@ import { buttonClass } from "@yuntera/ui";
 import type { Route } from "next";
 import Link from "next/link";
 import { ProductGrid } from "@/components/shared/product-card";
+import { ShopStrip } from "@/components/shell/strip";
 import { getMenuCategories, searchCatalog } from "@/lib/data";
 
 /**
@@ -19,6 +20,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <ShopStrip />
       <section className="wheel-band border-b border-border bg-celeste-50">
         <div className="shell grid gap-8 py-12 md:grid-cols-[1.2fr_1fr] md:items-center md:py-16">
           <div>

@@ -1,9 +1,10 @@
+import { formatNumber } from "@yuntera/core";
+import type { Locale, WebMessages } from "@yuntera/i18n";
 import { ProductImage } from "@yuntera/next-kit/product-image";
-import { Badge, Price, Stars } from "@yuntera/ui";
-import type { Route } from "next";
-import Link from "next/link";
+import { ProductCard as CarretaProductCard } from "@yuntera/ui";
+import { getLocale, getWords } from "@/lib/words";
 
-/** The fields a card needs; both search results and "related products" provide them. */
+/** The fields a card needs; search results, a shop's page and "related products" all provide them. */
 export interface CardProduct {
   slug: string;
   title: string;
@@ -18,69 +19,114 @@ export interface CardProduct {
   brand_name?: string | null;
 }
 
+/** What a card writes: the shell's card words and the language of the figures. */
+export interface CardWords {
+  words: WebMessages["shell"]["card"];
+  locale: Locale;
+}
+
+/** «4,5» in Spanish, «4.5» in English: the rating's score with one decimal at most (core's marks). */
+function scoreText(score: number, locale: Locale): string {
+  return formatNumber(score, { locale, maxDecimals: 1 });
+}
+
+/**
+ * One product as the shop draws it (SISTEMA.md §5.7), on the Carreta card of
+ * packages/ui: the 1:1 photo on photo ground with «Hecho en Costa Rica», the
+ * brand, the name (the whole card is its link), the written rating, the
+ * price (struck regular price when higher), and who delivers it: «Entregado
+ * por Yuntera» in achiote, «Enviado por el vendedor», or «Agotado por ahora».
+ * It keeps the role `article` and the name as a level-3 heading.
+ */
 export function ProductCard({
   product,
   priority = false,
-}: {
-  product: CardProduct;
-  priority?: boolean;
-}) {
+  words,
+  locale,
+}: { product: CardProduct; priority?: boolean } & CardWords) {
+  // The plain average of the stars given, as the reviews write it (not the ranking score).
+  const score = product.rating_count > 0 ? product.rating_sum / product.rating_count : null;
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-shadow hover:shadow-md">
-      <div className="relative aspect-square bg-arena-100">
-        {product.image_path ? (
+    <CarretaProductCard
+      href={`/p/${product.slug}`}
+      name={product.title}
+      brand={product.brand_name ?? undefined}
+      locale={locale}
+      amountMinor={product.min_price_minor}
+      regular={
+        product.list_price_minor && product.list_price_minor > product.min_price_minor
+          ? { amountMinor: product.list_price_minor, label: words.regularPrice }
+          : undefined
+      }
+      madeHere={product.made_in_cr ? words.madeHere : undefined}
+      rating={
+        score !== null
+          ? {
+              score,
+              value: words.ratingValue(scoreText(score, locale)),
+              count: words.ratingCount(product.rating_count),
+            }
+          : // Said in words when nobody has reviewed it yet (the stars stay empty).
+            { score: 0, value: words.noReviews, count: "" }
+      }
+      // The ui card has no availability line: an unavailable product says so
+      // where the seller line goes (needsFromOthers: an `availability` slot).
+      soldBy={
+        !product.in_stock
+          ? words.outOfStock
+          : product.fulfilled_by_platform
+            ? undefined
+            : words.shippedBySeller
+      }
+      delivery={
+        product.in_stock && product.fulfilled_by_platform
+          ? { form: "delivered", text: words.deliveredByUs }
+          : undefined
+      }
+      image={
+        product.image_path ? (
           <ProductImage
             path={product.image_path}
             alt=""
-            sizes="(min-width: 1024px) 18rem, (min-width: 640px) 33vw, 50vw"
+            sizes="(min-width: 900px) 18rem, 50vw"
             priority={priority}
             className="size-full object-contain"
           />
-        ) : null}
-        {product.made_in_cr ? (
-          <Badge tone="success" className="absolute left-2 top-2">
-            Hecho en Costa Rica
-          </Badge>
-        ) : null}
-      </div>
-
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        {product.brand_name ? (
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            {product.brand_name}
-          </p>
-        ) : null}
-        <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug tracking-normal text-ink">
-          {/* The link covers the whole card, so the entire tile is one large touch target. */}
-          <Link
-            href={`/p/${product.slug}` as Route}
-            className="after:absolute after:inset-0 group-hover:underline"
-          >
-            {product.title}
-          </Link>
-        </h3>
-        <Stars ratingSum={product.rating_sum} ratingCount={product.rating_count} />
-        <div className="mt-auto flex flex-col gap-1 pt-1">
-          <Price amountMinor={product.min_price_minor} listAmountMinor={product.list_price_minor} />
-          {product.in_stock ? (
-            <p className="text-xs text-ink-muted">
-              {product.fulfilled_by_platform ? "Entregado por Yuntera" : "Enviado por el vendedor"}
-            </p>
-          ) : (
-            <p className="text-xs font-semibold text-warning">Agotado por ahora</p>
-          )}
-        </div>
-      </div>
-    </article>
+        ) : null
+      }
+    />
   );
 }
 
-export function ProductGrid({ products }: { products: CardProduct[] }) {
+/**
+ * A grid of cards (§5.7, §6): 2 across under 900 px, 4 from 900 px (a page
+ * with a filters column passes `columns={3}`); gaps 24 and 32 px. A server
+ * component that reads the shop's words itself; inside a cached read, pass
+ * `words` and `locale` (lib/words.ts `wordsFor`).
+ */
+export async function ProductGrid({
+  products,
+  columns = 4,
+  words,
+  locale,
+}: {
+  products: CardProduct[];
+  columns?: 3 | 4;
+} & Partial<CardWords>) {
+  const cardWords = words ?? (await getWords()).shell.card;
+  const cardLocale = locale ?? (await getLocale());
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <ul
+      className={`grid grid-cols-2 gap-6 desk:gap-8 ${columns === 3 ? "desk:grid-cols-3" : "desk:grid-cols-4"}`}
+    >
       {products.map((product, index) => (
-        <li key={product.slug}>
-          <ProductCard product={product} priority={index < 4} />
+        <li key={product.slug} className="min-w-0">
+          <ProductCard
+            product={product}
+            priority={index < 4}
+            words={cardWords}
+            locale={cardLocale}
+          />
         </li>
       ))}
     </ul>

@@ -5,6 +5,15 @@
 @import "@yuntera/brand/carreta/tokens.css";
 @import "@yuntera/next-kit/base.css";
 
+/* §6: the shop's two breakpoints as variants, so no page writes them by hand:
+   `desk:` from 900 px (desktop header, filters column, buy box column) and
+   `max-narrow:` under 360 px (one-column departments, «Ayuda» leaves the
+   header's first row). */
+@theme {
+  --breakpoint-desk: 56.25rem;
+  --breakpoint-narrow: 22.5rem;
+}
+
 /*
  * The base rules of Carreta the shop needs, in the base layer (after
  * next-kit's, so these win there, and every component utility still wins over
@@ -29,6 +38,42 @@
   a {
     text-underline-offset: 0.18em;
   }
+}
+
+/*
+ * §7: checkout and sign-in use the closed header (lockup, Ayuda, Volver). A
+ * page asks for it by drawing `ClosedHeader` (components/shell/closed-header.tsx),
+ * which leaves `[data-shop-closed="cart"|"shop"]` in the page; these rules
+ * then hide the open parts of the header (search, account, cart,
+ * departments) and show the closed ones. Hidden parts leave the tab order
+ * and the accessibility tree. Unlayered, so they win over the parts' own
+ * display utilities.
+ *
+ * Before the page's script runs, the marker in the page decides
+ * (`body:has(…)`), so the first paint is already right. Afterwards the
+ * shell's script marks the root `data-shell-ready` and `ClosedHeader` writes
+ * `data-shop-closed` on the root while it is on screen: the framework keeps
+ * pages it navigated away from in the document, hidden, and their marker
+ * must not close the header of the page now shown.
+ */
+[data-header-part^="closed"] {
+  display: none;
+}
+html[data-shop-closed] [data-header-part="open"] {
+  display: none;
+}
+html[data-shop-closed] [data-header-part="closed"],
+html[data-shop-closed="cart"] [data-header-part="closed-cart"],
+html[data-shop-closed="shop"] [data-header-part="closed-shop"] {
+  display: inline-flex;
+}
+html:not([data-shell-ready]) body:has([data-shop-closed]) [data-header-part="open"] {
+  display: none;
+}
+html:not([data-shell-ready]) body:has([data-shop-closed]) [data-header-part="closed"],
+html:not([data-shell-ready]) body:has([data-shop-closed="cart"]) [data-header-part="closed-cart"],
+html:not([data-shell-ready]) body:has([data-shop-closed="shop"]) [data-header-part="closed-shop"] {
+  display: inline-flex;
 }
 
 /*
