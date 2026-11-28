@@ -37,6 +37,14 @@ const SUFFIX: Record<Variant, { id: string; name: string }> = {
 
 type PluginEntry = string | [string, Record<string, unknown>];
 
+/** §5.23: the phone's light or dark setting is followed only with "automatic". */
+export type Appearance = "light" | "automatic";
+
+/** Expo's userInterfaceStyle for an appearance; today's "light" when none is given. */
+export function interfaceStyleOf(appearance: Appearance = "light"): "light" | "automatic" {
+  return appearance;
+}
+
 export interface AppConfigOptions {
   /** URL-safe project name in Expo, e.g. "yuntera-ruta". Also the link scheme. */
   slug: string;
@@ -65,6 +73,17 @@ export interface AppConfigOptions {
   removeBackgroundModes?: string[];
   /** The EAS project id, once `eas init` has created the project. Not secret. */
   easProjectId?: string;
+  /**
+   * The appearance the app follows (SISTEMA.md §5.23, §15): "light" (today,
+   * the default for every app) or "automatic" (light or dark as the phone
+   * is set). An app switches to "automatic" in its own app.config.ts only
+   * when its screens read every colour from useTheme() (its ratchet is 0,
+   * step 4 of the rebuild). The dark splash is not wired yet: the splash
+   * pictures are opaque on white and would show a white square on the dark
+   * page, so "automatic" keeps the light splash until transparent pictures
+   * exist.
+   */
+  appearance?: Appearance;
   /** The Expo account that owns the project, once it exists. */
   owner?: string;
   version?: string;
@@ -265,8 +284,9 @@ export function defineAppConfig(app: AppId, options: AppConfigOptions): ExpoConf
     version: options.version ?? "0.1.0",
     ...(options.owner ? { owner: options.owner } : {}),
     orientation: "portrait",
-    // The brand has light tokens only (no contrast-tested dark palette yet).
-    userInterfaceStyle: "light",
+    // Light until the app moves (options.appearance, §5.23); the dark palette
+    // is contrast-tested (theme/tokens.test.ts) but no screen reads it yet.
+    userInterfaceStyle: interfaceStyleOf(options.appearance),
     icon: "./assets/icon.png",
     backgroundColor: semantic.bg,
     ios: {

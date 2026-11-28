@@ -1,7 +1,6 @@
 import { Link, type LinkProps } from "expo-router";
 import type { ReactNode } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   type PressableProps,
   type StyleProp,
@@ -9,33 +8,21 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { colors, fontSize, radius, space, touchTarget } from "../theme/tokens";
-import { Text, type TextTint } from "./text";
+import {
+  type ButtonSize,
+  type ButtonVariant,
+  buttonKindOf,
+  buttonPropsOf,
+  buttonSizeOf,
+} from "../carreta/adapters";
+import { CarretaButton, type CarretaButtonProps } from "../carreta/button";
+import { colors, radius, touchTarget } from "../theme/tokens";
+import { Text } from "./text";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "md" | "lg";
+export type { ButtonSize, ButtonVariant };
 
-const VARIANT: Record<
-  ButtonVariant,
-  { bg: string; pressed: string; border: string; text: TextTint }
-> = {
-  primary: { bg: colors.brand, pressed: colors.brandHover, border: colors.brand, text: "onBrand" },
-  secondary: {
-    bg: colors.surface,
-    pressed: colors.surfaceMuted,
-    border: colors.fieldBorder,
-    text: "ink",
-  },
-  ghost: { bg: "transparent", pressed: colors.brandSoft, border: "transparent", text: "link" },
-  danger: {
-    bg: colors.danger,
-    pressed: colors.palette.achiote[700],
-    border: colors.danger,
-    text: "onBrand",
-  },
-};
-
-export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
+/** Today's props (kept until step 4 ends; §2.5.5 maps them onto the Carreta button). */
+export interface LegacyButtonProps extends Omit<PressableProps, "children" | "style"> {
   /** What the button does, in words: "Confirmar pedido por ₡29 800", not "Continuar". */
   children: ReactNode;
   variant?: ButtonVariant;
@@ -46,100 +33,28 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   loadingLabel?: string;
   icon?: ReactNode;
   /**
-   * Let the label take as many lines as it needs instead of at most two. For
-   * a label that names something the person must read whole, such as the
-   * shop an offer swaps to, at the narrowest phone width.
+   * Kept for today's callers. A Carreta label always wraps between words and
+   * is never cut off, so this no longer changes anything.
    */
   wrap?: boolean;
   style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
+  kind?: undefined;
 }
 
-function ButtonBody({
-  children,
-  variant,
-  size,
-  loading,
-  loadingLabel,
-  icon,
-  wrap = false,
-}: Pick<ButtonProps, "children" | "icon" | "loading" | "loadingLabel" | "wrap"> & {
-  variant: ButtonVariant;
-  size: ButtonSize;
-}) {
-  const look = VARIANT[variant];
-  return (
-    <>
-      {loading ? (
-        <ActivityIndicator
-          color={look.text === "onBrand" ? colors.onBrand : colors.brand}
-          aria-hidden
-        />
-      ) : (
-        icon
-      )}
-      <Text
-        variant="bodyStrong"
-        tint={look.text}
-        style={size === "lg" ? { fontSize: fontSize.lg } : null}
-        numberOfLines={wrap ? undefined : 2}
-        align="center"
-      >
-        {loading ? (loadingLabel ?? "Un momento…") : children}
-      </Text>
-    </>
-  );
-}
+/** Today's props, or the Carreta props of §5.1 (with `kind`). */
+export type ButtonProps = LegacyButtonProps | CarretaButtonProps;
 
-const frame = (variant: ButtonVariant, size: ButtonSize, block: boolean, pressed: boolean) => {
-  const look = VARIANT[variant];
-  return [
-    styles.base,
-    size === "lg" ? styles.large : null,
-    block ? styles.block : null,
-    { backgroundColor: pressed ? look.pressed : look.bg, borderColor: look.border },
-  ];
-};
-
-/** A button at least 44 pt tall, announced as a button, that cannot be pressed twice while busy. */
-export function Button({
-  children,
-  variant = "primary",
-  size = "md",
-  block = false,
-  loading = false,
-  loadingLabel,
-  icon,
-  wrap,
-  disabled,
-  style,
-  ...props
-}: ButtonProps) {
-  const inactive = Boolean(disabled || loading);
-  return (
-    <Pressable
-      role="button"
-      aria-disabled={inactive}
-      aria-busy={loading}
-      disabled={inactive}
-      style={({ pressed }) => [
-        ...frame(variant, size, block, pressed),
-        inactive ? styles.inactive : null,
-        style,
-      ]}
-      {...props}
-    >
-      <ButtonBody
-        variant={variant}
-        size={size}
-        loading={loading}
-        loadingLabel={loadingLabel}
-        icon={icon}
-        wrap={wrap}
-      >
-        {children}
-      </ButtonBody>
-    </Pressable>
-  );
+/**
+ * A button of 48 pt or more, announced as a button, that cannot be pressed
+ * twice while busy. With `kind` it is the Carreta button of §5.1; with
+ * today's `variant` and `size` the adapter of §2.5.5 maps them (secondary →
+ * outline, ghost → link-button; md → 52, sm → 48, lg → 56).
+ */
+export function Button(props: ButtonProps) {
+  if (props.kind !== undefined) return <CarretaButton {...props} />;
+  const { variant, size, loading, loadingLabel, wrap: _wrap, kind: _kind, ...rest } = props;
+  return <CarretaButton {...rest} {...buttonPropsOf({ variant, size, loading, loadingLabel })} />;
 }
 
 /** A link that looks like a button: a real link on the web, a navigation on a phone. */
@@ -150,24 +65,25 @@ export function LinkButton({
   size = "md",
   block = false,
   icon,
-  wrap,
+  wrap: _wrap,
+  kind: _kind,
   style,
   ...props
-}: Omit<ButtonProps, "loading" | "loadingLabel" | "onPress"> & { href: LinkProps["href"] }) {
+}: Omit<LegacyButtonProps, "loading" | "loadingLabel" | "onPress"> & {
+  href: LinkProps["href"];
+}) {
   return (
-    <Link href={href} asChild>
-      <Pressable
-        role="link"
-        // One flat style object: on the web, Link (asChild) passes the child's
-        // style straight to the DOM, which accepts neither a function nor an array.
-        style={StyleSheet.flatten([...frame(variant, size, block, false), style])}
-        {...props}
-      >
-        <ButtonBody variant={variant} size={size} icon={icon} wrap={wrap}>
-          {children}
-        </ButtonBody>
-      </Pressable>
-    </Link>
+    <CarretaButton
+      kind={buttonKindOf(variant)}
+      size={buttonSizeOf(size)}
+      block={block}
+      icon={icon}
+      href={href}
+      style={style}
+      {...props}
+    >
+      {children}
+    </CarretaButton>
   );
 }
 
@@ -228,21 +144,6 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   textLink: { minHeight: touchTarget, justifyContent: "center", alignSelf: "flex-start" },
-  base: {
-    minHeight: touchTarget,
-    paddingHorizontal: space[4],
-    paddingVertical: space[2],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space[2],
-    alignSelf: "flex-start",
-  },
-  large: { minHeight: 52, paddingHorizontal: space[6] },
-  block: { alignSelf: "stretch" },
-  inactive: { opacity: 0.55 },
   icon: {
     minWidth: touchTarget,
     minHeight: touchTarget,

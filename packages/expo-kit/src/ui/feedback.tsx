@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { type AlertTone, noticePropsOfAlert, tagPropsOfBadge } from "../carreta/adapters";
+import { Notice } from "../carreta/notice";
+import { Tag } from "../carreta/tag";
 import { messageOf } from "../errors";
-import { colors, radius, space, type Tone, tone } from "../theme/tokens";
+import { colors, space, type Tone } from "../theme/tokens";
 import { Button } from "./button";
 import { Text } from "./text";
 
 /**
  * A message in a box. Errors interrupt (announced at once); everything else
  * is announced politely. Status is never colour alone: there is always text.
+ * Today's props, drawn as the Carreta notice of §5.4 (§2.5.6: success ok,
+ * info info, warning warn, danger err).
  */
 export function Alert({
   tone: kind = "info",
@@ -16,33 +21,12 @@ export function Alert({
   children,
   testID,
 }: {
-  tone?: Exclude<Tone, "neutral" | "promo">;
+  tone?: AlertTone;
   title?: string;
   children?: ReactNode;
   testID?: string;
 }) {
-  const pair = tone[kind];
-  return (
-    <View
-      role={kind === "danger" ? "alert" : "status"}
-      aria-live={kind === "danger" ? "assertive" : "polite"}
-      testID={testID}
-      style={[styles.alert, { backgroundColor: pair.bg, borderColor: pair.border }]}
-    >
-      {title ? (
-        <Text variant="bodyStrong" style={{ color: pair.fg }}>
-          {title}
-        </Text>
-      ) : null}
-      {typeof children === "string" ? (
-        <Text variant="small" style={{ color: pair.fg }}>
-          {children}
-        </Text>
-      ) : (
-        children
-      )}
-    </View>
-  );
+  return <Notice {...noticePropsOfAlert({ tone: kind, title, children, testID })} />;
 }
 
 /** The outcome of the last thing the person sent: what the web's FormMessage shows. */
@@ -70,15 +54,13 @@ export function FormMessage({
   return null;
 }
 
+/**
+ * A stamp with today's props, drawn as the Carreta `Tag` of §4.3 (§2.5.6:
+ * neutral ○, info ◐, success ✓, warning !, danger !, promo plain). A state
+ * of the database should use `StatusTag`; this stays for today's callers.
+ */
 export function Badge({ tone: kind = "neutral", children }: { tone?: Tone; children: string }) {
-  const pair = tone[kind];
-  return (
-    <View style={[styles.badge, { backgroundColor: pair.bg }]}>
-      <Text variant="caption" style={{ color: pair.fg, fontWeight: "600" }} numberOfLines={1}>
-        {children}
-      </Text>
-    </View>
-  );
+  return <Tag {...tagPropsOfBadge({ tone: kind, children })} />;
 }
 
 export function LoadingState({ label = "Cargando…" }: { label?: string }) {
@@ -142,19 +124,6 @@ export function ErrorState({
 
 const styles = StyleSheet.create({
   boundary: { flex: 1, backgroundColor: colors.bg, padding: space[4] },
-  alert: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    gap: space[1],
-  },
-  badge: {
-    alignSelf: "flex-start",
-    borderRadius: radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-  },
   centre: {
     alignItems: "center",
     justifyContent: "center",

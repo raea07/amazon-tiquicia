@@ -1,10 +1,10 @@
-import { Link, type LinkProps } from "expo-router";
+import type { LinkProps } from "expo-router";
 import type { ReactNode, Ref } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   RefreshControl,
+  Text as RNText,
   ScrollView,
   type ScrollViewInstance,
   type StyleProp,
@@ -13,8 +13,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { type Edge, SafeAreaView } from "react-native-safe-area-context";
-import { colors, gutter, radius, space } from "../theme/tokens";
-import { ChevronIcon } from "./icons";
+import { CARD_AS_BAND, infoRowParts, rowPropsOfListRow } from "../carreta/adapters";
+import { Row } from "../carreta/rows";
+import { textOf } from "../carreta/style";
+import { useMovedTheme, useTheme } from "../theme/provider";
+import { colors, gutter, space } from "../theme/tokens";
 import { Text } from "./text";
 
 /**
@@ -24,6 +27,11 @@ import { Text } from "./text";
  *
  * Screens under a navigation header pass `edges={["bottom"]}` (the default);
  * screens without one add "top".
+ *
+ * It is also the Carreta `Screen` of §5.23 (safe areas, 16 pt gutter):
+ * inside a ThemeProvider (an app that has moved) the page, the footer and its
+ * rule take the theme's colours, light or dark; outside one they keep
+ * today's colours, so no page changes colour in this step.
  */
 export function Screen({
   children,
@@ -47,6 +55,12 @@ export function Screen({
   scrollRef?: Ref<ScrollViewInstance>;
   testID?: string;
 }) {
+  const moved = useMovedTheme();
+  const page = moved ? { backgroundColor: moved.colors.page } : null;
+  const footerLook = moved
+    ? { backgroundColor: moved.colors.page, borderTopColor: moved.colors.rule }
+    : null;
+  const refreshTint = moved ? moved.colors.ink : colors.brand;
   const body = scroll ? (
     <ScrollView
       ref={scrollRef}
@@ -59,8 +73,8 @@ export function Screen({
           <RefreshControl
             refreshing={Boolean(refreshing)}
             onRefresh={onRefresh}
-            tintColor={colors.brand}
-            colors={[colors.brand]}
+            tintColor={refreshTint}
+            colors={[refreshTint]}
           />
         ) : undefined
       }
@@ -74,7 +88,7 @@ export function Screen({
   return (
     <SafeAreaView
       edges={footer ? edges.filter((edge) => edge !== "bottom") : edges}
-      style={styles.page}
+      style={[styles.page, page]}
       testID={testID}
     >
       <KeyboardAvoidingView
@@ -84,7 +98,7 @@ export function Screen({
       >
         {body}
         {footer ? (
-          <SafeAreaView edges={["bottom"]} style={styles.footer}>
+          <SafeAreaView edges={["bottom"]} style={[styles.footer, footerLook]}>
             {footer}
           </SafeAreaView>
         ) : null}
@@ -106,6 +120,10 @@ export function Stack({
   return <View style={[{ gap: space[gap] }, style]}>{children}</View>;
 }
 
+/**
+ * Today's card, drawn as a Carreta band (§5.23, §2.5.6: «Card … become rows
+ * or bands»): a solid band fill, no border, no radius, no shadow.
+ */
 export function Card({
   children,
   style,
@@ -115,8 +133,9 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const theme = useTheme();
   return (
-    <View style={[styles.card, style]} testID={testID}>
+    <View style={[CARD_AS_BAND, { backgroundColor: theme.colors.band }, style]} testID={testID}>
       {children}
     </View>
   );
@@ -143,64 +162,20 @@ interface RowContent {
   trailing?: ReactNode;
 }
 
-function RowBody({
-  title,
-  subtitle,
-  leading,
-  trailing,
-  chevron,
-}: RowContent & { chevron: boolean }) {
-  return (
-    <>
-      {leading}
-      <View style={styles.rowText}>
-        <Text variant="bodyStrong" numberOfLines={2}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="small" tint="muted" numberOfLines={2}>
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {trailing}
-      {chevron ? <ChevronIcon size={20} color={colors.inkMuted} /> : null}
-    </>
-  );
-}
-
-/** A row in a list that opens something. The whole row is the target, at least 56 pt tall. */
+/**
+ * A row in a list that opens something. The whole row is the target, at
+ * least 56 pt tall. Today's props, drawn as a Carreta RowList row (§5.23).
+ */
 export function ListRow({
   href,
   onPress,
   testID,
   ...content
 }: RowContent & { href?: LinkProps["href"]; onPress?: () => void; testID?: string }) {
-  const pressable = (
-    <Pressable
-      role={href ? "link" : "button"}
-      onPress={onPress}
-      testID={testID}
-      // Static style when wrapped in a Link: Link (asChild) drops a style function on the web.
-      style={
-        href
-          ? styles.row
-          : ({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.surfaceMuted } : null]
-      }
-    >
-      <RowBody {...content} chevron />
-    </Pressable>
-  );
-  return href ? (
-    <Link href={href} asChild>
-      {pressable}
-    </Link>
-  ) : (
-    pressable
-  );
+  return <Row {...rowPropsOfListRow({ ...content, href, onPress, testID })} />;
 }
 
-/** A row that only shows something: a label and its value. */
+/** A row that only shows something: a label and its value, drawn as a Carreta row (§5.23). */
 export function InfoRow({
   label,
   value,
@@ -210,19 +185,29 @@ export function InfoRow({
   value: string;
   strong?: boolean;
 }) {
+  const theme = useTheme();
+  const parts = infoRowParts({ label, value, strong });
   return (
-    <View style={styles.info}>
-      <Text
-        variant={strong ? "bodyStrong" : "body"}
-        tint={strong ? "ink" : "muted"}
-        style={styles.fill}
-      >
-        {label}
-      </Text>
-      <Text variant={strong ? "bodyStrong" : "body"} style={{ fontVariant: ["tabular-nums"] }}>
-        {value}
-      </Text>
-    </View>
+    <Row
+      title={parts.term}
+      emphasis={parts.emphasis}
+      trailing={
+        <RNText
+          style={[
+            textOf(theme, "bodyApp", strong ? "600" : "400"),
+            {
+              color: theme.colors.ink,
+              fontVariant: ["tabular-nums"],
+              flexShrink: 0,
+              maxWidth: "60%",
+              textAlign: "right",
+            },
+          ]}
+        >
+          {value}
+        </RNText>
+      }
+    />
   );
 }
 
@@ -244,25 +229,6 @@ const styles = StyleSheet.create({
     paddingBottom: space[3],
     gap: space[2],
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space[4],
-    gap: space[3],
-  },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  row: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[3],
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    backgroundColor: colors.surface,
-  },
-  rowText: { flex: 1, gap: 2 },
-  info: { flexDirection: "row", alignItems: "baseline", gap: space[3] },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
 });
