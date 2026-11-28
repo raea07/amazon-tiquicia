@@ -169,9 +169,9 @@ const inPage = (allowed) => {
     if (!vis(el) || el.closest(EXEMPT)) continue;
     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const cs = getComputedStyle(el);
-    const fam = cs.fontFamily.includes("Epilogue")
+    const fam = /epilogue/i.test(cs.fontFamily.split(",")[0])
       ? "Epilogue"
-      : cs.fontFamily.includes("Fira")
+      : /fira/i.test(cs.fontFamily.split(",")[0])
         ? "Fira Sans"
         : cs.fontFamily.split(",")[0];
     const lh =
@@ -189,7 +189,13 @@ const inPage = (allowed) => {
     if (!vis(el)) continue;
     if (el.tagName === "LABEL" && !el.querySelector("input[type=checkbox],input[type=radio]"))
       continue;
-    if (el.matches("input[type=checkbox],input[type=radio]") && el.closest("label")) continue; // the row is the target
+    // A box whose visible label row is the target (§5.2: the whole row is at least 44 px).
+    if (
+      el.matches("input[type=checkbox],input[type=radio]") &&
+      (el.closest("label") ||
+        [...(el.labels ?? [])].some((l) => l.getBoundingClientRect().height >= 44 - 0.5))
+    )
+      continue;
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     const p = el.parentElement;

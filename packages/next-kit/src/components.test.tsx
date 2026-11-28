@@ -245,8 +245,11 @@ describe("DataTable of §5.13", () => {
         empty={<p>Nada</p>}
       />,
     );
-    const ana = tagWith(out, 'aria-label="Elegir Ana"');
-    const luis = tagWith(out, 'aria-label="Elegir Luis"');
+    const ana = tagWith(out, 'value="a"');
+    const luis = tagWith(out, 'value="b"');
+    // The 44 px cell is the box's label, and it names the row.
+    expect(tagWith(out, "<label")).toContain("min-h-11 min-w-11");
+    expect(out).toContain('<span class="sr-only">Elegir Ana</span></label>');
     for (const attribute of ['<input type="checkbox"', 'name="ids"', 'value="a"']) {
       expect(ana).toContain(attribute);
     }

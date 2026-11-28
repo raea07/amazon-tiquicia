@@ -133,6 +133,8 @@ const TD_CARDS =
 const TD_LABEL = cx(
   "@max-[40em]/cards:before:mr-1 @max-[40em]/cards:before:text-(--yt-ink-muted) @max-[40em]/cards:before:content-[attr(data-label)]",
   "@max-[40em]/cards:before:font-normal",
+  // A labelled cell takes the card's whole width; only the title shares its row with the money.
+  "@max-[40em]/cards:col-span-full",
 );
 const TD_MONEY = cx(
   "text-right whitespace-nowrap tabular-nums",
@@ -166,7 +168,8 @@ const SORT_LINK = cx(
   FOCUS_RING_INSET,
 );
 
-const CHECK_CELL = "flex min-h-11 min-w-11 items-center justify-center";
+/** The whole 44 px cell is the box's target (its label), not the 24 px box alone. */
+const CHECK_CELL = "flex min-h-11 min-w-11 cursor-pointer items-center justify-center";
 const CHECKBOX =
   "size-6 cursor-pointer accent-(--yt-primary) focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--yt-ring)";
 
@@ -282,17 +285,17 @@ function CarretaDataTable<Row>({
                 <tr key={key} className={cx(TR, cards && TR_CARDS, ticked && "bg-(--yt-band)")}>
                   {selectable ? (
                     <td className={cx(TD, cards && TD_CARDS, !cards && FROZEN_FIRST)}>
-                      <span className={CHECK_CELL}>
+                      <label className={CHECK_CELL}>
                         <input
                           type="checkbox"
                           name={selectable.name}
                           value={selectable.value(row)}
-                          aria-label={selectable.label(row)}
                           form={selectable.form}
                           defaultChecked={ticked}
                           className={CHECKBOX}
                         />
-                      </span>
+                        <span className="sr-only">{selectable.label(row)}</span>
+                      </label>
                     </td>
                   ) : null}
                   {columns.map((column) => {

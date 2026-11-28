@@ -166,6 +166,7 @@ export const en: Messages<typeof es> = {
     disclosure: "See more details",
     disclosureBody: "Here goes the detail that is not needed at first sight.",
     pagerNoun: "orders",
+    pagerSingle: "Pages of the short list",
     sideHome: "Summary",
     sideOrders: "Orders",
     sideProducts: "Products",

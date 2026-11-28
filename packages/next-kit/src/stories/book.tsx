@@ -673,7 +673,10 @@ function Tables({
             {orders.map((o) => (
               <tr key={o.number}>
                 <td>
-                  <a href={`#${o.number}`} className="font-semibold text-(--yt-link) underline">
+                  <a
+                    href={`#${o.number}`}
+                    className="inline-flex min-h-11 items-center font-semibold text-(--yt-link) underline"
+                  >
                     {o.number}
                   </a>
                 </td>
@@ -739,7 +742,7 @@ function Navigation({ w, shared }: { w: StoryMessages; shared: SharedMessages })
           action: "",
         }}
       />
-      <Pager label={shared.pager.label} summary={shared.pager.single(4, n.pagerNoun)} />
+      <Pager label={n.pagerSingle} summary={shared.pager.single(4, n.pagerNoun)} />
     </Section>
   );
 }

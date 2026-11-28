@@ -170,6 +170,7 @@ export const es = {
     disclosure: "Ver más detalles",
     disclosureBody: "Aquí va el detalle que no hace falta a primera vista.",
     pagerNoun: "pedidos",
+    pagerSingle: "Páginas de la lista corta",
     sideHome: "Resumen",
     sideOrders: "Pedidos",
     sideProducts: "Productos",
