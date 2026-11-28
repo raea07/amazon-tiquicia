@@ -73,6 +73,14 @@ export const formatInvoiceAmount = (value: string) => `₡${money.format(Number(
 export const documentDate = (value: string) =>
   formatDay(value, { form: "long", year: true, time: true, locale: "es" });
 
+/**
+ * A name and its amount side by side; in a frame under 16em (a phone at
+ * 200 % text) the amount goes under its name, so neither is squeezed into
+ * breaking a word or a rate (§3 rules 6 and 8).
+ */
+const AMOUNTS_STACK =
+  "@max-[16em]/fiscal:grid-cols-[minmax(0,1fr)] @max-[16em]/fiscal:[&>dd]:text-left @max-[16em]/fiscal:[&>div>dd]:text-left";
+
 /** The clave in groups, so a person can read it out or compare it. */
 export const groupedClave = (clave: string) => clave.replace(/(.{10})(?=.)/g, "$1 ");
 
@@ -225,7 +233,12 @@ export function FiscalDocumentView({
                 Código CABYS {line.cabys} · {UNIT[line.unit] ?? line.unit} · Cantidad{" "}
                 {Number(line.quantity)}
               </p>
-              <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 tabular-nums">
+              <dl
+                className={cx(
+                  "mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 tabular-nums",
+                  AMOUNTS_STACK,
+                )}
+              >
                 <dt>Precio sin IVA</dt>
                 <dd className="text-right whitespace-nowrap">
                   {formatInvoiceAmount(line.subtotal)}
@@ -260,6 +273,7 @@ export function FiscalDocumentView({
         <dl
           className={cx(
             "mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 tabular-nums",
+            AMOUNTS_STACK,
             TYPE.small,
           )}
         >

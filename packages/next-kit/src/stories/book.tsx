@@ -1247,7 +1247,8 @@ function Identity({
                 href="#historia-identidad"
                 label={shared.shell.homeLink(name)}
               />
-              {descriptor ? (
+              {/* bodega's bar is cal (§2.1 --yt-app-warehouse): its lockup is the plain one. */}
+              {descriptor && descriptor !== shared.lockup.warehouse ? (
                 <div
                   className={cx(
                     "px-2 text-(--yt-on-app) [--yt-ring:var(--yt-on-app)]",
@@ -1255,9 +1256,7 @@ function Identity({
                       ? "bg-(--yt-app-seller)"
                       : app === "ops"
                         ? "bg-(--yt-app-ops)"
-                        : descriptor === shared.lockup.driver
-                          ? "bg-(--yt-app-driver)"
-                          : "bg-(--yt-app-warehouse)",
+                        : "bg-(--yt-app-driver)",
                   )}
                 >
                   <Lockup

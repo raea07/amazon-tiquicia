@@ -97,6 +97,8 @@ it("the fiscal document keeps a rate with its % (U+00A0), and the sign-in link i
   const html = render("seller", "es");
   expect(html).toContain("general 13\u00a0%");
   expect(html).not.toMatch(/general 13 %/);
+  // On a narrow frame (a phone at 200 %) each amount goes under its name.
+  expect(html).toContain("@max-[16em]/fiscal:grid-cols-[minmax(0,1fr)]");
   expect(html).toMatch(
     /<a [^>]*class="[^"]*text-\(--yt-link\)[^"]*"[^>]*href="\/recuperar"|<a [^>]*href="\/recuperar"[^>]*class="[^"]*text-\(--yt-link\)/,
   );
