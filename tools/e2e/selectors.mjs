@@ -48,6 +48,10 @@ const files = [
   ...readdirSync(`${here}lib`)
     .filter((f) => f.endsWith(".cjs"))
     .map((f) => `lib/${f}`),
+  // The shop's helpers, one file per area (lib/web.cjs joins them).
+  ...readdirSync(`${here}lib/web`)
+    .filter((f) => f.endsWith(".cjs"))
+    .map((f) => `lib/web/${f}`),
 ].sort();
 
 const TEXT =
