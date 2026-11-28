@@ -325,5 +325,6 @@ export const en: Messages<typeof es> = {
   frame: {
     who: "Persona de Muestra · Morning shift",
     body: "The page goes here. Under 900 px the sections open with “Sections”.",
+    nav: "Sample sections",
   },
 };

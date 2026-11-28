@@ -1218,7 +1218,7 @@ function ShellParts({
             }
             nav={
               <SideNav
-                label={shared.shell.sections}
+                label={w.frame.nav}
                 groups={[
                   {
                     key: "hoy",

@@ -335,5 +335,7 @@ export const es = {
   frame: {
     who: "Persona de Muestra · Turno de la mañana",
     body: "Aquí va la página. Debajo de 900 px las secciones se abren con «Secciones».",
+    /** The specimen's side navigation, named apart from the page's own «Secciones». */
+    nav: "Secciones de la muestra",
   },
 } as const;
