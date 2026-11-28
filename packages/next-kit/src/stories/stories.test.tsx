@@ -6,9 +6,12 @@
 
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { storyWords, t } from "../../../i18n/src/index";
 import { SystemStories, type SystemStoriesProps } from "./book";
+
+// The sign-in form on the page reaches the account Server Actions, which refuse to load outside the server.
+vi.mock("server-only", () => ({}));
 
 const APPS = ["web", "seller", "ops", "field"] as const;
 const pagePath = (app: string) =>
@@ -22,6 +25,7 @@ const render = (app: SystemStoriesProps["app"], locale: "es" | "en") =>
       shared={t(locale)}
       words={storyWords(locale)}
       languageHref={{ es: "/sistema-interno", en: "/sistema-interno?idioma=en" }}
+      actions={{ refuse: async () => ({}) }}
     />,
   );
 

@@ -26,6 +26,19 @@
 // which is the whole page: the app's own header and footer are today's and
 // move in step 3. Writes <lane state>/stories.json and exits 1 on any finding.
 //
+// Then, once per app at 390 px in each language, the behaviour of the client
+// pieces, with real clicks and keys (words read from packages/i18n):
+//   - ConfirmDialog: a refused answer shows inside the dialog with focus on
+//     it, the final button is ready again, the reason is kept; closing and
+//     opening again starts afresh; a required reason stops an empty send
+//   - FormResult: its notices go once a field of its form changes (§5.26)
+//   - BulkBar: «Quitar la selección» leaves focus on a box, not the page;
+//     «Elegir todas las filas» ticks every row and the bar counts them
+//   - Menu: «Cerrar» closes it and gives focus back
+//   - ToolShell (seller, ops): «Secciones» opens the drawer with focus inside,
+//     20 Tab presses never leave it, Escape closes it and focus goes back
+//   - SignInForm: a refused sign-in shows its answer at the top of the form
+//
 // FAST=1 skips the ring pixels. ONLY=web,ops limits the apps.
 
 const fs = require("node:fs");
@@ -445,6 +458,187 @@ async function obscured(page) {
   return { tabs: inStory, hidden: [...new Set(hidden)] };
 }
 
+// ── Behaviour of the client pieces ──────────────────────────────────────────
+
+const WORDS = {
+  es: {
+    shared: require(path.join(ROOT, "packages/i18n/src/shared/es.ts")).es,
+    story: require(path.join(ROOT, "packages/i18n/src/stories/es.ts")).es,
+  },
+  en: {
+    shared: require(path.join(ROOT, "packages/i18n/src/shared/en.ts")).en,
+    story: require(path.join(ROOT, "packages/i18n/src/stories/en.ts")).en,
+  },
+};
+
+/** Runs the scripted checks of one story page; returns the failures as lines. */
+async function behaviour(page, app, locale) {
+  const { shared, story } = WORDS[locale];
+  const out = [];
+  const check = async (name, run) => {
+    try {
+      const problem = await run();
+      if (problem) out.push(`${name}: ${problem}`);
+    } catch (error) {
+      out.push(`${name}: ${String(error.message ?? error).split("\n")[0]}`);
+    }
+  };
+  const active = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return {
+        tag: el ? el.tagName : "",
+        text: el ? (el.textContent ?? "").trim().slice(0, 80) : "",
+        type: el?.getAttribute("type") ?? "",
+        name: el?.getAttribute("name") ?? "",
+        inDialog: Boolean(el?.closest("dialog[open]")),
+        role: el?.getAttribute("role") ?? "",
+      };
+    });
+
+  await check("ConfirmDialog refused answer", async () => {
+    await page.getByTestId("historia-confirmar").click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.waitFor();
+    await dialog.locator("textarea[name=motivo]").fill("motivo de muestra");
+    await dialog.getByRole("button", { name: story.overlays.confirmAction, exact: true }).click();
+    const alert = dialog.locator("[role=alert]", { hasText: story.overlays.confirmRefused });
+    await alert.waitFor({ timeout: 10000 });
+    const submit = dialog.locator("button[type=submit]");
+    if (await submit.isDisabled()) return "the final button stays disabled after the answer";
+    if ((await submit.getAttribute("aria-busy")) === "true") return "the final button stays busy";
+    if ((await dialog.locator("textarea[name=motivo]").inputValue()) !== "motivo de muestra")
+      return "the reason was lost";
+    const focus = await active();
+    if (!focus.inDialog || focus.role !== "alert")
+      return `focus on ${focus.tag} «${focus.text}», not the answer`;
+    await dialog.getByRole("button", { name: shared.overlay.close, exact: true }).click();
+    await page
+      .locator("dialog[open]")
+      .waitFor({ state: "detached", timeout: 3000 })
+      .catch(() => {});
+    if (await page.locator("dialog[open]").count()) return "«Cerrar» did not close it";
+    await page.getByTestId("historia-confirmar").click();
+    await page.locator("dialog[open]").waitFor();
+    const again = page.locator("dialog[open]");
+    if (await again.locator("[role=alert]").count()) return "the old answer shows on reopening";
+    if ((await again.locator("textarea[name=motivo]").inputValue()) !== "")
+      return "the old reason shows on reopening";
+    await page.keyboard.press("Escape");
+    return null;
+  });
+
+  if (app !== "web") {
+    await check("ConfirmDialog required reason", async () => {
+      await page.getByTestId("historia-confirmar-personal").click();
+      const dialog = page.locator("dialog[open]");
+      await dialog.waitFor();
+      await dialog
+        .getByRole("button", { name: story.overlays.staffConfirmAction, exact: true })
+        .click();
+      await page.waitForTimeout(600);
+      const missing = await dialog
+        .locator("textarea[name=motivo]")
+        .evaluate((el) => el.required && el.validity.valueMissing);
+      const answered = await dialog.locator("[role=alert]").count();
+      await page.keyboard.press("Escape");
+      if (!missing) return "the reason is not required";
+      if (answered) return "an empty reason was sent";
+      return null;
+    });
+  }
+
+  await check("FormResult clears on a change", async () => {
+    const form = page.getByTestId("historia-resultado");
+    const before = await form.locator("[tabindex='-1']").count();
+    if (before !== 2) return `${before} notices before typing, expected 2`;
+    await form.locator("#h-resultado").fill("Ana");
+    await page.waitForTimeout(100);
+    const after = await form.locator("[tabindex='-1']").count();
+    return after ? `${after} notices stay after a field changed` : null;
+  });
+
+  await check("Menu «Cerrar»", async () => {
+    const opener = page.getByRole("button", { name: story.overlays.openMenu });
+    await opener.click();
+    const close = page
+      .locator("section[aria-labelledby=historia-ventanas] ul:not([hidden])")
+      .getByRole("button", { name: shared.overlay.close, exact: true });
+    await close.click();
+    if ((await opener.getAttribute("aria-expanded")) !== "false") return "the menu stays open";
+    const focus = await active();
+    return focus.text.startsWith(story.overlays.openMenu)
+      ? null
+      : `focus on ${focus.tag} «${focus.text}»`;
+  });
+
+  if (app === "seller" || app === "ops") {
+    await check("BulkBar clear keeps focus", async () => {
+      const clear = page
+        .locator("#h-lote")
+        .getByRole("button", { name: shared.bulk.clear, exact: true });
+      await clear.focus();
+      await page.keyboard.press("Enter");
+      const focus = await active();
+      return focus.type === "checkbox" && focus.name === "pedidos"
+        ? null
+        : `focus on ${focus.tag} «${focus.text}»`;
+    });
+    await check("Select all", async () => {
+      const all = page.getByRole("checkbox", { name: shared.table.chooseAll, exact: true });
+      await all.check();
+      const boxes = page.locator("#h-lote input[type=checkbox][name=pedidos]");
+      const total = await boxes.count();
+      const ticked = await boxes.evaluateAll((els) => els.filter((el) => el.checked).length);
+      if (!total || ticked !== total) return `${ticked} of ${total} rows ticked`;
+      const status = (await page.locator("#h-lote [role=status]").first().textContent()) ?? "";
+      if (!status.includes(String(total))) return `the bar says «${status}»`;
+      const band = await page
+        .locator("#h-lote tbody tr")
+        .first()
+        .evaluate((tr) => getComputedStyle(tr.querySelector("td")).boxShadow);
+      await all.uncheck();
+      return band.includes("inset") ? null : "a chosen row has no 4 px edge";
+    });
+    await check("ToolShell drawer", async () => {
+      const frame = page.getByTestId("historia-marco");
+      const opener = frame.getByRole("button", { name: shared.shell.openSections, exact: true });
+      await opener.click();
+      const drawer = page.locator("dialog[open]");
+      await drawer.waitFor();
+      let focus = await active();
+      if (!focus.inDialog) return `focus on ${focus.tag} «${focus.text}» after opening`;
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press("Tab");
+        focus = await active();
+        // BODY is the browser's own stop past the last control of a modal dialog.
+        if (!focus.inDialog && focus.tag !== "BODY")
+          return `Tab ${i + 1} left the drawer for ${focus.tag} «${focus.text}»`;
+      }
+      await page.keyboard.press("Escape");
+      if (await page.locator("dialog[open]").count()) return "Escape did not close it";
+      focus = await active();
+      return focus.text === shared.shell.openSections
+        ? null
+        : `focus back on ${focus.tag} «${focus.text}»`;
+    });
+  }
+
+  await check("SignInForm refused answer", async () => {
+    const box = page.getByTestId("historia-ingresar");
+    await box.locator("input[name=email]").fill("ana@ejemplo.com");
+    await box.locator("input[name=password]").fill("muestra-de-clave");
+    await box.locator("button[type=submit]").click();
+    const alert = box.locator("[role=alert]", { hasText: story.signIn.refused });
+    await alert.waitFor({ timeout: 10000 });
+    return (await box.locator("input[name=email]").inputValue()) === "ana@ejemplo.com"
+      ? null
+      : "the e-mail was not kept";
+  });
+
+  return out;
+}
+
 // ── Runs ────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -524,6 +718,31 @@ async function main() {
       }
     }
   }
+  for (const { app, url } of APPS) {
+    for (const locale of ["es", "en"]) {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+        locale: "es-CR",
+      });
+      const target = `${url}/sistema-interno${locale === "en" ? "?idioma=en" : ""}`;
+      const { page, status } = await open(context, target, "light");
+      const rec = {
+        app,
+        width: 390,
+        scheme: "light",
+        locale,
+        url: target,
+        status,
+        kind: "behaviour",
+      };
+      if (status === 200) rec.behaviour = await behaviour(page, app, locale);
+      await context.close();
+      runs.push(rec);
+      process.stdout.write(`${app} behaviour ${locale}: ${summarise(rec).length} finding(s)\n`);
+    }
+  }
   await browser.close();
 
   let failing = 0;
@@ -538,7 +757,9 @@ async function main() {
     }
     if (f.length) {
       failing++;
-      console.info(`\n${rec.app} ${rec.width} ${rec.scheme} ${rec.locale}\n   ${f.join("\n   ")}`);
+      console.info(
+        `\n${rec.app} ${rec.kind === "behaviour" ? "behaviour" : `${rec.width} ${rec.scheme}`} ${rec.locale}\n   ${f.join("\n   ")}`,
+      );
     }
   }
   const totals = {
@@ -548,13 +769,15 @@ async function main() {
     focusStops: stops,
     ringsOk: ringOk,
     tabsInStory: runs.reduce((a, r) => a + (r.focus?.tabs ?? 0), 0),
+    behaviourRuns: runs.filter((r) => r.kind === "behaviour").length,
+    behaviourFindings: runs.reduce((a, r) => a + (r.behaviour?.length ?? 0), 0),
     ringsSkipped: FAST,
   };
   const file = path.join(STATE, "stories.json");
   fs.mkdirSync(STATE, { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ when: new Date().toISOString(), totals, runs }, null, 1));
   console.info(
-    `\n${totals.runs} runs, ${failing} with findings; ${totals.axeViolations} axe violation nodes; ${FAST ? "rings skipped" : `${stops} focus stops, ${ringOk} with a ring of 3:1 or more on all four sides`}; ${totals.tabsInStory} Tab stops in the stories checked for hiding.\nWrote ${file}`,
+    `\n${totals.runs} runs, ${failing} with findings; ${totals.axeViolations} axe violation nodes; ${FAST ? "rings skipped" : `${stops} focus stops, ${ringOk} with a ring of 3:1 or more on all four sides`}; ${totals.tabsInStory} Tab stops in the stories checked for hiding; ${totals.behaviourRuns} behaviour runs, ${totals.behaviourFindings} behaviour findings.\nWrote ${file}`,
   );
   process.exit(failing ? 1 : 0);
 }
@@ -563,6 +786,7 @@ async function main() {
 function summarise(rec) {
   const f = [];
   if (rec.status !== 200) return [`status ${rec.status}`];
+  if (rec.kind === "behaviour") return rec.behaviour ?? [];
   for (const v of rec.axe ?? [])
     f.push(`axe ${v.id} (${v.impact}) ×${v.count}: ${v.nodes.join(" | ")}`);
   if (rec.sideways) f.push(`sideways scroll ${rec.sideways}`);

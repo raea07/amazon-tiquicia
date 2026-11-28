@@ -55,10 +55,16 @@ describe("Carreta style rule in next-kit", () => {
     for (const file of CARRETA_FILES) {
       for (const line of source(file).split("\n")) {
         const sizes = line.match(/text-\[(\d+)px\]\/\[(\d+)px\]/g) ?? [];
-        // The one exception: the card layout's money cell takes the `price`
-        // step's phone size inside a container query (TYPE.price cannot be
-        // scoped to a container).
-        for (const size of sizes) expect(`${file}: ${size}`).toMatch(/text-\[20px\]\/\[23px\]$/);
+        // The two exceptions, both a type step inside a container query (a
+        // TYPE string cannot be scoped to a container): the card layout's
+        // money cell in the `price` step's phone size, and the card cell's
+        // column name (::before) in the `small` step.
+        for (const size of sizes) {
+          const allowed =
+            size === "text-[20px]/[23px]" ||
+            (size === "text-[14px]/[20px]" && line.includes("cards:before:text-[14px]/[20px]"));
+          expect(allowed, `${file}: ${size}`).toBe(true);
+        }
       }
     }
   });

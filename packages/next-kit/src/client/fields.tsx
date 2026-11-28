@@ -55,18 +55,26 @@ export type FormResultProps = Omit<RootProps, "id"> & {
  * The result of a form, at its top (§5.26): `ok` with what was saved or
  * `err` with what to do, as one `Notice`. Focus moves to it when a new answer
  * arrives (`tabindex="-1"`, `role="status"` or `alert`); it stays until the
- * page changes, never on a timer.
+ * person changes a field of its form or leaves, never on a timer.
  */
 export function FormResult({ state, summary, ...root }: FormResultProps) {
   const box = useRef<HTMLDivElement>(null);
   const answered = Boolean(state.error || state.ok);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer object, even with the same words, moves the focus again.
+  // The answer after which the person changed a field; a new answer shows again.
+  const [editedAfter, setEditedAfter] = useState<ActionState | null>(null);
+  // A new answer object, even with the same words, moves the focus again.
   useEffect(() => {
     if (!answered) return;
     const target = box.current?.querySelector<HTMLElement>("[tabindex='-1']");
     target?.focus({ preventScroll: false });
+    const form = box.current?.closest("form") ?? null;
+    if (!form) return;
+    const onInput = () => setEditedAfter(state);
+    form.addEventListener("input", onInput);
+    return () => form.removeEventListener("input", onInput);
   }, [state, answered]);
 
+  if (editedAfter === state) return null;
   if (summary && summary.errors.length > 0) {
     return (
       <div ref={box} className="contents">

@@ -24,7 +24,15 @@
  */
 
 import { cx, KEEP, type RootProps, rootAttrs, TYPE } from "@yuntera/ui";
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { SelectAll } from "./client/select-all";
 
 export interface DataTableColumn<Row> {
   /** A stable key, also the `?orden=` value when the column sorts. */
@@ -70,6 +78,11 @@ export interface DataTableSelection<Row> {
   form?: string;
   /** The values ticked when the page is drawn. */
   checked?: readonly string[];
+  /**
+   * The head's box that ticks every row («Elegir todos»), drawn when given.
+   * It needs the page's script; without it the rows' own boxes still work.
+   */
+  allLabel?: string;
 }
 
 export type CarretaDataTableProps<Row> = RootProps & {
@@ -117,11 +130,19 @@ const TABLE_CARDS = "@max-[40em]/cards:block @max-[40em]/cards:border-0";
 const THEAD_CARDS = "@max-[40em]/cards:hidden";
 const TBODY_CARDS = "@max-[40em]/cards:block";
 
+/** `table.t th`: 0 12 px, the row's 56 px gives the height. */
 const TH = cx(
-  "sticky top-0 z-[2] border-b-2 border-(--yt-ink) bg-(--yt-band) px-3 py-2 align-bottom font-semibold",
+  "sticky top-0 z-[2] border-b-2 border-(--yt-ink) bg-(--yt-band) px-3 py-0 align-middle font-semibold",
   KEEP.words,
 );
 const TR = "h-14 border-b border-(--yt-rule) last:border-b-0";
+/** `tr.sel`: a chosen row (its box ticked, now or from the page) is banded with a 4 px ink edge. */
+const TR_CHOSEN = cx(
+  "[&:has(>td>label>input:checked)]:bg-(--yt-band) [&:has(>td>label>input:checked)>td]:bg-(--yt-band)",
+  "[&:has(>td>label>input:checked)>td:first-child]:shadow-[inset_4px_0_0_var(--yt-ink)]",
+);
+/** A visible caption spans the card list (a block table would squeeze it to one word a line). */
+const CAPTION_CARDS = "@max-[40em]/cards:block @max-[40em]/cards:w-full";
 const TR_CARDS = cx(
   "@max-[40em]/cards:grid @max-[40em]/cards:h-auto @max-[40em]/cards:grid-cols-[minmax(0,1fr)_auto]",
   "@max-[40em]/cards:gap-x-3 @max-[40em]/cards:gap-y-1 @max-[40em]/cards:border-t @max-[40em]/cards:border-b-0 @max-[40em]/cards:border-(--yt-rule) @max-[40em]/cards:py-3",
@@ -132,7 +153,8 @@ const TD_CARDS =
 /** The column's name before the value in a card (not on the title cell). */
 const TD_LABEL = cx(
   "@max-[40em]/cards:before:mr-1 @max-[40em]/cards:before:text-(--yt-ink-muted) @max-[40em]/cards:before:content-[attr(data-label)]",
-  "@max-[40em]/cards:before:font-normal",
+  // The column's name in the `small` step (`table.t.cards td::before`, 14/20).
+  "@max-[40em]/cards:before:font-normal @max-[40em]/cards:before:text-[14px]/[20px]",
   // A labelled cell takes the card's whole width; only the title shares its row with the money.
   "@max-[40em]/cards:col-span-full",
 );
@@ -250,7 +272,11 @@ function CarretaDataTable<Row>({
       <div className={cx("relative", cards ? null : WRAP_COMPARE)}>
         <table className={cx(TABLE, cards && TABLE_CARDS)}>
           <caption
-            className={captionVisible ? cx(TYPE.h3, "pb-2 text-left text-(--yt-ink)") : "sr-only"}
+            className={
+              captionVisible
+                ? cx(TYPE.h3, "pb-2 text-left text-(--yt-ink)", cards && CAPTION_CARDS)
+                : "sr-only"
+            }
           >
             {caption}
           </caption>
@@ -258,7 +284,17 @@ function CarretaDataTable<Row>({
             <tr>
               {selectable ? (
                 <th scope="col" className={cx(TH, !cards && FROZEN_FIRST, !cards && FROZEN_HEAD)}>
-                  <span className="sr-only">{caption}</span>
+                  {selectable.allLabel ? (
+                    <SelectAll
+                      name={selectable.name}
+                      form={selectable.form}
+                      label={selectable.allLabel}
+                      cellClass={CHECK_CELL}
+                      boxClass={CHECKBOX}
+                    />
+                  ) : (
+                    <span className="sr-only">{caption}</span>
+                  )}
                 </th>
               ) : null}
               {columns.map((column) => (
@@ -291,7 +327,7 @@ function CarretaDataTable<Row>({
               const key = rowKey(row);
               const ticked = selectable?.checked?.includes(selectable.value(row)) ?? false;
               return (
-                <tr key={key} className={cx(TR, cards && TR_CARDS, ticked && "bg-(--yt-band)")}>
+                <tr key={key} className={cx(TR, cards && TR_CARDS, selectable && TR_CHOSEN)}>
                   {selectable ? (
                     <td className={cx(TD, cards && TD_CARDS, !cards && FROZEN_FIRST)}>
                       <label className={CHECK_CELL}>
@@ -357,11 +393,30 @@ type RowProps = { className?: string; children?: ReactNode };
  * row or cell drawn by a component of the caller is left as it is (it keeps
  * working; it just shows no label in the card layout).
  */
+/**
+ * The children with every fragment opened (`<>{rows}</>` and keyed
+ * `<Fragment>`s), as one keyed list: a row or cell inside a fragment gets the
+ * card layout like any other.
+ */
+function flatten(children: ReactNode, prefix = ""): ReactNode[] {
+  const out: ReactNode[] = [];
+  Children.forEach(children, (child, index) => {
+    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+      out.push(...flatten(child.props.children, `${prefix}${child.key ?? index}.`));
+    } else if (isValidElement(child)) {
+      out.push(cloneElement(child, { key: `${prefix}${child.key ?? index}` }));
+    } else if (child !== null && child !== undefined && typeof child !== "boolean") {
+      out.push(child);
+    }
+  });
+  return out;
+}
+
 function legacyRows(children: ReactNode, head: readonly string[]): ReactNode {
-  return Children.map(children, (row) => {
+  return flatten(children).map((row) => {
     if (!isValidElement<RowProps>(row) || row.type !== "tr") return row;
     let index = 0;
-    const cells = Children.map(row.props.children, (cell) => {
+    const cells = flatten(row.props.children).map((cell) => {
       if (!isValidElement<CellProps>(cell) || cell.type !== "td") return cell;
       const column = index;
       index += 1;

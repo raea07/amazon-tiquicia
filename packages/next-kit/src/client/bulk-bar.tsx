@@ -1,6 +1,6 @@
 "use client";
 
-import { BAND_RING, cx, type RootProps, rootAttrs, TYPE } from "@yuntera/ui";
+import { BAND_RING, cx, type RootProps, rootAttrs, stepWithWeight, TYPE } from "@yuntera/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export type BulkBarProps = RootProps & {
@@ -35,34 +35,40 @@ export function BulkBar({
   const bar = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState<number | null>(null);
 
-  useEffect(() => {
-    const owner: HTMLFormElement | null = form
+  const owner = (): HTMLFormElement | null =>
+    form
       ? (document.getElementById(form) as HTMLFormElement | null)
       : (bar.current?.closest("form") ?? null);
-    if (!owner) return;
-    const boxes = () =>
-      [...owner.elements].filter(
-        (el): el is HTMLInputElement =>
-          el instanceof HTMLInputElement && el.type === "checkbox" && el.name === name,
-      );
-    const recount = () => setCount(boxes().filter((box) => box.checked).length);
+  const boxes = (from: HTMLFormElement) =>
+    [...from.elements].filter(
+      (el): el is HTMLInputElement =>
+        el instanceof HTMLInputElement && el.type === "checkbox" && el.name === name,
+    );
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: owner and boxes read only name and form.
+  useEffect(() => {
+    const from = owner();
+    if (!from) return;
+    const recount = () => setCount(boxes(from).filter((box) => box.checked).length);
+    // A reset changes the boxes after the event, so count once it is done.
+    const onReset = () => setTimeout(recount);
     recount();
-    owner.addEventListener("change", recount);
-    owner.addEventListener("reset", () => setTimeout(recount));
-    return () => owner.removeEventListener("change", recount);
+    from.addEventListener("change", recount);
+    from.addEventListener("reset", onReset);
+    return () => {
+      from.removeEventListener("change", recount);
+      from.removeEventListener("reset", onReset);
+    };
   }, [name, form]);
 
   const clear = () => {
-    const owner = form
-      ? (document.getElementById(form) as HTMLFormElement | null)
-      : (bar.current?.closest("form") ?? null);
-    if (!owner) return;
-    for (const el of owner.elements) {
-      if (el instanceof HTMLInputElement && el.type === "checkbox" && el.name === name) {
-        el.checked = false;
-      }
-    }
+    const from = owner();
+    if (!from) return;
+    const all = boxes(from);
+    for (const box of all) box.checked = false;
     setCount(0);
+    // The bar hides itself, so focus goes to the first box rather than the page.
+    all[0]?.focus();
   };
 
   // Before the script runs (count null) the bar is shown, so it works without it.
@@ -73,6 +79,7 @@ export function BulkBar({
       hidden={hidden}
       className={cx(
         "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-(--yt-radius-control) bg-(--yt-app-ops) px-3 py-2 text-(--yt-on-app)",
+        TYPE.label,
         BAND_RING.app,
         className,
       )}
@@ -89,8 +96,7 @@ export function BulkBar({
         onClick={clear}
         className={cx(
           "ml-auto inline-flex min-h-11 min-w-11 items-center px-1 text-(--yt-on-app) underline underline-offset-3",
-          TYPE.label,
-          "font-medium",
+          stepWithWeight("label", "font-medium"),
           "focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-(--yt-ring)",
         )}
       >

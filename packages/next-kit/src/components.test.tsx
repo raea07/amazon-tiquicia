@@ -15,6 +15,7 @@ import {
   StatusTag,
   SWITCHES,
 } from "@yuntera/ui";
+import { Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BulkBar } from "./client/bulk-bar";
@@ -98,6 +99,33 @@ describe("adapters of §2.5.6", () => {
     expect(out).not.toContain("min-w-[40rem]");
     expect(out).toContain("@container/cards");
     expect(out).toContain("@max-[40em]/cards:hidden");
+  });
+
+  it("DataTable({caption, head, children}) opens fragments: a wrapped row is a card like the others", () => {
+    const out = html(
+      <DataTable caption="Pedidos" head={["Pedido", "Recibe"]}>
+        <>
+          <tr>
+            <td>YT-000001</td>
+            <td>Ana</td>
+          </tr>
+        </>
+        <Fragment key="b">
+          <>
+            <tr>
+              <td>YT-000002</td>
+              <>
+                <td>Luis</td>
+              </>
+            </tr>
+          </>
+        </Fragment>
+      </DataTable>,
+    );
+    const rows = out.match(/<tr class="[^"]*@max-\[40em\]\/cards:grid/g) ?? [];
+    expect(rows).toHaveLength(2);
+    expect(out).toMatch(/<td data-label="Recibe"[^>]*>Ana<\/td>/);
+    expect(out).toMatch(/<td data-label="Recibe"[^>]*>Luis<\/td>/);
   });
 
   it("FormMessage renders the Notice of FormResult: err as alert, ok as status, focusable", () => {
@@ -255,6 +283,58 @@ describe("DataTable of §5.13", () => {
     }
     expect(ana).not.toContain("checked");
     expect(luis).toContain('checked=""');
+    // `tr.sel`: a row whose box is ticked (now or from the page) is banded with a 4 px ink edge.
+    expect(tagWith(out, "<tr class").replace(/&amp;/g, "&").replace(/&gt;/g, ">")).toContain(
+      "[&:has(>td>label>input:checked)>td:first-child]:shadow-[inset_4px_0_0_var(--yt-ink)]",
+    );
+    // Without `allLabel` the head's box cell names the table for screen readers.
+    expect(out).toMatch(/<th scope="col"[^>]*><span class="sr-only">Pedidos<\/span><\/th>/);
+  });
+
+  it("selection: the head's «Elegir todos» box when its words are given, posting nothing", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos"
+        columns={COLUMNS}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        selectable={{
+          name: "ids",
+          value: (r) => r.id,
+          label: (r) => `Elegir ${r.name}`,
+          allLabel: "Elegir todas las filas",
+        }}
+        empty={<p>Nada</p>}
+      />,
+    );
+    const head = out.slice(out.indexOf("<thead"), out.indexOf("</thead>"));
+    expect(head).toContain('<span class="sr-only">Elegir todas las filas</span>');
+    const box = tagWith(head, 'type="checkbox"');
+    expect(box).not.toContain("name=");
+    expect(tagWith(head, "<label")).toContain("min-h-11 min-w-11");
+  });
+
+  it("matches `table.t` of the reference: head 0 12 px, card labels 14/20, a visible caption across the cards", () => {
+    const out = html(
+      <DataTable
+        caption="Pedidos de muestra"
+        captionVisible
+        columns={[
+          COLUMNS[0] as DataTableColumn<Row>,
+          { key: "estado", label: "Estado", render: () => "Listo" },
+        ]}
+        rows={ROWS}
+        rowKey={(r) => r.id}
+        empty={<p>Nada</p>}
+      />,
+    );
+    const th = tagWith(out, '<th scope="col"');
+    expect(th).toContain("px-3 py-0");
+    expect(th).not.toContain("py-2");
+    expect(tagWith(out, 'data-label="Estado"')).toContain(
+      "@max-[40em]/cards:before:text-[14px]/[20px]",
+    );
+    expect(tagWith(out, "<caption")).toContain("@max-[40em]/cards:block @max-[40em]/cards:w-full");
   });
 
   it("no rows: only the empty state", () => {
@@ -386,6 +466,7 @@ describe("overlays and bars", () => {
         keepLabel="No, mantener el pedido"
         confirmLabel="Cancelar el pedido YT-000001"
         confirmKind="danger"
+        pendingLabel="Cancelando…"
         action="/cancelar"
         closeLabel="Cerrar"
       />,
@@ -397,10 +478,16 @@ describe("overlays and bars", () => {
 
   it("Menu starts closed: aria-expanded false and the list hidden", () => {
     const out = html(
-      <Menu label="Más acciones" items={[{ key: "a", label: "Editar", href: "#a" }]} />,
+      <Menu
+        label="Más acciones"
+        closeLabel="Cerrar"
+        items={[{ key: "a", label: "Editar", href: "#a" }]}
+      />,
     );
     expect(out).toContain('aria-expanded="false"');
     expect(out).toMatch(/<ul id="[^"]+" hidden=""/);
+    // §5.19: «Cerrar» with its word, the list's last row.
+    expect(out).toMatch(/<button type="button"[^>]*>Cerrar<\/button><\/li><\/ul>/);
   });
 
   it("BulkBar is shown before the script counts, with its actions and «Quitar la selección»", () => {

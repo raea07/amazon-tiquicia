@@ -90,6 +90,13 @@ export type ToolShellProps = {
   /** The drawer's «Cerrar». */
   closeLabel: string;
   children: ReactNode;
+  /**
+   * The story pages only (`/sistema-interno`): drawn inside a page that has
+   * its own frame, so there is no second skip link, `main` or measured bar.
+   */
+  specimen?: boolean;
+  /** The phone bar's id; `HEADER_ID` unless a story page shows the frame. */
+  headerId?: string;
 };
 
 const APP_BAND: Record<ToolShellProps["app"], string> = {
@@ -114,13 +121,16 @@ export function ToolShell({
   openLabel,
   closeLabel,
   children,
+  specimen = false,
+  headerId = HEADER_ID,
 }: ToolShellProps) {
   return (
     <>
-      <SkipLink href="#contenido" label={skipLabel} />
+      {specimen ? null : <SkipLink href="#contenido" label={skipLabel} />}
       <ToolFrame
+        specimen={specimen}
         band={cx(APP_BAND[app], "text-(--yt-on-app)", BAND_RING.app)}
-        headerId={HEADER_ID}
+        headerId={headerId}
         openLabel={openLabel}
         closeLabel={closeLabel}
         bar={<Lockup {...lockup} onBand />}

@@ -3,6 +3,7 @@ import { SystemStories } from "@yuntera/next-kit/shell";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { refuseStory } from "./actions";
 
 /**
  * The story page of the shared components (SISTEMA.md §20.3), with invented
@@ -34,6 +35,7 @@ async function Stories({ searchParams }: Pick<PageProps<"/sistema-interno">, "se
       shared={t(locale)}
       words={storyWords(locale)}
       languageHref={{ es: "/sistema-interno", en: "/sistema-interno?idioma=en" }}
+      actions={{ refuse: refuseStory }}
     />
   );
 }

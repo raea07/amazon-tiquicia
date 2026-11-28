@@ -23,7 +23,10 @@ import {
   rootAttrs,
   TYPE,
 } from "@yuntera/ui";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import type { ActionState } from "../types";
+import { FormResult } from "./fields";
 
 export type OverlayForm = "dialog" | "sheet" | "drawer";
 
@@ -172,6 +175,18 @@ export function Drawer(props: Omit<OverlayTriggerProps, "form">) {
 
 // ── The confirmation dialog (§5.19, `confirmar.html`) ───────────────────────
 
+/** A Server Action as next-kit's forms take it (§5.26): it answers with an `ActionState`. */
+export type ConfirmAction = (previous: ActionState, formData: FormData) => Promise<ActionState>;
+
+/**
+ * The reason field: optional for the shopper (then it says «(opcional)»),
+ * required (and sent to the shopper) for staff. `required` alone decides.
+ */
+export type ConfirmReason = { name: string; label: string; hint?: string } & (
+  | { required: true; optionalMark?: undefined }
+  | { required: false; optionalMark: string }
+);
+
 export type ConfirmDialogProps = {
   /** The button that opens it: «Cancelar el pedido YT-100018». */
   trigger: { label: string; kind: "outline" | "danger"; "data-testid"?: string };
@@ -179,8 +194,7 @@ export type ConfirmDialogProps = {
   title: string;
   /** The consequence in one sentence, with the amount. */
   sentence: ReactNode;
-  /** The reason field: optional for the shopper, required (and sent to the shopper) for staff. */
-  reason?: { name: string; label: string; hint?: string; required: boolean; optionalMark?: string };
+  reason?: ConfirmReason;
   /** «No, mantener el pedido» (outline; closes). */
   keepLabel: string;
   /** The final button, repeating the action. */
@@ -188,32 +202,99 @@ export type ConfirmDialogProps = {
   /** primary for the shopper, danger for staff. */
   confirmKind: "primary" | "danger";
   /** The words of the final button while it is sent («Cancelando…»). */
-  pendingLabel?: string;
-  /** The Server Action (or address) the final button sends to. */
-  action: string | ((formData: FormData) => void | Promise<void>);
+  pendingLabel: string;
+  /**
+   * The Server Action the final button sends to. Its answer shows at the top
+   * of the dialog's form (§5.26): a refusal stays inside the dialog, with the
+   * final button ready again. A plain address also works (no answer shown).
+   */
+  action: ConfirmAction | string;
   /** Hidden fields that say what is being confirmed. */
   children?: ReactNode;
   /** «Cerrar». */
   closeLabel: string;
 };
 
-/** The confirmation of an action that cannot be undone (§5.19, §5.28). */
-export function ConfirmDialog({
-  trigger,
-  title,
-  sentence,
-  reason,
+const NO_ANSWER: ActionState = {};
+
+type ConfirmFormProps = Omit<ConfirmDialogProps, "trigger" | "title" | "closeLabel" | "action"> & {
+  onKeep: () => void;
+};
+
+/** The two buttons: the final one is busy only while its own form is being sent. */
+function ConfirmButtons({
   keepLabel,
   confirmLabel,
   confirmKind,
   pendingLabel,
+  onKeep,
+}: Pick<
+  ConfirmFormProps,
+  "keepLabel" | "confirmLabel" | "confirmKind" | "pendingLabel" | "onKeep"
+>) {
+  const { pending } = useFormStatus();
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      <CarretaButton kind="outline" onClick={onKeep}>
+        {keepLabel}
+      </CarretaButton>
+      <CarretaButton
+        type="submit"
+        kind={confirmKind}
+        loading={pending ? pendingLabel : undefined}
+        disabled={pending}
+      >
+        {confirmLabel}
+      </CarretaButton>
+    </div>
+  );
+}
+
+function ConfirmForm({
   action,
+  state,
+  sentence,
+  reason,
   children,
-  closeLabel,
-}: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [sending, setSending] = useState(false);
+  ...buttons
+}: ConfirmFormProps & { action: string | ((formData: FormData) => void); state: ActionState }) {
   const reasonId = useId();
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <FormResult state={state} />
+      {children}
+      <p>{sentence}</p>
+      {reason ? (
+        <FieldTextArea
+          id={reasonId}
+          name={reason.name}
+          label={reason.label}
+          hint={reason.hint}
+          optionalMark={reason.required ? undefined : reason.optionalMark}
+          required={reason.required}
+          defaultValue={state.values?.[reason.name]}
+          rows={3}
+        />
+      ) : null}
+      <ConfirmButtons {...buttons} />
+    </form>
+  );
+}
+
+function AnsweredConfirmForm({ action, ...form }: ConfirmFormProps & { action: ConfirmAction }) {
+  const [state, formAction] = useActionState(action, NO_ANSWER);
+  return <ConfirmForm {...form} action={formAction} state={state} />;
+}
+
+/** The confirmation of an action that cannot be undone (§5.19, §5.28). */
+export function ConfirmDialog({ trigger, title, closeLabel, action, ...form }: ConfirmDialogProps) {
+  const [open, setOpen] = useState(false);
+  // Each opening starts afresh: no answer and no reason left from the last one.
+  const [round, setRound] = useState(0);
+  const close = () => {
+    setOpen(false);
+    setRound((n) => n + 1);
+  };
   return (
     <>
       <CarretaButton
@@ -224,40 +305,12 @@ export function ConfirmDialog({
       >
         {trigger.label}
       </CarretaButton>
-      <Overlay
-        form="dialog"
-        open={open}
-        onClose={() => setOpen(false)}
-        title={title}
-        closeLabel={closeLabel}
-      >
-        <form action={action} onSubmit={() => setSending(true)} className="flex flex-col gap-4">
-          {children}
-          <p>{sentence}</p>
-          {reason ? (
-            <FieldTextArea
-              id={reasonId}
-              name={reason.name}
-              label={reason.label}
-              hint={reason.hint}
-              optionalMark={reason.required ? undefined : reason.optionalMark}
-              rows={3}
-            />
-          ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
-            <CarretaButton kind="outline" onClick={() => setOpen(false)}>
-              {keepLabel}
-            </CarretaButton>
-            <CarretaButton
-              type="submit"
-              kind={confirmKind}
-              loading={sending ? pendingLabel : undefined}
-              disabled={sending}
-            >
-              {confirmLabel}
-            </CarretaButton>
-          </div>
-        </form>
+      <Overlay form="dialog" open={open} onClose={close} title={title} closeLabel={closeLabel}>
+        {typeof action === "string" ? (
+          <ConfirmForm key={round} {...form} action={action} state={NO_ANSWER} onKeep={close} />
+        ) : (
+          <AnsweredConfirmForm key={round} {...form} action={action} onKeep={close} />
+        )}
       </Overlay>
     </>
   );
@@ -278,6 +331,8 @@ export type MenuProps = RootProps & {
   /** The button's words («Más acciones»). */
   label: string;
   items: readonly MenuItem[];
+  /** §5.19: «Cerrar», the last row of the open list (closes and gives focus back). */
+  closeLabel: string;
 };
 
 const MENU_ITEM = cx(
@@ -290,7 +345,7 @@ const MENU_ITEM = cx(
  * Tab moves through the items, Escape closes and gives focus back, a click
  * outside closes it.
  */
-export function Menu({ label, items, className, ...root }: MenuProps) {
+export function Menu({ label, items, closeLabel, className, ...root }: MenuProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -358,6 +413,18 @@ export function Menu({ label, items, className, ...root }: MenuProps) {
             )}
           </li>
         ))}
+        <li className="mt-1 border-t border-(--yt-rule) pt-1">
+          <button
+            type="button"
+            className={MENU_ITEM}
+            onClick={() => {
+              setOpen(false);
+              button.current?.focus();
+            }}
+          >
+            {closeLabel}
+          </button>
+        </li>
       </ul>
     </div>
   );

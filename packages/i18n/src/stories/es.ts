@@ -31,6 +31,23 @@ export const es = {
     field: "Piezas de reparto y bodega",
     fiscal: "Comprobante",
     shell: "Marco de las herramientas",
+    identity: "Marca, rueda e íconos",
+    sticky: "Barra fija abajo",
+    signIn: "Ingresar",
+    long: "Las frases más largas",
+  },
+  /** §19.4: the ten longest strings, with invented names and numbers. */
+  long: {
+    cancelOrder: "Cancelar el pedido YT-000008",
+    approveReturn: (amount: string) => `Aprobar la devolución de ${amount}`,
+    addOffer: "Agregar esta oferta al carrito",
+    openStop: "Abrir la parada 2: Marta Muestra Ejemplo",
+    understood: "Entendido, vuelvo a leer",
+    nextStep: "Seguir al paso 2: Pago",
+    saveAddress: "Guardar Distrito Uno, Cantón de Muestra",
+    deleteAccount: "Eliminar mi cuenta para siempre",
+    waitingPayment: "Esperando el pago",
+    allCategories: "Todas las categorías (14)",
   },
   states: {
     rest: "En reposo",
@@ -199,6 +216,16 @@ export const es = {
     openMenu: "Más acciones",
     menuEdit: "Editar",
     menuCopy: "Copiar el enlace",
+    confirmPending: "Cancelando…",
+    /** What the story's Server Action answers: the confirmation was refused. */
+    confirmRefused:
+      "No pudimos cancelar el pedido de muestra porque ya salió de la bodega. Cierre esta ventana y revise el pedido.",
+    reasonHint: "Se lo enviamos a quien compró.",
+    openStaffConfirm: "Detener el pedido YT-000009",
+    staffConfirmTitle: "¿Detener el pedido YT-000009?",
+    staffConfirmBody: "El paquete se queda en la bodega y avisamos a quien compró.",
+    staffConfirmAction: "Detener el pedido YT-000009",
+    staffKeep: "No, seguir con el pedido",
   },
   blocks: {
     deliveryTitle: "Todavía no tiene pedidos.",
@@ -269,5 +296,31 @@ export const es = {
   },
   fiscal: {
     caption: "Comprobante de muestra",
+    issuer: "Comercio de Muestra S.A.",
+    issuerTrade: "Tienda de Muestra",
+    receiver: "Ana Muestra Ejemplo",
+    line: "Mesa pequeña de madera, de muestra",
+  },
+  identity: {
+    wheelPainted: "Rueda pintada",
+    wheelPlain: "Rueda sin pintar",
+    lockup: "Marca con la aplicación",
+    shopAttended: "Atiende Persona de Muestra",
+    icons: "Íconos",
+    skip: "Enlace para saltar al contenido (aparece al pulsar Tab)",
+  },
+  sticky: {
+    lead: "La barra queda pegada abajo mientras se ve su sección, y nada enfocado se esconde detrás.",
+    first: "Nombre de la tienda",
+    second: "Teléfono de la tienda",
+    save: "Guardar la tienda",
+  },
+  signIn: {
+    refused:
+      "En esta página de muestra nadie puede ingresar. Use la página de ingreso de la aplicación.",
+  },
+  frame: {
+    who: "Persona de Muestra · Turno de la mañana",
+    body: "Aquí va la página. Debajo de 900 px las secciones se abren con «Secciones».",
   },
 } as const;
