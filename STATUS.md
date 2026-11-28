@@ -43,20 +43,53 @@ yet, and no app has switched to the Carreta sheet or theme. Story pages at
 switch. Two outside checks of this step found 6 major and 11 minor gaps on
 28 November 2026; all were fixed or answered, and the stories measurements
 were corrected (they had missed sideways scroll on a phone and rings under a
-sticky header). Verified on this machine in lane 8 after the fixes: the unit
-tests, all 35 browser journeys and all 19 phone journeys, the touch-target
-check, the selector and word guards, and the story measurements (web: 60
-runs with 0 findings, 5,192 of 5,200 focus rings clear on four sides; phone:
-64 runs with 0 failures). The 8 other rings and 8 runs with sideways scroll
-at 200 % text are caused only by the web shop's own header (below). Known
-and not fixed in this step: the web shop's own header is 223 px tall at 390
+sticky header). After them, in lane 8: the unit tests, all 35 browser
+journeys and all 19 phone journeys, the touch-target check, the selector and
+word guards, and the story measurements passed. A third outside check the
+same day (28 November 2026, at `808b2dc`) found 1 major and 7 minor points,
+now fixed or recorded. Major: in the compare table at 320 px with 200 %
+text a focused «Abrir YT-…» link stayed under the frozen column, because the
+frame's fixed scroll padding (348 px) was wider than the frame (288 px). The
+frozen columns are now at most 60 % of the frame, and the padding follows
+their real width (decision 70). Minor: the large price broke inside the
+number at 200 % text (it now steps down to the `price` size and stays
+whole, decision 70); the field story page had no `main` and no skip link;
+the console and seller story pages named two navigations «Secciones»; four
+document points (the §19.6 and §10.4 deviations below, decisions 72 and 74;
+decision 70's expo-kit button; a caller count in `table.tsx`); and one
+journey change (`invoicing-states`), accepted as it is. The story
+measurements had missed the first three: they now also check every Tab stop
+inside a sliding frame at 200 % text at 390 and 320 px, any amount split at
+200 % text outside a card price, and the whole page's landmarks and skip
+link. Verified in lane 16 after the fixes: lint, typecheck, the unit tests,
+the selector, word and touch-target guards, six browser journeys
+(`support-cases`, `console-followups`, `seller`, `field`,
+`invoicing-states`, `ops`) and the web story measurements: 60 runs with 0
+findings, 0 axe and 0 page landmark violations, 5,192 of 5,200 focus rings
+clear on four sides, 5,240 Tab stops checked for hiding, and 320 Tab stops
+inside sliding frames checked at 200 % text. The 8 other rings and 8 runs
+with sideways scroll at 200 % text are caused only by the web shop's own
+header (below). With the old scroll padding put back, the new check fails
+on the console's compare table at 320 px (4 runs); with the old large price,
+the split check fails on the shop's buy box (4 runs). Not run again after
+this check: the other 29 browser journeys and the phone journeys. Known and
+not fixed in this step: the web shop's own header is 223 px tall at 390
 px, so a focused control can sit under it (the story's product card ring at
 390 px), and with 200 % text it widens the page by 11 px at 390 px and 81 px
 at 320 px (the web builder of step 3 measures and wraps it); the shopper phone app
 shows a paid order with a ○ stamp where the website shows ✓ (step 4); the
 seller phone app's product thumbnails have no text alternative and two of
 its lists are a scroll area without a focusable item in the web export (step
-4, as before step 2). Not verified: a real phone or tablet, screen readers,
+4, as before step 2). Two stated deviations from the specification stay
+until each app moves: the words «Saltar al contenido», «Secciones» and
+«Cargando…» are still defaults, not required props as §19.6 asks, because
+the app layouts that call them pass nothing (removed in stage 3 for
+`LoadingState` and in stage 4 for `AppShell`; `Spinner` has no caller,
+decision 72); and dates read in the long form everywhere, while §10.4 asks
+for the short form in tables, lists and history and the year on documents
+(stages 2 to 4 apply it page by page through core's helpers, decision 74).
+The compare table's frame is measured at 200 % text only on the story
+pages; no app page uses that layout yet. Not verified: a real phone or tablet, screen readers,
 the scanner's touch signal on a device, dark mode inside an app, print, and
 English on real pages (only the story pages have it). None of this is on the
 test websites or in a store build.
@@ -1412,8 +1445,8 @@ D2 in the decisions and the Android release in the store documents" is done
   own branch, see the top of this file): the Carreta buttons, stamps,
   notices, fields, prices, page heads, tables and phone rows inside
   today's layouts, and dates in the long form («lunes 23 de noviembre»);
-  two outside checks found gaps on 28 November 2026, which were fixed the
-  same day.
+  three outside checks found gaps on 28 November 2026, which were fixed or
+  recorded the same day.
   No page has its Carreta layout yet, and no app has switched to the
   Carreta sheet: page colours, spacing and layout are the earlier look in
   all 8 apps. Still owed: the shopper website and shopper app with

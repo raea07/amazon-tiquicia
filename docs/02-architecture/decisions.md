@@ -2563,13 +2563,37 @@ and two builders never own the same file.
   (base.css then uses it as `scroll-padding-top`; without the flag it keeps
   6rem).
 - `packages/expo-kit` (`src/carreta/`) holds the phone pieces in React
-  Native: `Button`, `Tag`, `StatusTag`, `Notice`, `Price`, `Row`,
+  Native: `CarretaButton` (expo-kit's `Button` is today's adapter, which
+  draws it), `Tag`, `StatusTag`, `Notice`, `Price`, `Row`,
   `RowList`, `KeyValue`, `CarretaTextField`, `PasswordField`, `Check`,
   `Choice` (exported as `ChoiceRow`), `StackHeader`, `AppBar`, `TabBar`,
   `SegmentedViews`, `Sheet`, `Lockup`, `Icon`, `Wheel`, `RouteLine`,
   `CodeBlock` and `PhoneProductCard`. Today's `Button`, `LinkButton`,
   `Badge`, `Alert`, `FormMessage`, `Card`, `ListRow`, `InfoRow`,
   `TextField`, `Checkbox` and `ChoiceList` draw them.
+
+Two rules the specification leaves open are decided here:
+
+- **A price wider than its box.** §3 rule 8 says an amount never breaks;
+  §3 rule 6 and §5.7 let only a card price break inside the number. The
+  large price (`Price size="xl"`, the buy box and totals) therefore never
+  breaks either. When its box is under 14em of its own text (200 % text on
+  a phone: «₡17 256,64» is 352 px at 64 px in a 288 px box), the amount is
+  drawn at the `price` size (`zoom: 0.625`, 20/32), so it stays whole and
+  the page does not scroll sideways. At normal size no phone box is that
+  narrow, so the type step is unchanged there. The xl price is a block of
+  its own (at least 14em wide in a row), the box it is measured against.
+- **The frozen columns of a T7b table** (§9.2) are the row's box (52 px,
+  when rows can be chosen) and the first `frozen` column, the name: 9em,
+  6.5em under 22em of frame, and never more than 60 % of the frame with the
+  box, so the sliding part always keeps 40 % of the frame. The frame's left
+  scroll padding (§2.3) is that width plus 8 px; on focus, `SlideFrame` sets
+  it from the frozen cells' real width (a long word can widen them), never
+  above the frame's width less its 24 px right padding and one 44 px cell.
+  A total that rides under the name never breaks (§3 rule 8); it widens the
+  name column instead, and the padding follows.
+  The fixed `calc(52px + 9em + 8px)` of §2.3 was 348 px at 200 % text, wider
+  than a 288 px frame, and left a focused cell under the frozen column.
 
 **Consequences.** A web page reaches a new piece through today's export
 until its app is rebuilt in step 3, and a phone screen until step 4. The
@@ -2623,6 +2647,23 @@ Today's components keep their Spanish defaults (for example «(opcional)»)
 until their callers move. `packages/next-kit` and `packages/expo-kit` do
 not depend on `@yuntera/i18n` as a package yet: they import its types by
 relative path, and the apps, which do depend on it, pass the words in.
+
+**Deviation from §19.6.** §19.6 says three of today's defaults become
+required props in step 2. They stay defaults, because the app layouts that
+call them pass nothing and step 2 may not edit app layouts. Each default is
+removed in the stage that moves its last caller:
+
+- `AppShell` (`packages/next-kit/src/shell.tsx`): «Saltar al contenido»
+  and «Secciones». The seller centre's layout calls it (stage 3), and the
+  console's layout and the field app's frame (stage 4). Removed in stage 4.
+- `LoadingState` (`packages/expo-kit/src/ui/feedback.tsx`): «Cargando…».
+  The shopper app (9 calls, stage 2) and the seller app (11 calls, stage 3)
+  rely on the default; the driver and warehouse apps pass their words.
+  Removed in stage 3.
+- `Spinner` (`packages/ui/src/primitives.tsx`): «Cargando…». No app calls
+  it today. Removed with the adapters after stage 4.
+
+The Carreta `ToolShell` already takes both words as required props.
 
 **Consequences.** The lockup descriptors (vende, central, ruta, bodega) stay
 Spanish in English (§19.7). English exists only on the story pages until
@@ -2679,14 +2720,27 @@ where §10.4 wants the year. The phone's `formatDateTime`, which never runs
 in a cached page, adds the year when the moment is not in the current year
 in Costa Rica.
 
+**Deviation from §10.4.** This is not yet what §10.4 asks for. §10.4 wants
+the short form in tables, lists and history («hoy», «viernes 27») and the
+year on documents. Today `formatDate` and `formatDateTime` write the long
+form everywhere, and on the web a date of another year reads without its
+year. That is today's behaviour on today's pages; the helpers are not
+changed in step 2.
+
 **Consequences.** Every date on the web and the phones reads differently
-from before step 2, also in lists and tables. The builders of steps 3 and 4
-move list and table dates to the short form, with the "now" read in a
-dynamic part of the page. The journeys that compare a date
+from before step 2, also in lists and tables. Stages 2 to 4 apply the
+short forms of §10.4 page by page, as each app moves (the shopper website
+and app in stage 2, the seller centre and app in stage 3, the console and
+the field apps in stage 4): through core's helpers (`formatDay` with a
+"now" read in a dynamic part of the page, and the year on documents), not
+through new wrappers. The journeys that compare a date
 (`closure-single-day.cjs`, `system-health.cjs`) read the form from core
 through `tools/e2e/lib/dates.cjs`, which loads `packages/core/src/dates.ts`
 with a resolve hook for its extensionless `./promise` import, so a change
-of form is one edit in core.
+of form is one edit in core. One other journey changed in step 2:
+`invoicing-states.cjs` now waits for the «Comprobantes electrónicos» region
+through `web.orderDocuments`, which is stricter than the count it made
+before (the region streams in after the heading).
 
 ## 75. A filled stamp inside a dimmed row draws its hollow form
 
