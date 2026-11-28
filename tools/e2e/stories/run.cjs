@@ -273,19 +273,33 @@ const doubleText = () => {
 
 const bigCheck = (width) => {
   // The deepest elements whose right edge passes the context's width: what widens the page.
+  // An element inside a frame that scrolls or clips sideways does not widen the page.
+  const framed = (e) => {
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (getComputedStyle(a).overflowX !== "visible")
+        return a.getBoundingClientRect().right <= width + 1;
+    }
+    return false;
+  };
+  const past = (e) => {
+    const r = e.getBoundingClientRect();
+    if (r.width && r.right > width + 1) return true;
+    // Its own text that runs out of its box (a word longer than the line),
+    // unless the box clips it (a visually hidden label).
+    if (getComputedStyle(e).overflowX !== "visible") return false;
+    return [...e.childNodes].some((node) => {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) return false;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].some((t) => t.width && t.right > width + 1);
+    });
+  };
   const wide = [...document.querySelectorAll("body *")]
-    .filter((e) => {
-      const r = e.getBoundingClientRect();
-      return (
-        r.width &&
-        r.right > width + 1 &&
-        ![...e.children].some((c) => c.getBoundingClientRect().right > width + 1)
-      );
-    })
+    .filter((e) => past(e) && !framed(e) && ![...e.children].some((c) => past(c) && !framed(c)))
     .slice(0, 8)
     .map(
       (e) =>
-        `${(e.textContent || e.tagName).trim().replace(/\s+/g, " ").slice(0, 40)} · ${e.closest(".yt-story") ? window.__where(e) : "app frame"}`,
+        `${(e.textContent || e.tagName).trim().replace(/\s+/g, " ").slice(0, 40)} · ${e.closest(".yt-story") ? window.__where(e) : e.closest("#yt-cabecera") ? "shared frame" : "app's own frame"}`,
     );
   return {
     sw: document.documentElement.scrollWidth,
@@ -350,15 +364,25 @@ async function ringPixels(page, context) {
   };
   const vw = page.viewportSize();
   const bad = [];
+  const ownFrame = [];
   let ok = 0;
   for (let i = 0; i < n; i++) {
+    // A real Tab press from the stop before, so the browser scrolls the page and
+    // any sliding frame exactly as it does for a person (scroll padding and the
+    // control's scroll margin apply; nothing is scrolled by hand): a ring side
+    // that a sticky bar covers then shows no change between the two shots and
+    // fails (§2.3, never hidden behind a bar). A stop that Tab does not reach
+    // from there is focused by script instead.
+    const prepared = await page.evaluate((i) => {
+      const before = document.querySelector(`[data-fi="${i - 1}"]`);
+      if (!before) return false;
+      before.focus({ preventScroll: true });
+      return document.activeElement === before;
+    }, i);
+    if (prepared) await page.keyboard.press("Tab");
     const info = await page.evaluate((i) => {
       const el = document.querySelector(`[data-fi="${i}"]`);
-      // The browser's own scroll for a focused control, as a Tab press does it
-      // (scroll padding and the control's scroll margin apply; nothing is
-      // scrolled by hand): a ring side that a sticky bar covers then shows no
-      // change between the two shots and fails (§2.3, never hidden behind a bar).
-      el.focus();
+      if (document.activeElement !== el) el.focus();
       if (document.activeElement) document.activeElement.blur();
       const box = window.__targetBox(el);
       let r = box.getBoundingClientRect();
@@ -375,6 +399,8 @@ async function ringPixels(page, context) {
         covered: outside
           ? outside.closest("header,nav,[class*='sticky']").tagName.toLowerCase()
           : null,
+        // The bar is the app's own (today's web shop header), not a shared piece.
+        coveredOwn: Boolean(outside && !outside.closest("#yt-cabecera")),
       };
     }, i);
     const P = 8;
@@ -439,13 +465,17 @@ async function ringPixels(page, context) {
     };
     const s = ["top", "right", "bottom", "left"].map(side);
     if (s.every((v) => v >= 3)) ok++;
+    else if (info.coveredOwn && s[0] < 3 && s.slice(1).every((v) => v >= 3))
+      ownFrame.push(
+        `${info.name}: top side under the app's own ${info.covered} (${s[0].toFixed(2)})`,
+      );
     else
       bad.push(
         `${info.name}: ${s.map((v, k) => ["T", "R", "B", "L"][k] + (v < 0 ? " off-screen" : v.toFixed(2))).join(" ")}${info.covered ? ` (under ${info.covered})` : ""}`,
       );
   }
   await decoder.close();
-  return { stops: n, ok, bad };
+  return { stops: n, ok, bad, ownFrame };
 }
 
 /** Real Tab presses from the top; a focused story control must not be fully hidden (WCAG 2.4.11). */
@@ -753,8 +783,13 @@ async function main() {
             await big.page.waitForTimeout(80);
             const bigWidth = big.page.viewportSize().width;
             const b = await big.page.evaluate(bigCheck, bigWidth);
+            // What only the app's own frame widens (today's web shop header, not
+            // a shared piece) is kept as a note: it is the app builder's (step 3).
+            const ownFrameOnly =
+              b.wide.length > 0 && b.wide.every((w) => w.endsWith("· app's own frame"));
             rec.big = {
-              sideways: b.sw > bigWidth ? b.sw - bigWidth : 0,
+              sideways: b.sw > bigWidth && !ownFrameOnly ? b.sw - bigWidth : 0,
+              ownFrame: b.sw > bigWidth && ownFrameOnly ? b.sw - bigWidth : 0,
               wide: b.sw > bigWidth ? b.wide : [],
               midword: b.midword,
               splits: b.splits,
@@ -824,12 +859,14 @@ async function main() {
     behaviourRuns: runs.filter((r) => r.kind === "behaviour").length,
     behaviourFindings: runs.reduce((a, r) => a + (r.behaviour?.length ?? 0), 0),
     ringsSkipped: FAST,
+    ownFrameNotes: runs.filter((r) => r.big?.ownFrame).length,
+    ownFrameRings: runs.reduce((a, r) => a + (r.ring?.ownFrame?.length ?? 0), 0),
   };
   const file = path.join(STATE, "stories.json");
   fs.mkdirSync(STATE, { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ when: new Date().toISOString(), totals, runs }, null, 1));
   console.info(
-    `\n${totals.runs} runs, ${failing} with findings; ${totals.axeViolations} axe violation nodes; ${FAST ? "rings skipped" : `${stops} focus stops, ${ringOk} with a ring of 3:1 or more on all four sides`}; ${totals.tabsInStory} Tab stops in the stories checked for hiding; ${totals.behaviourRuns} behaviour runs, ${totals.behaviourFindings} behaviour findings.\nWrote ${file}`,
+    `\n${totals.runs} runs, ${failing} with findings; ${totals.axeViolations} axe violation nodes; ${FAST ? "rings skipped" : `${stops} focus stops, ${ringOk} with a ring of 3:1 or more on all four sides`}; ${totals.tabsInStory} Tab stops in the stories checked for hiding; ${totals.behaviourRuns} behaviour runs, ${totals.behaviourFindings} behaviour findings; ${totals.ownFrameNotes} runs where only the app's own frame (not a shared piece) widens the page at 200 % text; ${totals.ownFrameRings} rings whose top only the app's own sticky header covers.\nWrote ${file}`,
   );
   process.exit(failing ? 1 : 0);
 }

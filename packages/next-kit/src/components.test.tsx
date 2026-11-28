@@ -196,6 +196,10 @@ describe("AppShell keeps its layout and takes the Carreta skip link", () => {
     expect(out).toContain('<header id="yt-cabecera"');
     expect(out).toContain('aria-label="Secciones"');
     expect(out).toContain('<main id="contenido"');
+    // §5.22: the interface lockup, named as the app; its descriptor after a real space.
+    expect(out).toMatch(/<a href="\/" aria-label="Yuntera Central"[^>]*>/);
+    expect(out).toContain("yuntera <span");
+    expect(out).toContain(">central</span>");
   });
 
   it("takes its two words as props (§19.6)", () => {

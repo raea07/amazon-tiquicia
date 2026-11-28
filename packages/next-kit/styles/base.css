@@ -40,10 +40,12 @@
   }
 
   /* §2.1, §2.3: once the shell has measured its sticky header (next-kit
-     HeaderHeight), the browser keeps a focused control clear of exactly that
-     much. Pages without a measured header keep today's 6rem. */
+     HeaderHeight), the browser keeps a focused control and its ring clear of
+     it. Pages without a measured header keep today's 6rem. */
   html[data-header-measured] {
-    scroll-padding-top: var(--yt-header-h);
+    /* Plus room for the focus ring (3 px, 2 px off the control, §2.3), so a
+       control brought into view under the header shows its ring's top too. */
+    scroll-padding-top: calc(var(--yt-header-h) + 0.5rem);
   }
 
   body {

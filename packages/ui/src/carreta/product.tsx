@@ -103,8 +103,9 @@ export function ProductCard({
             // §2.3: the ring is round the whole card, but the browser scrolls the
             // focused link (one line of the name) into view. Its scroll margin
             // reaches up past the square photo (100cqw), the brand line and the
-            // ring, so a Tab never leaves the ring's top under a sticky header.
-            "scroll-mt-[calc(100cqw+1rem+2lh)]",
+            // ring, so a Tab never leaves the ring's top under a sticky header;
+            // its bottom margin reaches past the lines under the name.
+            "scroll-mt-[calc(100cqw+1rem+2lh)] scroll-mb-[8lh]",
           )}
           data-card-link=""
         >

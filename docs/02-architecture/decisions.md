@@ -81,6 +81,7 @@ its own entry, not something that happens by drift.
 | 72  | [Words on screen are required props, and packages/i18n is their home](#72-words-on-screen-are-required-props-and-packagesi18n-is-their-home)                                                                               | Built; not on the preview yet            |
 | 73  | [Story pages show every component, only when a switch is on](#73-story-pages-show-every-component-only-when-a-switch-is-on)                                                                                                | Built; not on the preview yet            |
 | 74  | [Dates go through one formatter, in the long form](#74-dates-go-through-one-formatter-in-the-long-form)                                                                                                                    | Built; not on the preview yet            |
+| 75  | [A filled stamp inside a dimmed row draws its hollow form](#75-a-filled-stamp-inside-a-dimmed-row-draws-its-hollow-form)                                                                                                   | Built; not on the preview yet            |
 
 ---
 
@@ -2595,8 +2596,10 @@ size. A style test in `packages/ui` (`test/style.test.ts`) fails on any of
 these. On the phone, a Carreta component reads every colour from
 `useTheme()`, never from a module-level style; outside a `ThemeProvider`
 it answers the light theme, so today's screens show the new pieces.
-Today's `Screen` keeps today's page colour until its app wraps itself in
-`ThemeProvider`.
+Today's `Screen` keeps today's page colour, and today's `Card` today's
+surface, until its app wraps itself in `ThemeProvider`: the app's own text
+colours were contrast-tested on those, not on the Carreta band (today's
+green on the band reads 4.18:1).
 
 **Consequences.** Dark mode reaches an app only when it moves; until then
 dark was measured only on the story pages and screens. The one exception is
@@ -2637,13 +2640,18 @@ started (never a `NEXT_PUBLIC_` variable), carries `noindex`, and nothing
 links to it; `?idioma=en` shows it in English. Each phone app has the
 `sistema-interno` screen, which renders nothing unless
 `EXPO_PUBLIC_YUNTERA_STORIES=1` was set when the app was exported or built
-(Expo writes the value into the bundle). The pages use invented data only;
-only the shopper app's screen shows a delivery code block, with the
-invented code 000000. Two measurements run against a lane:
+(Expo writes the value into the bundle). The pages use invented data only.
+Only the shop's two stories show a delivery code block, with invented
+values: the web shop story shows dots in place of the digits, and the
+shopper phone screen shows 000000. The seller, staff, driver and warehouse
+stories show none. Two measurements run against a lane:
 `node tools/e2e/stories/run.cjs` (the four web pages) and
 `node tools/native-e2e/stories/run.cjs` (the four phone screens), and
 `node tools/native-e2e/stories/off.cjs` checks that an export without the
-switch draws nothing there.
+switch draws nothing there. Both measure sideways scroll against the
+context's width (on a mobile context `innerWidth` grows with a wide page, so
+it would hide itself), and the web one shoots each focus ring after the
+browser's own focus scroll, so a ring side under a sticky bar fails.
 
 **Consequences.** The routes and screens are deleted in step 6. A store
 build must be made without `EXPO_PUBLIC_YUNTERA_STORIES`.
@@ -2671,7 +2679,26 @@ in Costa Rica.
 **Consequences.** Every date on the web and the phones reads differently
 from before step 2, also in lists and tables. The builders of steps 3 and 4
 move list and table dates to the short form, with the "now" read in a
-dynamic part of the page. A few journey lines state the new form literally
-(`closure-single-day.cjs`, `system-health.cjs`), because plain Node cannot
-load `packages/core/src/dates.ts` (its import of `./promise` has no file
-extension).
+dynamic part of the page. The journeys that compare a date
+(`closure-single-day.cjs`, `system-health.cjs`) read the form from core
+through `tools/e2e/lib/dates.cjs`, which loads `packages/core/src/dates.ts`
+with a resolve hook for its extensionless `./promise` import, so a change
+of form is one edit in core.
+
+## 75. A filled stamp inside a dimmed row draws its hollow form
+
+**Context.** Today's pages dim a finished row with an `opacity-*` utility
+(field bodega's picked lines at 80 %). A Carreta filled stamp (✓ on success,
+! on rojo) loses its contrast there: white on success at 80 % reads 4.17:1,
+under the 4.5:1 of WCAG 1.4.3. No app page may be edited in step 2, and no
+style inside the row can undo its opacity.
+
+**Decision.** `Tag` marks a filled stamp with `data-stamp-fill`. An
+unlayered rule in `next-kit/styles/base.css` draws such a stamp inside an
+element with `opacity-50` to `opacity-90` in its hollow form: page fill, ink
+word and sign, and the tone's edge. Everywhere else the stamp keeps its fill.
+
+**Consequences.** On today's dimmed rows a «Listo» stamp shows ✓ with a
+green edge on white, not a green fill. The rule goes in step 6 with the
+adapters, once the rebuilt pages dim only the text of a finished row, not
+its stamp.

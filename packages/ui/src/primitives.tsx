@@ -195,7 +195,7 @@ function FieldShell({
           className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}
         >
           <Icon name="alerta" size={20} />
-          {error}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
         </p>
       ) : null}
       {children}

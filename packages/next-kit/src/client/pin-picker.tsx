@@ -1,7 +1,7 @@
 "use client";
 
 import { decodePlusCode, encodePlusCode, isInCostaRica } from "@yuntera/core";
-import { Alert, Button, TextField } from "@yuntera/ui";
+import { Alert, Button, cx, TextField, TYPE } from "@yuntera/ui";
 import { useState } from "react";
 
 interface Pin {
@@ -75,17 +75,17 @@ export function PinPicker({
   }
 
   return (
-    <fieldset className="rounded-lg border border-border bg-surface-muted p-4">
-      <legend className="px-1 text-sm font-semibold">{legend}</legend>
+    <fieldset className="min-w-0 rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-band) p-4 text-(--yt-ink)">
+      <legend className={cx(TYPE.label, "px-1 text-(--yt-ink)")}>{legend}</legend>
       <input type="hidden" name="lat" value={pin?.lat ?? ""} />
       <input type="hidden" name="lng" value={pin?.lng ?? ""} />
       <input type="hidden" name="plusCode" value={pin?.plusCode ?? ""} />
-      <p className="text-sm text-ink-muted">{explanation}</p>
+      <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{explanation}</p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Button variant="secondary" onClick={locateMe} disabled={locating}>
           {locating ? "Buscando su ubicación…" : "Usar mi ubicación actual"}
         </Button>
-        <span className="text-sm text-ink-muted sm:pb-3">o</span>
+        <span className={cx(TYPE.small, "text-(--yt-ink-muted) sm:pb-3")}>o</span>
         <div className="flex flex-1 items-end gap-2">
           <TextField
             label="Código Plus"
@@ -94,7 +94,7 @@ export function PinPicker({
             onChange={(event) => setPlusInput(event.target.value)}
             placeholder="66XQWWMX+GG"
             autoCapitalize="characters"
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
           <Button variant="secondary" onClick={applyPlusCode} disabled={!plusInput.trim()}>
             Usar
@@ -109,7 +109,7 @@ export function PinPicker({
         ) : pinError ? (
           <Alert tone="danger">{pinError}</Alert>
         ) : (
-          <p className="text-sm text-ink-muted">{emptyHint}</p>
+          <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{emptyHint}</p>
         )}
       </div>
     </fieldset>

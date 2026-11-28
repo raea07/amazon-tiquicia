@@ -826,5 +826,6 @@ describe("What the step 2 checkers found (§3 rules 7 and 8, §5.4, §5.8, §5.3
     );
     expect(out).toContain("@container/pcard");
     expect(out).toContain("scroll-mt-[calc(100cqw+1rem+2lh)]");
+    expect(out).toContain("scroll-mb-[8lh]");
   });
 });

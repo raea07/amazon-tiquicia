@@ -21,7 +21,7 @@ export type CarretaPriceProps = RootProps & {
    * separate `Tag tone="discount"`.
    */
   regular?: { amountMinor: number; label: string };
-  /** §5.7: a card price may break inside the number when it does not fit (200 % text). */
+  /** §5.7: a card price may break inside the number when it does not fit (200 % text); an `xl` price always may. */
   mayBreak?: boolean;
 };
 
@@ -47,7 +47,10 @@ export function CarretaPrice({
         className={cx(
           size === "xl" ? TYPE.priceXl : TYPE.price,
           "text-(--yt-ink)",
-          mayBreak ? KEEP.anywhere : KEEP.nowrap,
+          // §3 rule 6: a card price, and the large price of a buy box or a total,
+          // may break inside the number only when it is longer than its line
+          // (200 % text on a 320 px phone); every other amount never breaks.
+          mayBreak || size === "xl" ? KEEP.anywhere : KEEP.nowrap,
         )}
       >
         {amountText}

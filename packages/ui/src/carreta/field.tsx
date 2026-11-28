@@ -85,7 +85,8 @@ export function Field({
           className={cx(TYPE.label, "flex items-start gap-2 text-(--yt-danger)")}
         >
           <Icon name="alerta" size={20} />
-          {error}
+          {/* A message may quote an address: it breaks inside rather than widen the page. */}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
         </p>
       ) : null}
       {children}

@@ -1,6 +1,5 @@
-import type { AppId } from "@yuntera/brand";
-import { BAND_RING, cx, Lockup, type LockupProps, SkipLink, TYPE, YunteraLogo } from "@yuntera/ui";
-import Link from "next/link";
+import { type AppId, apps, brand } from "@yuntera/brand";
+import { BAND_RING, cx, Lockup, type LockupProps, SkipLink, TYPE } from "@yuntera/ui";
 import type { ReactNode } from "react";
 import { HeaderHeight } from "./client/measure";
 import { ToolFrame } from "./client/tool-frame";
@@ -52,9 +51,16 @@ export function AppShell({
       <SkipLink href="#contenido" label={skipLabel} />
       <header id={HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-surface">
         <div className="shell flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-          <Link href="/" className="rounded-md">
-            <YunteraLogo app={app} size={26} />
-          </Link>
+          {/* §5.22: the interface lockup. Its descriptor follows a real space,
+              so at 200 % text it wraps under the wordmark instead of
+              widening the page. */}
+          <Lockup
+            wordmark={brand.slug}
+            descriptor={apps[app].descriptor ? apps[app].descriptor.toLowerCase() : null}
+            href="/"
+            label={apps[app].name}
+            className="max-w-full -ml-2"
+          />
           <div className="flex min-h-11 items-center gap-3 text-sm">{account}</div>
         </div>
         {nav ? (
