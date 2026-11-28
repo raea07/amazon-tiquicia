@@ -273,7 +273,7 @@ function sql(statement) {
     ops.storeBuildText(admin, "shop/android"),
   );
   check(
-    listed.includes("versión 0.1.0 (4), prueba interna desde el 23 de noviembre de 2026"),
+    listed.includes("versión 0.1.0 (4), prueba interna desde el lunes 23 de noviembre de 2026"),
     `listed: "${listed}"`,
   );
   check(
@@ -304,7 +304,7 @@ function sql(statement) {
     return row.includes("(4),") ? row : null;
   });
   check(
-    fixed.includes("versión 0.1.0 (4), prueba interna desde el 23 de noviembre de 2026"),
+    fixed.includes("versión 0.1.0 (4), prueba interna desde el lunes 23 de noviembre de 2026"),
     `after removing the typo, the right build is current: "${fixed}"`,
   );
   check((await ops.storeBuildsShowing(admin, "(40)")) === 0, "the typo is no longer listed");

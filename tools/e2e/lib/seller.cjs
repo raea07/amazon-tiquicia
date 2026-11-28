@@ -372,10 +372,22 @@ Object.assign(module.exports, kit.notificationSettings);
 
 // ── Pagos: balances and history; Cuenta: the payout account ───────────────
 
-/** The balance tiles of Pagos (each tile's text) and the sentence with the total owed. */
+/**
+ * The balance tiles of Pagos (each tile's text: name, amount, explanation) and
+ * the sentence with the total owed. A tile is a key-value row whose first child
+ * holds the name with its explanation under it and whose last child is the
+ * amount, so the text is put back in that order.
+ */
 async function balanceTiles(page) {
   return {
-    tiles: await testid(main(page), "balances").locator(":scope > div").allInnerTexts(),
+    tiles: await testid(main(page), "balances")
+      .locator(":scope > div")
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const [name, ...explanation] = row.firstElementChild.innerText.split("\n");
+          return [name, row.lastElementChild.innerText, ...explanation].join("\n");
+        }),
+      ),
     owed: await text(
       main(page).getByRole("region", { name: "Su saldo" }).locator(":scope > p").first(),
     ),
