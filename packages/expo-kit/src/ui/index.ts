@@ -111,7 +111,7 @@ export {
   type StoryScreenProps,
   storiesOn,
 } from "../stories/gallery";
-export { STORY_WORDS, type StoryLocale, type StoryWords } from "../stories/words";
+export type { StoryLocale, StoryWords, StoryWordsOf } from "../stories/words";
 export {
   Button,
   type ButtonProps,

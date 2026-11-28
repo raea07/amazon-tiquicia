@@ -25,7 +25,7 @@ export default function TabsLayout() {
           fontSize: 12,
           lineHeight: 16,
         },
-        // Room for the icon and a label in Inter, plus the home bar.
+        // Room for the icon and a label in Fira Sans, plus the home bar.
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,

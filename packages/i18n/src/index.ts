@@ -14,6 +14,8 @@
  */
 
 import type { Locale, Messages } from "./messages";
+import { en as phoneStoriesEn } from "./phone-stories/en";
+import { es as phoneStoriesEs } from "./phone-stories/es";
 import { en as sharedEn } from "./shared/en";
 import { es as sharedEs } from "./shared/es";
 import { en as storiesEn } from "./stories/en";
@@ -40,6 +42,26 @@ export type SharedMessages = Messages<typeof sharedEs>;
 /** The words and invented sample data of the story pages (`/sistema-interno`). */
 export type StoryMessages = Messages<typeof storiesEs>;
 
+/** The phone story screens' own words and invented sample data. */
+export type PhoneStoryMessages = Messages<typeof phoneStoriesEs>;
+
+/**
+ * Everything a phone story screen shows in one language: its own words
+ * (`phone`), the page words and the ten long strings it shares with the web
+ * story pages (`page`, `long`), and the shared component words (`shared`).
+ */
+export interface PhoneStoryBook {
+  readonly phone: PhoneStoryMessages;
+  readonly page: StoryMessages["page"];
+  readonly long: StoryMessages["long"];
+  readonly shared: SharedMessages;
+}
+
+const phoneStories: Readonly<Record<Locale, PhoneStoryMessages>> = {
+  es: phoneStoriesEs,
+  en: phoneStoriesEn,
+};
+
 const shared: Readonly<Record<Locale, SharedMessages>> = { es: sharedEs, en: sharedEn };
 
 const stories: Readonly<Record<Locale, StoryMessages>> = { es: storiesEs, en: storiesEn };
@@ -52,4 +74,14 @@ export function t(locale: Locale): SharedMessages {
 /** The story pages' words and invented sample data in a language. */
 export function storyWords(locale: Locale): StoryMessages {
   return stories[locale];
+}
+
+/** The words of the phone apps' story screens in a language (see PhoneStoryBook). */
+export function phoneStoryWords(locale: Locale): PhoneStoryBook {
+  return {
+    phone: phoneStories[locale],
+    page: stories[locale].page,
+    long: stories[locale].long,
+    shared: shared[locale],
+  };
 }

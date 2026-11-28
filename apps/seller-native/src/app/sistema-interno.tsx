@@ -1,4 +1,5 @@
 import { StoryScreen } from "@yuntera/expo-kit/ui";
+import { phoneStoryWords } from "@yuntera/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 /**
@@ -16,6 +17,7 @@ export default function SistemaInterno() {
       <StoryScreen
         app="seller"
         switchValue={process.env.EXPO_PUBLIC_YUNTERA_STORIES}
+        words={phoneStoryWords}
         params={params}
       />
     </>

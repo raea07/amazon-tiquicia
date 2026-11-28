@@ -30,7 +30,7 @@ import { textOf } from "../carreta/style";
 import { CountBadge, StatusTag, TAG_TONES, Tag } from "../carreta/tag";
 import { ThemeProvider, useTheme } from "../theme/provider";
 import type { Scheme } from "../theme/tokens";
-import { STORY_WORDS, type StoryLocale, type StoryWords } from "./words";
+import type { StoryLocale, StoryWords, StoryWordsOf } from "./words";
 
 export type StoryApp = "shop" | "seller" | "driver" | "warehouse";
 
@@ -44,6 +44,8 @@ export interface StoryScreenProps {
   app: StoryApp;
   /** `process.env.EXPO_PUBLIC_YUNTERA_STORIES`, read in the app's route file so Expo inlines it. */
   switchValue: string | undefined;
+  /** `phoneStoryWords` from @yuntera/i18n: the words of the screen in each language. */
+  words: StoryWordsOf;
   /** The shopper app only: an invented delivery code for the code block. */
   code?: string;
   /** From the address: `?apariencia=oscuro` opens it dark, `?idioma=en` in English. */
@@ -51,11 +53,12 @@ export interface StoryScreenProps {
 }
 
 /** The story route: nothing at all unless the switch is on. */
-export function StoryScreen({ app, switchValue, code, params }: StoryScreenProps) {
+export function StoryScreen({ app, switchValue, words, code, params }: StoryScreenProps) {
   if (!storiesOn(switchValue)) return null;
   return (
     <StoryGallery
       app={app}
+      words={words}
       code={app === "shop" ? code : undefined}
       initialScheme={params?.apariencia === "oscuro" ? "dark" : "light"}
       initialLocale={params?.idioma === "en" ? "en" : "es"}
@@ -69,7 +72,7 @@ const noop = () => {};
 const orderWord = (value: "confirmed" | "shipped" | "delivered", locale: StoryLocale) =>
   statusWord("order_status", value, { viewer: "shopper", locale }).word;
 
-const NOTICE_WORDS = (w: StoryWords) =>
+const NOTICE_WORDS = (w: StoryWords["phone"]) =>
   ({
     ok: [w.noticeOk, w.noticeOkText],
     info: [w.noticeInfo, w.noticeInfoText],
@@ -111,6 +114,7 @@ function Section({ title, id, children }: { title: string; id: string; children:
 
 function Gallery({
   app,
+  words,
   code,
   locale,
   setLocale,
@@ -118,6 +122,7 @@ function Gallery({
   setScheme,
 }: {
   app: StoryApp;
+  words: StoryWordsOf;
   code?: string;
   locale: StoryLocale;
   setLocale: (locale: StoryLocale) => void;
@@ -126,7 +131,7 @@ function Gallery({
 }) {
   const theme = useTheme();
   const c = theme.colors;
-  const w = STORY_WORDS[locale];
+  const { phone: w, page, long, shared: s } = words(locale);
   const insets = useSafeAreaInsets();
   const [terms, setTerms] = useState(false);
   const [pay, setPay] = useState<"cash" | "sinpe" | null>(null);
@@ -151,11 +156,11 @@ function Gallery({
     >
       <View style={styles.section}>
         <Text role="heading" aria-level={1} style={[textOf(theme, "title"), { color: c.ink }]}>
-          {w.title}
+          {page.title}
         </Text>
-        <Text style={[textOf(theme, "bodyApp"), { color: c.inkMuted }]}>{w.intro}</Text>
+        <Text style={[textOf(theme, "bodyApp"), { color: c.inkMuted }]}>{page.lead}</Text>
         <SegmentedViews
-          label={w.appearance}
+          label={page.appearance}
           testID="story-appearance"
           items={[
             {
@@ -175,19 +180,19 @@ function Gallery({
           ]}
         />
         <SegmentedViews
-          label={w.language}
+          label={page.language}
           testID="story-language"
           items={[
             {
               key: "es",
-              label: w.spanish,
+              label: page.spanish,
               current: locale === "es",
               onPress: () => setLocale("es"),
               testID: "story-es",
             },
             {
               key: "en",
-              label: w.english,
+              label: page.english,
               current: locale === "en",
               onPress: () => setLocale("en"),
               testID: "story-en",
@@ -239,7 +244,7 @@ function Gallery({
         </CarretaButton>
         <CarretaButton
           kind="primary"
-          loading={w.loading}
+          loading={s.busy.saving}
           onPress={noop}
           testID="story-save-loading"
         >
@@ -294,33 +299,33 @@ function Gallery({
       <Section id="long" title={w.long}>
         <Text style={[textOf(theme, "small"), { color: c.inkMuted }]}>{w.longNote}</Text>
         <CarretaButton kind="danger" onPress={noop}>
-          {w.cancelOrder}
+          {long.cancelOrder}
         </CarretaButton>
         <CarretaButton kind="primary" onPress={noop}>
-          {w.approveRefund(formatPrice(2_650_000))}
+          {long.approveReturn(formatPrice(2_650_000))}
         </CarretaButton>
         <CarretaButton kind="primary" size="lg" block onPress={noop}>
-          {w.addOffer}
+          {long.addOffer}
         </CarretaButton>
         <CarretaButton kind="outline" size="driver" onPress={noop}>
-          {w.openStop}
+          {long.openStop}
         </CarretaButton>
         <CarretaButton kind="outline" onPress={noop}>
-          {w.scanAgain}
+          {long.understood}
         </CarretaButton>
         <CarretaButton kind="primary" size="driverFixed" onPress={noop}>
-          {w.nextStep}
+          {long.nextStep}
         </CarretaButton>
         <CarretaButton kind="outline" onPress={noop}>
-          {w.saveAddress}
+          {long.saveAddress}
         </CarretaButton>
         <CarretaButton kind="danger" onPress={noop}>
-          {w.deleteAccount}
+          {long.deleteAccount}
         </CarretaButton>
         <View style={styles.wrap}>
-          <Tag tone="half">{w.awaitingPayment}</Tag>
+          <Tag tone="half">{long.waitingPayment}</Tag>
         </View>
-        <Row title={w.allCategories} onPress={noop} last />
+        <Row title={long.allCategories} onPress={noop} last />
       </Section>
 
       <Section id="notices" title={w.notices}>
@@ -333,7 +338,7 @@ function Gallery({
             action={
               kind === "ok" ? (
                 <CarretaButton kind="linkButton" size="sm" onPress={noop}>
-                  {w.undo}
+                  {s.undo}
                 </CarretaButton>
               ) : undefined
             }
@@ -361,9 +366,13 @@ function Gallery({
           defaultValue="8888"
           keyboardType="phone-pad"
         />
-        <CarretaTextField label={w.notes} optionalMark={w.optional} multiline />
+        <CarretaTextField label={w.notes} optionalMark={s.form.optional} multiline />
         <CarretaTextField label={w.locked} editable={false} defaultValue="0-0000-0000" />
-        <PasswordField label={w.password} showLabel={w.show} hideLabel={w.hide} />
+        <PasswordField
+          label={s.password.label}
+          showLabel={s.password.show}
+          hideLabel={s.password.hide}
+        />
       </Section>
 
       <Section id="choices" title={w.choices}>
@@ -444,7 +453,7 @@ function Gallery({
                 <Lockup
                   wordmark="yuntera"
                   descriptor={app === "seller" ? "vende" : app === "driver" ? "ruta" : "bodega"}
-                  label={w.lockupName}
+                  label={s.shell.homeLink(s.lockup.wordmark)}
                   onBand
                   bandText={app === "warehouse" ? c.ink : c.onApp}
                 />
@@ -453,13 +462,17 @@ function Gallery({
             <AppBar app={app} safeTop={false} title={w.bar} />
           </>
         ) : (
-          <Lockup wordmark="yuntera" descriptor={null} label={w.lockupName} />
+          <Lockup
+            wordmark="yuntera"
+            descriptor={null}
+            label={s.shell.homeLink(s.lockup.wordmark)}
+          />
         )}
       </Section>
 
       <Section id="tabs" title={w.tabs}>
         <TabBar
-          label={w.tabsName}
+          label={s.shell.sections}
           safeBottom={false}
           items={[
             {
@@ -521,7 +534,7 @@ function Gallery({
       <Section id="delivery" title={w.delivery}>
         <View style={styles.wrap}>
           <Wheel size={24} painted label={null} />
-          <Wheel size={32} painted label={w.wheelName} />
+          <Wheel size={32} painted label={s.wheel.here} />
           <Wheel size={48} painted={false} label={null} />
         </View>
         <RouteLine
@@ -529,23 +542,23 @@ function Gallery({
           label={w.stepsName}
           wheelLabel={null}
           stations={[
-            { key: "1", label: w.address, position: "done", stepLabel: w.step(1, 3) },
-            { key: "2", label: w.pay, position: "now", stepLabel: w.step(2, 3) },
-            { key: "3", label: w.review, position: "todo", stepLabel: w.step(3, 3) },
+            { key: "1", label: w.address, position: "done", stepLabel: s.route.step(1, 3) },
+            { key: "2", label: w.pay, position: "now", stepLabel: s.route.step(2, 3) },
+            { key: "3", label: w.review, position: "todo", stepLabel: s.route.step(3, 3) },
           ]}
         />
         {app === "driver" ? (
           <RouteLine
             form="stops"
             label={w.stopsName}
-            wheelLabel={w.wheelName}
+            wheelLabel={s.wheel.here}
             stations={[
               {
                 key: "a",
                 label: w.stopA,
                 position: "done",
                 stepLabel: w.stop(1, 3),
-                positionWord: w.done,
+                positionWord: s.route.done,
                 time: formatClock(9, 5, { locale }),
               },
               {
@@ -553,7 +566,7 @@ function Gallery({
                 label: w.stopB,
                 position: "now",
                 stepLabel: w.stop(2, 3),
-                positionWord: w.now,
+                positionWord: s.route.now,
                 onPress: noop,
               },
               {
@@ -561,7 +574,7 @@ function Gallery({
                 label: w.stopC,
                 position: "todo",
                 stepLabel: w.stop(3, 3),
-                positionWord: w.todo,
+                positionWord: s.route.todo,
               },
             ]}
           />
@@ -569,29 +582,29 @@ function Gallery({
           <RouteLine
             form="track"
             label={w.tracking}
-            wheelLabel={app === "shop" ? w.wheelName : null}
+            wheelLabel={app === "shop" ? s.wheel.here : null}
             stations={[
               {
                 key: "a",
                 label: orderWord("confirmed", locale),
                 position: "done",
-                stepLabel: w.step(1, 3),
-                positionWord: w.done,
+                stepLabel: s.route.step(1, 3),
+                positionWord: s.route.done,
                 time: formatClock(9, 5, { locale }),
               },
               {
                 key: "b",
                 label: orderWord("shipped", locale),
                 position: "now",
-                stepLabel: w.step(2, 3),
-                positionWord: w.now,
+                stepLabel: s.route.step(2, 3),
+                positionWord: s.route.now,
               },
               {
                 key: "c",
                 label: orderWord("delivered", locale),
                 position: "todo",
-                stepLabel: w.step(3, 3),
-                positionWord: w.todo,
+                stepLabel: s.route.step(3, 3),
+                positionWord: s.route.todo,
               },
             ]}
           />
@@ -610,16 +623,16 @@ function Gallery({
         </StateBlock>
         <StateBlock
           picture="error"
-          title={w.errorTitle}
+          title={s.states.errorTitle}
           actions={
             <CarretaButton kind="primary" onPress={noop}>
-              {w.retry}
+              {s.states.retry}
             </CarretaButton>
           }
         >
-          {w.errorText}
+          {s.states.errorBody}
         </StateBlock>
-        <StateBlock picture="offline" title={w.offlineTitle}>
+        <StateBlock picture="offline" title={s.states.offlineTitle}>
           {w.offlineText(formatClock(6, 33, { locale }))}
         </StateBlock>
         {app === "driver" || app === "warehouse" ? (
@@ -672,7 +685,7 @@ function Gallery({
           open={sheet}
           onClose={() => setSheet(false)}
           title={w.sheetTitle}
-          closeLabel={w.close}
+          closeLabel={s.overlay.close}
         >
           <Text style={[textOf(theme, "bodyApp"), { color: c.ink }]}>{w.sheetText}</Text>
         </Sheet>
@@ -688,11 +701,13 @@ function Gallery({
  */
 export function StoryGallery({
   app,
+  words,
   code,
   initialScheme = "light",
   initialLocale = "es",
 }: {
   app: StoryApp;
+  words: StoryWordsOf;
   code?: string;
   initialScheme?: Scheme;
   initialLocale?: StoryLocale;
@@ -703,6 +718,7 @@ export function StoryGallery({
     <ThemeProvider scheme={scheme}>
       <Gallery
         app={app}
+        words={words}
         code={code}
         locale={locale}
         setLocale={setLocale}

@@ -6,6 +6,7 @@ import {
   LOCALES,
   type Locale,
   type Messages,
+  phoneStoryWords,
   storyWords,
   t,
 } from "./index";
@@ -45,6 +46,7 @@ describe("@yuntera/i18n", () => {
   it("gives the same keys, and the same kind of value, in both languages", () => {
     expect(shape(t("en"))).toEqual(shape(t("es")));
     expect(shape(storyWords("en"))).toEqual(shape(storyWords("es")));
+    expect(shape(phoneStoryWords("en"))).toEqual(shape(phoneStoryWords("es")));
   });
 
   it("holds the shared words the shells used to default to (§19.6)", () => {
@@ -74,7 +76,11 @@ describe("@yuntera/i18n", () => {
 
   it("never writes a long weekday or month in short form, nor a bare ASCII minus in money", () => {
     for (const locale of LOCALES) {
-      for (const text of [...strings(t(locale)), ...strings(storyWords(locale))]) {
+      for (const text of [
+        ...strings(t(locale)),
+        ...strings(storyWords(locale)),
+        ...strings(phoneStoryWords(locale)),
+      ]) {
         expect(text).not.toMatch(/\b(lun|mar|mié|jue|vie|sáb|dom|ene|feb|nov|dic)\.\s/i);
         expect(text).not.toMatch(/₡-/);
       }
@@ -83,7 +89,7 @@ describe("@yuntera/i18n", () => {
 
   it("story data names no real contact: no e-mail other than the example, no phone, no code", () => {
     for (const locale of LOCALES) {
-      for (const text of strings(storyWords(locale))) {
+      for (const text of [...strings(storyWords(locale)), ...strings(phoneStoryWords(locale))]) {
         expect(text).not.toMatch(/\b\d{4}[- ]?\d{4}\b/); // a phone number
         expect(text).not.toMatch(/@(?!ejemplo\.com|example\.com)/);
       }
@@ -91,11 +97,27 @@ describe("@yuntera/i18n", () => {
   });
 
   it("keeps every message file free of run-time imports, so plain Node can require it", () => {
-    for (const file of ["shared/es.ts", "shared/en.ts", "stories/es.ts", "stories/en.ts"]) {
+    for (const file of [
+      "shared/es.ts",
+      "shared/en.ts",
+      "stories/es.ts",
+      "stories/en.ts",
+      "phone-stories/es.ts",
+      "phone-stories/en.ts",
+    ]) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
       for (const line of source.split("\n").filter((l) => /^import\b/.test(l))) {
         expect(line).toMatch(/^import type\b/);
       }
+    }
+  });
+
+  it("gives the phone story screens the web story pages' page words and long strings, and the shared words", () => {
+    for (const locale of LOCALES) {
+      const book = phoneStoryWords(locale);
+      expect(book.page).toBe(storyWords(locale).page);
+      expect(book.long).toBe(storyWords(locale).long);
+      expect(book.shared).toBe(t(locale));
     }
   });
 
