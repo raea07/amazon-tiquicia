@@ -40,7 +40,7 @@
     "@yuntera/db": "workspace:*",
     "@yuntera/invoicing": "workspace:*",
     "@yuntera/ui": "workspace:*",
-    "qrcode-generator": "1.5.2",
+    "qrcode-generator": "2.0.4",
     "server-only": "0.0.1"
   },
   "peerDependencies": {
