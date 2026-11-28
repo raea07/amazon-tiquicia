@@ -24,6 +24,7 @@ import {
   Skeleton,
   TextAreaField,
   TextField,
+  touchLinkClass,
 } from "@yuntera/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -31,9 +32,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { confirmPayment } from "@/app/actions";
 import { staffCancelOrder } from "@/app/integrity-actions";
+import { RevealContactForm } from "@/components/case-forms";
 import { CatalogueOutcome } from "@/components/catalogue-outcome";
 import { DeliveryCodePanel, ReturnedParcelForm } from "@/components/integrity-forms";
 import { NotificationLine } from "@/components/notification-list";
+import { OrderCases } from "@/components/order-cases";
 import { RecallShipmentForm } from "@/components/order-recall-form";
 import { ORDER_STATUS_STAFF, PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/labels";
 import {
@@ -232,6 +235,18 @@ async function Order({ params }: Pick<PageProps<"/pedidos/[numero]">, "params">)
           </section>
         ) : null}
 
+        <section aria-labelledby="casos">
+          <h2 id="casos" className="text-xl font-bold">
+            Casos
+          </h2>
+          <Suspense fallback={<Skeleton className="mt-3 h-24" />}>
+            <OrderCases
+              orderNumber={order.order_number}
+              canRecord={canSee(staff.staff_role, ["support"])}
+            />
+          </Suspense>
+        </section>
+
         <section aria-labelledby="historial">
           <h2 id="historial" className="text-xl font-bold">
             Historial
@@ -300,7 +315,7 @@ async function Order({ params }: Pick<PageProps<"/pedidos/[numero]">, "params">)
                 </li>
               ))}
               <li>
-                <Link href="/cobros/reembolsos" className="text-link underline">
+                <Link href="/cobros/reembolsos" className={touchLinkClass()}>
                   Ver en Cobros
                 </Link>
               </li>
@@ -337,7 +352,6 @@ async function Order({ params }: Pick<PageProps<"/pedidos/[numero]">, "params">)
         <section className="rounded-lg border border-border bg-surface p-5 text-sm">
           <h2 className="text-lg font-bold">Entrega</h2>
           <p className="mt-2 font-semibold">{order.address.recipient_name}</p>
-          <p className="text-ink-muted">{order.address.phone}</p>
           <p className="mt-2">{order.address.senas}</p>
           <p className="text-ink-muted">
             {[order.address.district, order.address.canton].filter(Boolean).join(", ")}
@@ -347,6 +361,18 @@ async function Order({ params }: Pick<PageProps<"/pedidos/[numero]">, "params">)
             El código de entrega solo lo ve el cliente. Nadie de Yuntera debe pedírselo por teléfono
             ni por mensaje.
           </Alert>
+          {/* Owner decision D55: the phone only on request, with a reason on
+              the audit trail. get_order gives staff no phone; the form's
+              answer shows it once. */}
+          {canHandleParcels ? (
+            <div className="mt-4" data-testid="delivery-contact">
+              <h3 className="font-bold">Teléfono de entrega</h3>
+              <p className="mt-1 mb-3 text-ink-muted">
+                No se muestra hasta que usted diga para qué lo necesita.
+              </p>
+              <RevealContactForm orderNumber={order.order_number} />
+            </div>
+          ) : null}
           {deliveryCode ? (
             <DeliveryCodePanel
               state={deliveryCode}
@@ -358,7 +384,10 @@ async function Order({ params }: Pick<PageProps<"/pedidos/[numero]">, "params">)
         </section>
 
         {order.can_cancel && canSee(staff.staff_role, ["ops", "support"]) ? (
-          <section className="rounded-lg border border-border bg-surface p-5">
+          <section
+            className="rounded-lg border border-border bg-surface p-5"
+            data-testid="staff-cancel"
+          >
             <h2 className="text-lg font-bold">Cancelar el pedido</h2>
             <p className="mt-1 mb-4 text-sm text-ink-muted">
               Libera las existencias y, si ya estaba pagado, lo marca para reembolso.
@@ -376,7 +405,7 @@ async function Order({ params }: Pick<PageProps<"/pedidos/[numero]">, "params">)
                 label="Motivo"
                 name="note"
                 rows={2}
-                hint="El cliente lo ve en su pedido."
+                hint="Solo lo ve el equipo. El cliente lee «Cancelamos este pedido» y que puede preguntar por qué desde Ayuda."
               />
             </ActionForm>
           </section>

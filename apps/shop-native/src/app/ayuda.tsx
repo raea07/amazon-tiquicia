@@ -1,7 +1,13 @@
 import { brand } from "@yuntera/brand";
-import { DEFAULT_RANKING } from "@yuntera/core";
+import {
+  COMPLAINT_PROMISE,
+  DEFAULT_RANKING,
+  REFUND_TIME,
+  SERVICE_DAYS_NOTE,
+  SERVICE_HOURS_TEXT,
+} from "@yuntera/core";
 import { colors, radius, space } from "@yuntera/expo-kit/theme";
-import { Button, Screen, Stack, Text } from "@yuntera/expo-kit/ui";
+import { Button, LinkButton, Screen, Stack, Text } from "@yuntera/expo-kit/ui";
 import * as Linking from "expo-linking";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -48,7 +54,8 @@ function Draft() {
  * Help and the legal basics, with the website's words (apps/web/src/app/ayuda).
  * The ranking explanation reads its numbers from the constants the search
  * uses, so it cannot drift from what happens; the offer order is described
- * in words (packages/core/src/offers.ts).
+ * in words (packages/core/src/offers.ts). The service hours come from
+ * SERVICE_HOURS in packages/core/src/service-times.ts.
  */
 export default function HelpScreen() {
   const ranking = DEFAULT_RANKING.weights;
@@ -98,8 +105,8 @@ export default function HelpScreen() {
           compra; nosotros lo contamos desde la entrega, que nunca es menos.
         </Item>
         <Item>
-          <Text variant="bodyStrong">Reembolso:</Text> en un máximo de 8 días naturales, por el
-          mismo medio con el que pagó.
+          <Text variant="bodyStrong">Reembolso:</Text> en un máximo de {REFUND_TIME}, por el mismo
+          medio con el que pagó.
         </Item>
         <Item>
           <Text variant="bodyStrong">Garantía:</Text> todo producto tiene al menos 30 días hábiles
@@ -112,11 +119,19 @@ export default function HelpScreen() {
         <Text>Solicite la devolución desde la página de su pedido.</Text>
       </Section>
 
+      <Section title="Horario de atención">
+        <Text testID="help-hours">{SERVICE_HOURS_TEXT}</Text>
+        <Text>{SERVICE_DAYS_NOTE}</Text>
+      </Section>
+
       <Section title="Presentar un reclamo">
         <Text>
-          Escríbanos a {brand.support.email} con el número de su pedido. Respondemos en un máximo de
-          2 días hábiles. Reclamar no tiene costo.
+          Use el formulario de reclamos; desde la pantalla de su pedido ya lleva el número. También
+          puede escribirnos a {brand.support.email}. {COMPLAINT_PROMISE}
         </Text>
+        <LinkButton href="/reclamo" testID="help-complaint">
+          Presentar un reclamo
+        </LinkButton>
         <Button variant="secondary" onPress={mail}>
           {`Escribir a ${brand.support.email}`}
         </Button>

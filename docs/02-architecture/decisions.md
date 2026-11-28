@@ -62,11 +62,20 @@ its own entry, not something that happens by drift.
 | 53  | [A cancelled order says why from the reasons the database writes; staff's note stays internal](#53-a-cancelled-order-says-why-from-the-reasons-the-database-writes-staffs-note-stays-internal)                             |
 | 54  | [Back links and short links are 44 px tall without moving the layout](#54-back-links-and-short-links-are-44-px-tall-without-moving-the-layout)                                                                             |
 | 55  | [A cart line names its product even when its offer is paused](#55-a-cart-line-names-its-product-even-when-its-offer-is-paused)                                                                                             |
-| 56  | [Support and system tools live inside the staff console](#56-support-and-system-tools-live-inside-the-staff-console)                                                                                                       | Decided; not built                       |
-| 57  | [Error and outage alerts go through the existing Sentry account, with personal data removed](#57-error-and-outage-alerts-go-through-the-existing-sentry-account-with-personal-data-removed)                                | Decided; not built                       |
+| 56  | [Support and system tools live inside the staff console](#56-support-and-system-tools-live-inside-the-staff-console)                                                                                                       | Built; not on the preview yet            |
+| 57  | [Error and outage alerts go through the existing Sentry account, with personal data removed](#57-error-and-outage-alerts-go-through-the-existing-sentry-account-with-personal-data-removed)                                | Built; not on the preview yet            |
 | 58  | [The look is Carreta, added beside today's names and switched app by app](#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)                                                                       | Foundation built; no app switched yet    |
 | 59  | [Every status word comes from one module in packages/core](#59-every-status-word-comes-from-one-module-in-packagescore)                                                                                                    | Built                                    |
 | 60  | [Journeys find elements through one helper file per app, never by class or text](#60-journeys-find-elements-through-one-helper-file-per-app-never-by-class-or-text)                                                        | Built                                    |
+| 61  | [The delivery code never reaches staff through the support desk, in either direction](#61-the-delivery-code-never-reaches-staff-through-the-support-desk-in-either-direction)                                              | Built; not on the preview yet            |
+| 62  | [Case targets live only in the database; the shopper's words follow them by a test](#62-case-targets-live-only-in-the-database-the-shoppers-words-follow-them-by-a-test)                                                   | Built; not on the preview yet            |
+| 63  | [An answer reaches the shopper in their account; a message only says it is there](#63-an-answer-reaches-the-shopper-in-their-account-a-message-only-says-it-is-there)                                                      | Built; not on the preview yet            |
+| 64  | [health_ping answers nothing but ok](#64-health_ping-answers-nothing-but-ok)                                                                                                                                               | Built; not on the preview yet            |
+| 65  | [A parcel stopped before it left has its own reason and its own words](#65-a-parcel-stopped-before-it-left-has-its-own-reason-and-its-own-words)                                                                           | Built; not on the preview yet            |
+| 66  | [A cart line of a product the caller may not see is its id alone](#66-a-cart-line-of-a-product-the-caller-may-not-see-is-its-id-alone)                                                                                     | Built; not on the preview yet            |
+| 67  | [One build commit with one rule, given at deploy time](#67-one-build-commit-with-one-rule-given-at-deploy-time)                                                                                                            | Built; not on the preview yet            |
+| 68  | [One rule for a late case, read by Salud, Hoy and Casos](#68-one-rule-for-a-late-case-read-by-salud-hoy-and-casos)                                                                                                         | Built; not on the preview yet            |
+| 69  | [The desk has its own calendar with Saturday morning; the law keeps Monday to Friday](#69-the-desk-has-its-own-calendar-with-saturday-morning-the-law-keeps-monday-to-friday)                                              | Built; not on the preview yet            |
 
 ---
 
@@ -1904,10 +1913,49 @@ now.
 
 **Consequences.** They use the console's sign-in, staff roles, second
 factor and audit, and every read and write goes through database functions
-like the rest of the console. Nothing new is deployed for them. Their
-functions, tests and screens are still to be written.
+like the rest of the console. Nothing new is deployed for them.
 
-**Not verified.** Nothing: decided, not built.
+**Built in wave 9** (migrations `084700` and `084800`, merged on
+27 November 2026, not on the hosted preview yet):
+
+- Casos (`/casos`, `/casos/[id]`): every complaint, return request and
+  content report opens a case by trigger, and the migration opens one for
+  each that existed. Staff record a WhatsApp, phone or e-mail contact as a
+  case ("Registrar un contacto"). A case has internal notes the customer
+  never sees, answers (from saved answers, `/casos/respuestas`),
+  assignment, reopening and a clock in words; `/casos/informe` is the
+  monthly report. A return or a report is decided in Atención and its case
+  closes then.
+- Who reads which case follows table 4.1 of the research: support and
+  administrators all; operations every case with an order; finance
+  payments and refunds; catalogue staff content reports. A case outside the
+  role answers "not found". Only support and administrators answer, assign,
+  reopen, record contacts and reveal a contact. Atención's queues
+  (`ops_care_queues`) follow the same table: each role lists there only the
+  complaints, returns and reports whose case it may open, with the
+  customer's first name. The table of who sees what, page by page, is in
+  [access control](../03-data/access-control.md).
+- The customer view (`/clientes/[id]`) is reached only from an order or a
+  case, only for a customer (someone who ordered, complained or asked for a
+  return), and shows the e-mail and phone only after "Mostrar contacto" with
+  a reason, which Auditoría shows.
+- Salud del sistema (`/salud`): one line per check for each role, each
+  with the page where it is fixed, never a name; for administrators the
+  commit of each web app, the newest migration and the phone builds
+  recorded by hand.
+- The web shop's `/reclamo` and the shopper app's complaint screen, and
+  "Sus consultas" where shoppers read staff's answers.
+- Account deletion erases the text of the person's cases (notes and
+  answers), closes their open recorded contacts, and the desk then writes
+  nothing more on them.
+
+**Not verified.** Nothing of it has run on the hosted project. Working days
+were Monday to Friday without holidays and working hours 08:00 to 17:00, an
+assumption until the owner decided the service hours (D56); decision 69
+replaces it.
+Whether the complaint form meets the legal minimum is for the lawyer. A
+case the role may not see answers "not found" with HTTP 200 (the console's
+pages draw it inside a streamed part).
 
 ## 57. Error and outage alerts go through the existing Sentry account, with personal data removed
 
@@ -1933,8 +1981,27 @@ build before they report anything. The free plan's limits (5,000 errors a month,
 are enough until a second developer joins; the paid plan's price is in the
 research.
 
-**Not verified.** Nothing: decided, not built. Whether the free plan's
-limits hold at pilot volume is an estimate.
+**Built in wave 9** (no migration; merged on 27 November 2026, not on the
+hosted preview yet): `@sentry/nextjs` 11.12.0 in the four websites, without
+`withSentryConfig` (no build telemetry, no upload). It is off unless
+`NEXT_PUBLIC_SENTRY_DSN` is set when a website is built: then nothing is
+loaded and nothing is sent. The browser part loads after the page is
+usable. Every report is rebuilt from an allow-list
+(`packages/next-kit/src/error-reports/scrub.ts`): cookies, headers, bodies,
+query strings, the user and breadcrumbs are dropped, and e-mails, phones,
+identity and card numbers, delivery codes and tokens are removed from what
+is kept. A name or an address written into an error message cannot be
+recognised, so a unit test forbids error messages built from personal
+values in the websites' code. A report's release names the build's commit
+by the rule of decision 67. The error pages say the team was told only
+when the report reached the tracker's code. The uptime check calls the
+database's `health_ping` (decision 64), because the preview's websites sit
+behind Vercel's login.
+
+**Not verified.** Nothing has been sent to real Sentry: no project exists
+and no address is set. Behaviour on Vercel was not checked. Whether the
+free plan's limits hold at pilot volume is an estimate. The phone apps wait
+for store version 0.2.0; source maps are not uploaded.
 
 ## 58. The look is Carreta, added beside today's names and switched app by app
 
@@ -2095,3 +2162,282 @@ pages of the design system.
 
 **Not verified.** Role and name lookups show only what the browser's
 accessibility tree holds, not what a phone's screen reader announces.
+
+## 61. The delivery code never reaches staff through the support desk, in either direction
+
+**Context.** Staff must never read a delivery code (decision 12's rule).
+The support desk adds free text in both directions: staff write notes and
+answers, and shoppers write complaints, return reasons and reports that
+staff read.
+
+**Decision.** Staff texts: a note, an answer, a contact summary, an answer
+written in Atención and the note on a return decision are refused when
+they hold a live code of the case's order or of the customer's orders still
+to be delivered, read through separators, every script's decimal digits and
+invisible characters. Each refusal is on Auditoría without the text; three
+in an hour lock the writer out; a text with more than five four-digit
+numbers is refused. Since the integration of wave 9, every four-digit
+number a writer puts in any of those texts also counts against an hourly
+allowance of 20 (`private.case_number_checks`, counts only), because the
+lock-out alone bounded only the refusals: a writer could test five guesses
+in each of any number of accepted texts. Shopper texts: what the staff
+functions answer of a complaint, a return's reason and a report masks the
+customer's own live code as "••••" (`private.mask_shopper_codes`, in
+`ops_case` and `ops_care_queues`); the shopper still reads their own words.
+
+**Consequences.** The four doors of Atención (a complaint's answer, a
+return decision, a received return and a refund, each with its note) check
+their text themselves, after all their other work has succeeded: a text
+with a code undoes that work, keeps only the refusal on Auditoría and
+answers null, as Casos does, so all the doors share one lock-out and one
+allowance. A text longer than the timeline holds (4000 characters) is
+refused first, with or without a code. (Until the outside review of the
+integration on 27 November 2026, a refusal there was raised inside a
+trigger and rolled back with the call, so it counted nowhere, and a
+too-long text failed after the check with a different error: staff could
+test every code without a trace.) Finding a code therefore needs either
+refusals, three an hour, or accepted texts, twenty numbers an hour (an
+estimate of about 250 hours of writing on average for one code). A code
+written as half of a phone number or in words passes the guard. A
+shopper's code is masked also when typed with slashes, underscores, line
+breaks or gaps of up to eight characters, and where it begins or ends a
+longer number (a phone with or without its dash), so a masked phone can
+appear. Old answers kept from before `084700` (entries without an author)
+are masked when staff read them.
+
+Since the second outside review of the join with stage 1 (28 November
+2026): a text staff wrote is never masked when staff read it. Masking a
+staff note with the customer's mask had been an oracle: a note of guesses
+written as `0/6/5/7 0/6/5/8 …` passed the guard uncounted, and the case
+page then showed `••••` exactly where a guess was a live code (all three
+live codes of one customer in 40 notes and 8 seconds, with nothing on
+Auditoría). The guard now joins digits across the same gaps the mask
+reads (one to three characters that are neither a letter nor a digit), so
+such a note is refused or counted; and `private.case_text_allowed` takes
+an advisory lock per writer, so ten parallel calls of one writer no
+longer pass the lock-out (they had left 5 refusals) or the allowance (50
+numbers). A date such as 27/11/2026 or a time such as 10:30 now counts
+its four-digit numbers against the allowance.
+
+**What the guard stops, and what it cannot.** It stops discovery (a staff
+member testing guesses until one is refused, the oracle) and accident (a
+note such as "el código es 1234"). It cannot stop a staff member who
+already knows a code from passing it on: in words, in a disguise, by
+telephone, or as the last four digits of a phone number, which the guard
+reads whole on purpose (as it reads an order number and an amount). A note
+such as "Llamar al 8888-1234" is therefore kept and shown as written, also
+when 1234 is a live code. A person reading it cannot tell that four of its
+digits are a code, so nothing is revealed. Refusing or masking it would be
+the leak: its writer would learn that the number they typed holds a live
+code. The rule against passing a code on is a rule for people, in the
+staff guide (`docs/06-operations/customer-service.md`), not a text filter.
+The rule holds for every common way to write a phone: with a dash
+(8888-1234), a space (8888 1234), a dot (8888.1234), in pairs
+(88 88 12 34) and after +506. Until the second outside check of part 3 the
+guard read only the dash and +506 forms whole and split the others into two
+numbers, so a real phone written with a space whose last four digits were a
+live code was refused, and the refusal told its writer the code. Suite 197
+checks that a phone ending in a live code and one ending in another number
+give the same answer, rows and counters in each of those six forms.
+
+Since the third outside review of the join (28 November 2026): the
+lock-out applies only to text a person typed. A fixed system text that
+reaches a return through the trigger (a cancellation closing the order's
+open returns, a shopper withdrawing their return) holds no four-digit
+number, cannot hold a code and is not held back, so a locked-out staff
+member can still cancel, refund and decide without a note; a text with a
+number still meets the lock-out first. The guard and the mask read every Unicode
+decimal digit (general category Nd, a generated list of 67 scripts), not
+a hand list of 37. And an account deletion erases the staff's answer and
+note where the complaint, the return or the report keeps them, as it
+erases them on the case timeline: no written rule keeps that free text.
+
+**Not verified.** Not tried against a determined person on the hosted
+project.
+
+## 62. Case targets live only in the database; the shopper's words follow them by a test
+
+**Context.** customer-service.md sets response targets; the support desk
+needs them to compute due dates, and the shopper's screens and messages
+promise them in words.
+
+**Decision.** The targets are rows of `private.case_targets` and every due
+date is computed there (`private.case_due`), on the operations calendar.
+The apps never compute a due date: they show the dates the database gives.
+The words shoppers read ("en un máximo de 1 día hábil") come from one
+table in `packages/core/src/service-times.ts`; a test keeps it equal to the
+migration's rows and to the "Response targets" table of customer-service.md,
+and the message templates' words equal to it.
+
+**Consequences.** Changing a target takes a migration, the core table and
+the document together; the console cannot edit targets. A return for a
+damaged, wrong or warranty item promises an answer in 2 working hours; the
+store build of `3f251c3` still says 2 working days, which is longer, never
+shorter, than the target.
+
+**Not verified.** Whether staff can meet the targets is for the pilot.
+
+## 63. An answer reaches the shopper in their account; a message only says it is there
+
+**Context.** An answer may hold what a person wrote about an order; e-mail
+and push travel through outside providers.
+
+**Decision.** The answer's text is shown only in the shopper's account ("Sus
+consultas" and the order's page). A complaint's answer also updates the
+complaint, so Atención and the register agree, and emits the existing
+`complaint.answered`; any other case plans `case_answered`, whose e-mail
+and push say an answer is waiting, never the answer.
+
+**Consequences.** The shopper must sign in to read an answer. No message
+carries the answer text, so a deleted account's erased answers are not
+left in a provider's logs.
+
+**Not verified.** No message is sent for real until the provider is set
+up.
+
+## 64. health_ping answers nothing but ok
+
+**Context.** An outside uptime check must know whether the API and the
+database answer, holding only the publishable key; the preview's websites
+sit behind Vercel's login.
+
+**Decision.** `public.health_ping()` is the one function of wave 9 a
+visitor may call. It answers `{"ok": true}` and nothing else: no version,
+count or name.
+
+**Consequences.** It says the database answers, not that every part works;
+Salud del sistema says the rest, to staff.
+
+**Not verified.** Not called against the hosted Data API yet.
+
+## 65. A parcel stopped before it left has its own reason and its own words
+
+**Context.** An order whose parcels staff all stopped in the warehouse
+(`ops_recall_shipment`) was cancelled at check-in as if the parcels had come
+back, and the parcel read "Devuelto".
+
+**Decision.** `085000` cancels such an order for "Los paquetes no salieron
+de la bodega" and `get_order` says of each parcel and history line whether
+it was stopped before it ever left (`stopped_before_leaving`, new and
+optional). The shopper's pages then say "No salió de la bodega" and
+"Paquete: no salió de la bodega" (`packages/core/src/parcel-words.ts`).
+Since wave 9 was joined with stage 1 of the rebuild, both are derived words
+of the one status-word module (decision 59): `statusWord("shipment_status",
+…)` with `stoppedBeforeLeaving`, and "Detenido en la bodega" with
+`recalled`. The console and the drivers' and warehouse screens keep their
+own words.
+
+**Consequences.** A parcel that went out and came back keeps the module's
+"Devuelto a la bodega" and the old reason. The store build of `3f251c3`
+ignores the new field and still shows its own "Devuelto".
+
+**Not verified.** Not on the hosted preview or a phone yet.
+
+## 66. A cart line of a product the caller may not see is its id alone
+
+**Context.** The outside attack of 27 November 2026 found that `cart_lines`
+gave the shop, price, stock and delivery method of an active offer of a
+product that is not public.
+
+**Decision.** `085000`: a line is filled only when the caller may see the
+product, by the product page's own rule (`private.product_page_open`);
+otherwise it is its id, `buyable` false, `available` 0 and every other
+column null, the answer of a made-up id. `checkout_quote` counts the
+handling days of the lines it can sell only.
+
+**Consequences.** The columns stay as they were, so the store build of
+`3f251c3` and the web apps of `12ec48c` read the same shape (checked by
+contract tests with their own code).
+
+**Not verified.** Not on the hosted preview yet.
+
+## 67. One build commit with one rule, given at deploy time
+
+**Context.** System health and the error reports each named the build's
+commit in their own way, and the hosted websites are uploaded with
+`vercel deploy --prod` from the repository root, without a Git connection:
+the upload has no `.git` folder, and Vercel's documentation describes
+`VERCEL_GIT_COMMIT_SHA` as the commit a deployment was triggered by, which a
+CLI upload without Git does not have as far as is known.
+
+**Decision.** One value, `YUNTERA_BUILD_COMMIT`, read once when a website is
+built (`packages/next-kit/build-commit.mjs`) and inlined into its server and
+browser code: a value given at deploy time wins, then
+`VERCEL_GIT_COMMIT_SHA`, else "unknown". No guess from `git`. The runbook's
+deploy command passes `git rev-parse HEAD` for the build and for the
+running server. The Versiones panel and the error reports' release read
+the same value.
+
+**Consequences.** For a deployment without the value the Versiones panel
+says "el despliegue no indicó de qué versión es" and a release ends in
+`@unknown`, never a wrong commit. The
+commit is in the browser code (it is not a secret); `/api/version` still
+answers only the console.
+
+**Not verified.** Not deployed to Vercel yet.
+
+## 68. One rule for a late case, read by Salud, Hoy and Casos
+
+**Context.** Salud del sistema had a line about complaints waiting too long
+that computed its own due dates, while the support desk stores due times
+on each case.
+
+**Decision.** The health page's line is "Casos atrasados": the open cases
+the caller's role reads whose next due time has passed, by the desk's own
+rule (`private.case_next_due`), the rule of the "Hoy" line and of the
+"Atrasado" stamp on `/casos` (a derived word of the status-word module,
+decision 59); it links to Casos. Past the first-response
+time asks for attention, past the resolution time is a problem.
+
+**Consequences.** For one database state the three pages give one number
+(suite `196` and the `wave9-integration` journey check it). Only support and
+administrators get the line, as before.
+
+**Not verified.** Not on the hosted preview yet.
+
+## 69. The desk has its own calendar with Saturday morning; the law keeps Monday to Friday
+
+**Context.** The support desk counted its working hours from 08:00 to 17:00
+and its working days Monday to Friday through `private.add_business_days`,
+the operations calendar that also counts the legal withdrawal and warranty
+periods. Customer service promises service Monday to Saturday, the delivery
+days, and the hours were not published. On 27 November 2026 the owner chose
+D56 A: Monday to Friday 08:00 to 17:00 and Saturday 08:00 to 12:00, Costa
+Rica time, with Saturday a working day for the answer targets; Sunday and
+public holidays closed.
+
+**Decision.** The desk has its own calendar in `084700`:
+`private.desk_week` lists the hours of each day it answers,
+`private.desk_hours` gives one day's hours (none on a Sunday or on a day of
+`public.holidays`, a holiday on a Saturday included) and
+`private.desk_add_days` counts its working days. `private.case_due` counts
+every target on it, with each unit keeping its meaning: working hours
+inside the day's hours, the rest carried to the next opening; working days
+to the end of the nth working day after the day the case opens; calendar
+days on the calendar as before. Minutes and the same day count from the
+moment the desk is open, as the staff guide's "15 minutes during service
+hours" says: a contact recorded while the desk is closed counts its minutes
+from the next opening, and its "same day" is the end of the next working
+day (the second outside check of part 3 found a contact recorded on Friday
+at 22:15 due that same evening, and one on a Sunday due that Sunday).
+`private.add_business_days` is not changed: the withdrawal and warranty
+periods, the law's _días hábiles_, keep counting Monday to Friday. The hours
+have one source in TypeScript, `SERVICE_HOURS` in
+`packages/core/src/service-times.ts`; a test keeps it equal to
+`private.desk_week` and to the "Service hours" table of customer-service.md,
+and the shop's Ayuda, the shopper app's Ayuda and the console's monthly
+report say them in words built from it.
+
+**Consequences.** A case filed on Friday afternoon, a Saturday or a Sunday
+is due earlier than before: 2 working hours from Friday 16:00 end on
+Saturday at 09:00 instead of Monday, and a complaint filed on Friday is
+acknowledged by the end of Saturday. Someone must answer on Saturday
+mornings. `084700` is applied nowhere yet, so no due time was ever stored on
+the old count: every case, the ones it opens for existing rows included, is
+counted on the new calendar. "Día hábil" means a
+desk day (Saturday included) in the answer targets and a Monday-to-Friday
+day in the legal periods; Ayuda says so in one sentence. The shopper app's
+Ayuda reaches phones only with a new store build.
+
+**Not verified.** Not on the hosted preview yet. Whether staff can answer on
+Saturday mornings is for the pilot.

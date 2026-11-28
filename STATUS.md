@@ -19,6 +19,27 @@ None of this is in a store build: the testers' shopper app is still 0.1.0
 (4). Not checked: the fonts, icons and splash on a real phone, screen
 readers, real mail programs and English screens.
 
+Wave 9 was joined with this branch, on top of stage 1, on 27 November 2026: the support desk
+inside the staff console (Casos, the customer view, saved answers and the
+monthly report; the complaint form and "Sus consultas" in the web shop and
+the shopper app; migration `084700`), system health and versions (Salud del
+sistema, and `health_ping` for an outside uptime check; `084800`), error
+reports from the four websites to Sentry with personal data removed (off
+until a Sentry address is set; no migration), and the follow-ups of wave 8's
+hosted check (`085000`). **None of wave 9 is on the hosted preview yet: it
+has 44 migrations, not `084700`, `084800` and `085000`, and its four web
+apps still run `12ec48c`. No Sentry project exists yet.** A supervisor
+applies them after this merge, with the steps in the
+[runbook](docs/07-deployment/runbook-first-deploy.md#migrations-084700-084800-and-085000-wave-9).
+On 28 November 2026 two decisions the owner made on 27 November were built
+into wave 9. D55: the console's order page shows the delivery phone only
+after "Mostrar contacto" with a reason, and Auditoría records every look
+(`ops_order_contact`, `085000`). D56: the support desk counts its targets on
+its own calendar, Monday to Friday 08:00 to 17:00 and Saturday 08:00 to
+12:00, and the shop's and the shopper app's Ayuda say those hours (decision
+69, `084700`). The app's new text reaches phones only with a new store
+build.
+
 Updated 27 November 2026, after wave 8 was applied to the hosted preview
 (below), and before that after `main`'s documents were merged into the wave 8
 branch (the Carreta design system in `docs/brand/system`, the strategy pack
@@ -128,7 +149,9 @@ take-downs), run operations (delivery zones, districts, holidays, zone
 closures, warehouse locations, stuck routes and the platform's operational
 settings), add staff, drivers and warehouse workers,
 plan routes, stop a packed parcel before it leaves, settle cash, refund
-returns and pay sellers; a driver can deliver against the customer's code; a
+returns and pay sellers, work every complaint, return request, content
+report and recorded WhatsApp, phone or e-mail contact as a case with its due
+times, and see in one page what in the system needs attention; a driver can deliver against the customer's code; a
 warehouse worker can pick, pack, receive, open a location, move stock between
 shelves, correct a count and count in a product the location did not list.
 Everyone can reset a password, confirm their e-mail and delete their account;
@@ -139,7 +162,8 @@ organisation, with all 44 of the repository's migrations applied (the
 security review's fixes, both follow-ups, payments, invoicing and its fixes,
 seller listings, the console catalogue, the native accounts, the operations
 tools, the catalogue follow-ups, wave 7's `084200` and `084300` and wave 8's
-`084400` to `084600` included), and the demo data loaded.
+`084400` to `084600` included), and the demo data loaded; wave 9's `084700`,
+`084800` and `085000` are not applied there yet.
 Payments there are simulated, and no worker is deployed, so nothing is sent,
 charged or invoiced. Since the review, apps and visitors can reach the database
 only through its functions: no table is readable or writable directly. The
@@ -165,13 +189,26 @@ theme colours and the status words, and English is not built.
 Payments and electronic invoices now exist as code, run against local fakes
 of the gateway and of Hacienda: nothing has charged a card, refunded money or
 sent a document to Hacienda, and no message is sent for real (see "Not
-built").
+built"). The four websites can report errors to Sentry with personal data
+removed, but no Sentry project exists and no address is set, so they send
+nothing.
 
 ## What needs you
 
 In the order that unblocks the most.
 
-0. **Wave 8 is on the hosted preview.** Migrations `084400`, `084500` and
+0. **Wave 9 is not on the hosted preview yet.** The preview does not have
+   migrations `084700`, `084800` and `085000` or this code, and no Sentry
+   project exists. A supervisor applies the migrations and deploys the web
+   apps after this merge, and creates the Sentry projects later, with the
+   steps in the runbook. Between the migrations and the deploy the old
+   console shows a refused Atención text as saved, so staff do not use
+   Atención in between (runbook, wave 9). In those minutes the console's
+   order page also shows no delivery phone. Your decisions D55 and D56 are
+   built in wave 9 and recorded in
+   [`owner-decisions.md`](docs/00-strategy/owner-decisions.md), with D57,
+   the order of the rebuild. Someone must answer on Saturday mornings from
+   the day wave 9 is deployed: the targets count them. **Wave 8 is on the hosted preview.** Migrations `084400`, `084500` and
    `084600` were applied there on 27 November 2026 and the four web apps run
    this code (`12ec48c`); nothing is needed from you for that. The test left
    four simulated orders of `comprador3` (YT-101998 to YT-102001). **Wave 7
@@ -378,8 +415,10 @@ In the order that unblocks the most.
 | Shop                 | `apps/web`                                                         | Home, search with typo tolerance and a brand filter, categories (an old category address redirects to its new one), product pages with competing offers in one order (in stock, cheapest, oldest) each with its shop's logo and a link to the shop's page (`/tienda/<slug>`) and a delivery date, a cart that offers another shop's offer when the chosen one runs out, a notice on the order page when staff hid one of the shopper's reviews, cart, checkout with SINPE Móvil, card or cash on delivery, orders with tracking and delivery code, returns with where each stands (a request still waiting for staff can be withdrawn), reviews, account, help, a page to report a listing. An unknown product or category address answers "not found" (404). Product photos in a gallery and in every list. Password reset, e-mail confirmation, notification settings (channels, WhatsApp number, commercial consent), account deletion, and a public page on how to delete an account. An order whose parcels all come back says "Se está cancelando", and one whose parcels all wait in the warehouse to go out again says "Entrega reprogramada", never "En camino" or the old date; the money that comes back is promised only when something was paid (wave 7, 084200)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Seller centre        | `apps/seller`                                                      | Shop registration, listings with an itemised fee preview, editing a listing (changes to a published one wait for review), prices, stock, stock sent to the warehouse, packing, per-order statements, what is available, pending and on its way to the bank, a request to change the payout account, and the team (invitations that the invited person accepts) and requests to change the shop's name, fiscal details or contact. Selling an existing product of another shop (found by name, brand or barcode, no review), switching variants off and on, taking a listing back to draft, the Tienda page (description and logo, both reviewed), and offers paused below the price floor with the reason and a one-step fix. A photo manager on each listing (resized in the browser, reviewed before they show), the shop's notification settings, an optional second factor. Inventario's "Historial de existencias": every change to the shop's stock, with the warehouse's reason for a count correction (084300)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Internal console     | `apps/ops`                                                         | Daily queues, orders, manual confirmation of transfers, route planning and dispatch, cash settlement, returns and refunds, complaints, content reports, product and listing-edit review, seller verification, staff, drivers, warehouse workers, payout account approvals, payout runs, audit trail, shop-change requests, routes released by a driver who stopped being active, recording a return's goods back, checking in a returned parcel and releasing a locked delivery code. Photo review and take-down, the messages each order produced and the stuck ones with a resend button, staff's second factor (enrolment, the second step at sign-in, an administrator's reset of a colleague's). Offers a fee change paused (`/tarifas`), a listing edit that would pause other shops' offers shown with a confirmation, shops' logos (`/catalogo/logotipos`) and descriptions (`/cambios-tienda`). Catálogo: categories (create, rename with redirect, move, order, hide, delete if unused), brands (create, rename, hide, merge), search synonyms with a preview, review moderation with reasons, and correcting, taking down and putting back a published product (the console's catalogue forms work without JavaScript), and on dispatch a door position outside the country or a closing received late. Order search by name without the name in the address; navigation that folds into a menu on a phone. Operación (084000): delivery zones (create, edit, switch off and on, delete if unused), districts moved between zones or marked not served with a preview of what they touch, holidays, zone closures with an end that can change, warehouse locations, stuck routes (remove a pending stop, close a route) and, for administrators, the operational settings; brands deleted when no product names them (084100); the order page tells a parcel taken off a route from a failed delivery. Wave 7: stopping a packed parcel from the staff order page, with a confirmation that names the order and the money (084200); a single closed day opened again under Cierres; districts that follow their canton's zone again; Operación → Ubicaciones lists the warehouse's moves and count corrections with who made them (084300) |
+| Support desk         | `apps/ops`, `apps/web`, `apps/shop-native`                         | Wave 9, not on the preview yet (`084700`). Casos: every complaint, return request, content report and recorded WhatsApp, phone or e-mail contact is a case with its due times and a clock in words; internal notes, answers with saved answers, assignment, reopening and the monthly report. The customer view shows a customer's contact only with a reason, on the audit trail. Shoppers file a complaint at `/reclamo` (and in the app) and read staff's answers in "Sus consultas".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| System health        | `apps/ops`, `packages/next-kit`                                    | Wave 9, not on the preview yet (`084800`). Salud del sistema: one line per check for each role, with the page where it is fixed; for administrators the commit of each web app, the newest migration and the phone builds. `health_ping` answers an outside uptime check. The websites' error reports go to Sentry with personal data removed, off until an address is set.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Routes and warehouse | `apps/field`                                                       | Driver: the day's route with each stop's district, navigation links, delivery against the customer's code, cash, failed deliveries, position sharing. Warehouse: pick lists with the scanned code checked by the database, packing, receiving, stock lookup, checking in a returned parcel. A suspended driver sees a plain message and no route. Password reset and account deletion as in the other apps. A stop Central removed reads "Omitida" with what to do with the parcel, and the route's count leaves it out ("0 de 1 entregadas · 1 omitida"). Since wave 7: Bodega → Ubicaciones opens a location by its code and shows what it holds, what open picks wait for and what is free, moves free units to another shelf and corrects a count with a reason; a returned parcel staff stopped reads "Nunca salió de la bodega"; a stop removed before the route started still says not to collect its parcel after the start                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Database             | `supabase/`                                                        | 44 migrations (all 44 on the hosted preview), 98 tables (65 public, 33 private), 285 functions in `public` (263 for signed-in users, 17 of them also open to visitors, 22 server-side only), no table, view or sequence reachable by an app role, two storage buckets with their rules, row-level security on every table as a second lock, double-entry ledger, one register for every refund and one way back for each, stock ledger, the 494 districts of Costa Rica with delivery zones, demo data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Database             | `supabase/`                                                        | 47 migrations (44 on the hosted preview), 104 tables (65 public, 39 private), 309 functions in `public` (287 for signed-in users, 18 of them also open to visitors, 22 server-side only), no table, view or sequence reachable by an app role, two storage buckets with their rules, row-level security on every table as a second lock, double-entry ledger, one register for every refund and one way back for each, stock ledger, the 494 districts of Costa Rica with delivery zones, demo data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Domain logic         | `packages/core`                                                    | Money and IVA, fees, the offer order (one rule shared with the database by a parity test), search ranking, sourcing, delivery promise, routing, risk scoring, seller score, Costa Rican identifiers, IBANs, phones and Plus Codes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Native apps          | `apps/*-native`, `packages/expo-kit`                               | Expo SDK 58. Shopper app: every shopper flow of the website. Seller app (Yuntera Vende): the seller centre's flows from packing to payouts and shop registration, the team and invitations, the reviewed changes to the shop's name, fiscal details and contact, where its description and logo stand (written and uploaded in the seller centre), and the shop's notification settings. Drivers' app (Yuntera Ruta): every driver flow, plus position sharing during a route and work without signal; each stop shows its district, and actions queued without signal keep the time they happened. Warehouse app (Yuntera Bodega): picking by camera or hand scanner, packing, receiving, checking in returned parcels, stock lookup. All four delete the account (the password typed again, blockers explained, nothing left on the phone afterwards), send the password-reset link (which opens the website) and change the password; the shopper app asks for the second step inside the app, reports a listing and saves message channels with the commercial consent, the consent logged as given in the app. The three ask for the second factor. `packages/expo-kit` is what all four share. None of the three has been built for a phone yet; until then, their users work in the web apps, too. Since wave 7 (in no store build): the shopper app's cart offers another shop's offer for a line that can no longer be bought, its search and categories have the brand filter, its category menu is read again on every return to the foreground, and a taken-down product shows the website's not-found page; the seller app sells on another shop's product, switches variants, takes a listing back to draft, puts a paused offer back on sale, stops selling another shop's product, writes the shop's description, shows the stock history, and withdraws or removes a logo (uploading still happens in the seller centre); the warehouse app opens locations, moves stock and corrects counts                                                                                                                                                                                                                                         |
 | Notifications        | `packages/notifications`, `supabase/functions`, `tools/dev-notify` | A planner in the database turns each event into one message per person and channel, exactly once; a worker sends them by e-mail, WhatsApp, SMS and push with retries and dead letters; signed delivery reports; quiet hours; suppressions; account e-mails in the same words as Auth's templates. Runs locally against fake providers only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -500,6 +539,222 @@ How the new parts work, in short:
 
 ## How it was checked
 
+**Wave 9 joined with stage 1 of the rebuild, on a development machine on
+27 and 28 November 2026** (lane 16 of `tools/dev/stack.sh`; lane 11 for the
+races), all run again on 28 November after the fixes of the outside checks
+and the owner's decisions D55 and D56, after the last change to code; only
+Markdown changed after the journeys. Not run: anything on
+the hosted project, against real Sentry, on Vercel or on a phone.
+
+- **Three outside checks of the join** (the whole tree, security, and a
+  person walking the screens at 390 and 1280 px) found one critical, three
+  major and six minor problems; all are fixed except three minor ones
+  listed under "Not built". (1, critical) A staff note was a free oracle for
+  a customer's live delivery codes: guesses written as `0/6/5/7 0/6/5/8 …`
+  passed the guard uncounted, and the case page then showed `••••` exactly
+  where a guess was a live code. Now a text staff wrote is shown as
+  written, never masked, and the guard reads the same shapes as the mask
+  (decision 61). (2) Ten parallel calls of one writer passed the lock-out
+  of 3 refusals and the allowance of 20 numbers an hour; one writer's
+  texts are now checked one after another (race J8: 10 of 10 rounds wrong
+  before, 0 after). (3) The console's case page scrolled sideways at
+  390 px with a long word or URL, and the journeys' width check could not
+  see it in a phone context; both are fixed. (4) A return's case card
+  promised «le respondemos» by its resolution day beside the order's
+  «2 horas hábiles»; only a complaint says that now. Also fixed: a code
+  inside an unbroken longer number reached staff unmasked; «Eliminar» on
+  saved answers and «Ver sus consultas» were under 44 px, and
+  `touch-targets.cjs` now reads wave 9's pages; the index link to decision
+  64; suite `196` failed between 00:00 and 06:00 UTC (it used the UTC date
+  for a store build).
+- **The second round of outside checks of the join** (28 November 2026)
+  left two major and four minor problems; all are fixed. (1) A staff
+  member could reopen a closed complaint's case while its account was being
+  deleted, leaving an open case nobody could close: `ops_reopen_case` now
+  takes the account row first (race J9: 28 of 30 rounds wrong before, 0 of
+  90 after; J10 and J11 race an answer and an assignment against the
+  deletion, already correct). (2) The shopper's order page was 411 px wide
+  at 390 with a long URL in an answer; it fits now, and every journey
+  measures width against the screen through one helper
+  (`kit.overflowPx`): in a phone context `innerWidth` grows with the page,
+  so the old check could never fail. With the true check all 35 journeys
+  found no other page too wide; breaking the order page's fix on purpose
+  made `support-cases` fail. Also fixed: a locked-out staff member could
+  not cancel an order with an open return or withdraw a return of their
+  own; the mask missed digits of 30 scripts outside the basic plane; a
+  deleted account's staff answers stayed on the complaint, the return and
+  the report. Kept by ruling: a note with a phone that ends in a live code
+  is shown as written (decision 61 says why).
+- **The owner's decisions D55 and D56** (28 November 2026). D55: the
+  console's order page holds no delivery phone in its text or its data
+  until "Mostrar contacto" with a reason; a reason too short is refused in
+  plain words and keeps what was typed; with a reason the phone shows and
+  one audit row names the order, the actor and the reason (suite `199`, a
+  row in suite `196`'s role table, `contract.order-contact`, the
+  `support-cases` journey). Breaking `get_order` on purpose (staff given
+  the phone again) made suite `199` fail. The console of `12ec48c` reads
+  the order with its own schema, without the phone
+  (`contract.wave9-integration`). D56: suite `198` holds 51 instants with
+  their due time on the desk's calendar, at the edges (exactly 08:00 and
+  17:00, Saturday at 12:00, a Sunday, a holiday on a Saturday and on a
+  Monday after one, the end of the year); suite `181`'s expectations moved
+  to the new calendar; Ayuda's hours are read in the `support-cases` and
+  `shop-complaint` journeys; a test keeps `SERVICE_HOURS`, the migration
+  and customer-service.md equal.
+- **The outside checks of part 3** (28 November 2026, security and a walk
+  at 390 and 1280 px) found one major and five minor problems; all are fixed
+  but one minor wording question for the owner. (1, major) After staff
+  approved a return in Atención without a note, the shopper's case card
+  said «Por responder · Todavía no hay respuesta» beside «Aprobada» on the
+  same order page; `my_cases` now answers `responded_at` and the last
+  `decision`, and the card reads «En revisión» with «Aprobada: por recibir
+  (desde el …)» on the website and in the phone app (the app's change
+  reaches phones only with a new store build). Breaking the card on purpose
+  made `followups` fail. (2) The code guard split a phone written with a
+  space, a dot or in pairs into two numbers, so a real phone ending in a
+  live code was refused and the refusal named the code; every common phone
+  format is now read whole (decision 61, suite `197`: six formats, each
+  with the code and another number, give the same answer, rows and
+  counters). (3) A reason of line breaks or tabs passed
+  `ops_order_contact` and `ops_customer_contact`; both now trim every kind
+  of white space. (4) The phone shown by "Mostrar contacto" stayed in the
+  document after leaving the order page, and Back showed it again without a
+  new audit row; the form now starts again when its page is hidden
+  (breaking it on purpose made `support-cases` fail). (5) A contact
+  recorded at night or on a Sunday was due that same closed day; minutes
+  and "same day" now count from the moment the desk is open (decision 69,
+  customer-service.md). Left for the owner: noon is written «12 p. m.» on
+  Ayuda, as everywhere in the apps (core's `formatTime`); it is owner
+  decision D58. The second walk, at `62e3014`, saw the fixes hold on screen
+  and found one more minor wording point on that card (see "Not built").
+- **The supervisor's own run of part 3** (28 November 2026, lane 14, on
+  `62e3014`, nothing replayed from a task cache): lint with 0 errors,
+  typecheck 20 of 20, 1938 unit tests, 51 SQL files on 47 migrations, the
+  contract tests twice (250 of 250 each time), race family J at 30 rounds
+  (36 rows, 0 wrong), all 35 browser journeys in one run, the selector,
+  word, touch-target and compare guards, all 19 phone-app journeys with
+  their guards, and `error-reports` with the stand-in tracker. No security
+  checker read the last fix round; the supervisor read its database changes
+  and probed the guard's phone formats, the desk's opening times and the
+  trimmed reason by hand. A reason made only of invisible characters
+  (zero-width spaces) still passes the 10-character rule, as a reason of
+  ten letters "a" does.
+- **What the join changed**: wave 9's decisions are numbered 61 to 68 (69, the desk's calendar, came with D56), after
+  the main line's 59 and 60. Wave 9's status words come from the one module
+  (`packages/core/src/status-words.ts`): a case reads «Por responder»,
+  «En revisión» once answered, «Respondido» once closed, and «Vence pronto»
+  or «Atrasado» near or past its due time (before: «A tiempo», «En curso»,
+  «Resuelto», «Cerrado»); the customer view and a case's order read the
+  staff words of an order, a return and a complaint; a stopped parcel's
+  history reads «Paquete: no salió de la bodega». The five browser journeys
+  and two native journeys of wave 9 find things through the helpers, by
+  role, name or test id. The global error page draws the website's lockup
+  and theme colour.
+- **Lint and types**: no lint errors (193 warnings and 257 notes, of kinds
+  already there); no type errors in the 20 typecheck tasks.
+- **Unit tests**: 1938 pass in 16 packages, without a database.
+- **Database tests**: 51 files pass on PostgreSQL 16 (47 migrations), with
+  the stack down.
+- **API contract tests**: 250 tests in 44 files (39 contract files) pass,
+  twice in a row on the same database after the fixes of part 3's outside
+  checks, both clean (before them, one of three runs reported an unhandled
+  error after its tests: a connection `contract.payments` ends when it
+  drops its own copy of the database).
+- **Browser journeys**: all 35 pass with the tracker off. In the last full
+  run after part 3's outside checks, 33 passed; `notifications` stopped once
+  on a page that took more than 30 s to load, and `system-health`, run
+  right after it, saw a stopped message left behind; both passed when run
+  alone once more (on 27 November `system-health` had also stopped once at
+  its data step and then passed alone). Breaking the case page's width fix or
+  the return card's words on purpose made `support-cases` and `followups`
+  fail. `node tools/e2e/selectors.mjs --check` and `node tools/e2e/check-words.cjs`
+  pass with no ceiling raised; `touch-targets.cjs`, now also over wave 9's
+  pages: no control under 44 px;
+  `compare.mjs`: every row has its pair.
+- **Native journeys**: all 19 pass through the web export; the native
+  guards and the test-id lists pass.
+- **Error reports with the stand-in tracker**: `error-reports` passed once with
+  `ERROR_TRACKER=standin`: 5 or 6 reports from each website and 3 from the
+  support desk pages, none carrying a forbidden word.
+- **Races**: family J at 30 rounds on a freshly reset lane 11 after the last
+  change to SQL (the owner's decisions in `084700` and `085000`): 36 rows,
+  0 wrong rounds, 0 lock errors, 0 timeouts, J8 to J11 included; without the fix J8a and J8b were
+  wrong in 10 of 10 rounds. `tools/races/faithful-copies.cjs` prints for
+  the three migrations what it printed before, plus the three new desk
+  calendar functions and `ops_order_contact`, and the phone lines in
+  `get_order`'s difference. Families A to I were not
+  run again (their SQL did not change since part 1 ran them).
+
+**Wave 9, on a development machine on 27 November 2026**, after the four
+streams were merged, their cross-stream work done and the five findings of
+an outside review of the merged whole fixed (lane 16 of
+`tools/dev/stack.sh`; lane 11 for the races), all run after the last change
+to code. Not run: anything on the hosted project, against real Sentry, on
+Vercel or on a phone.
+
+- **The outside review**: (1) Atención's complaint answer was a free test
+  for a customer's delivery code: a refusal there was rolled back with the
+  call, so it counted nowhere, and a text too long for the timeline failed
+  with a different error. Now Atención's four doors check their text last,
+  keep the refusal on Auditoría and count it, as Casos does (decision 61).
+  (2) A contact recorded while the customer deleted their account stayed
+  open with its summary for good; now it waits for the deletion and is
+  refused (race J7: 61 of 100 natural and 100 of 100 forced rounds wrong
+  before, 0 after). (3) The `error-reports` journey failed on React's
+  message for a server failure it caused on purpose; it now passes. (4)
+  Atención showed finance and catalogue staff complaints and returns, with
+  full names, that Casos refuses them; it now lists only what each role
+  opens in Casos, with first names. (5) The masking of a shopper's own code
+  missed slashes, underscores and wide gaps; it now catches them.
+
+- **Lint and types**: no lint errors (255 warnings and 440 notes, of kinds
+  already there); no type errors in the 20 typecheck tasks.
+- **Unit tests**: 1559 pass in 15 packages (the scrubber's speed check now
+  takes the fastest of three runs, after one run on the busy machine took
+  253 ms); new: the answer times kept equal
+  to the database's targets and to customer-service.md, a stopped parcel's
+  words, the one rule for the build's commit, the messages' answer times,
+  and a scan of the websites' code for error messages built from personal
+  values that now proves it reads the support desk's and the health page's
+  files.
+- **Database tests**: 49 files pass on PostgreSQL 16 (47 migrations), with
+  the stack down; new: `181_support_cases`, `185_system_health`, `191` to
+  `195` (the wave 8 follow-ups), `197_atencion_refusals` (the outside
+  review's findings 1, 4 and 5) and `196_wave9_integration` (Salud, Hoy and
+  Casos count the same late cases; every function of the wave called as each
+  staff role; a customer's own delivery code masked for staff; the hourly
+  allowance of four-digit numbers; account deletion across the wave).
+  `165_console_operations` no longer finds a random code inside ids and
+  times: it passed 60 times in a row.
+- **API contract tests**: 246 tests in 43 files (38 contract files) pass,
+  twice in a row on the same database; new: `contract.support-cases`,
+  `contract.system-health`, `contract.wave8-followups`,
+  `contract.frozen-callers` (extended), `contract.support-desk-races` (one
+  forced round of J1, J5 and J7), `contract.atencion-refusals` (a refused
+  complaint answer through the client) and `contract.wave9-integration` (the client
+  code of the store build `3f251c3` and of the preview's web apps `12ec48c`,
+  taken from git, against the merged database).
+- **Races**: every family A to J at 50 natural and 50 forced rounds on a
+  freshly reset lane 11 with nothing else running, after the last change to
+  the database: 183 rows, 0 wrong rounds and 0 timeouts everywhere; lock
+  errors only in the documented E5, E5b, E6, E7 and E11. The new family J
+  (the support desk against Atención and account deletion, with J7, a
+  contact recorded during a deletion, added after the outside review) is 0
+  in all 25 rows; with `ops_answer_case` taking the
+  case before the complaint, J1 deadlocked in 15 of 100 natural and 100 of
+  100 forced rounds. Table in
+  `/root/yuntera-audit/races-wave9/integration/table.txt`.
+- **Browser journeys**: all 35 pass in one run with the tracker off; new
+  `support-cases`, `system-health`, `error-reports`, `wave8-followups` and
+  `wave9-integration` (who sees what for each staff role, one count of late
+  cases on three pages, a customer's own code masked). `error-reports`
+  passes with the stand-in tracker too, now also failing the case page, the
+  customer view after "Mostrar contacto" and the complaint form: no report
+  carried their text. `tools/e2e/touch-targets.cjs`: no control under 44 px
+  outside running text.
+- **Native journeys**: all 19 pass through the web export; new
+  `shop-complaint` and `shop-stopped-order`.
+
 On a development machine on 24 November 2026, after wave 8 was merged, its
 cross-stream work done and three rounds of outside findings fixed (lane 15 of
 `tools/dev/stack.sh`; lane 12 for the "before" measurements and the
@@ -558,7 +813,13 @@ redeployed from `12ec48c` (details in the
   true; a parcel staff stop before it leaves ends with "los paquetes
   regresaron sin entregarse" on the shopper's page. Seen once: right after
   a staff cancellation the console's order page still showed the order as
-  confirmed on its first reload, and as refunded on the next.
+  confirmed on its first reload, and as refunded on the next. Wave 9 fixes
+  the first three (the links are 44 px, the hint says only staff see the
+  reason, and `085000` gives a stopped parcel its own reason and words);
+  none of it is on the preview yet. The stale reload was reproduced only on
+  this machine, for a reload sent while the cancellation was still being
+  saved: `085000` changes nothing there, because nothing is cached; it has
+  not been repeated on the preview.
 - **Outside attack on the new surfaces** (27 November 2026, through the
   public API only, as a visitor and as each demo role): the lockdown of the
   new columns, every wrong caller of the new and redefined functions,
@@ -949,6 +1210,33 @@ blocks the pilot, and "Before launch" blocks a public launch. The list of 24 Nov
 D2 in the decisions and the Android release in the store documents" is done
 (decisions 56 to 58; "What needs you", item 11).
 
+- **Wave 9's pages in the Carreta look.** Casos, a case, the customer
+  view, Salud del sistema and Versiones still use today's components and
+  names (SISTEMA.md §8.2): three new `<details>` (Salud's two, an order's
+  «Registrar un contacto»), the pill navigation of Casos with a raw colour
+  and hand-written 44 px heights, and five new components in `apps/ops`
+  (`case-forms`, `case-list`, `cases-nav`, `order-cases`,
+  `store-build-form`). They move in stage 4 with the rest of the console;
+  the shop's complaint form and «Sus consultas» move in stage 2. The ratchet
+  counts of `web`, `ops` and `shop-native` were raised by what these pages
+  measure.
+- **Three minor findings of the join's outside checks, left for later
+  stages.** A shopper reads «Por responder» on their own case, which can
+  read as if they must answer: the module has one word per case state for
+  every viewer (SISTEMA.md §4.3), and a shopper's word is designed in
+  stage 2. A form's refusal is not tied to its field (no `aria-invalid`):
+  that is the shared `FormMessage` and field work of stage 1, part 2. The
+  error pages have no `h1` (their title is `EmptyState`'s `h2`, as on the
+  main line before): the same shared work.
+- **Two wording points of part 3's outside checks, left for stage 2.** On
+  the shopper's case card, a return decided without a note reads «Aprobada:
+  por recibir (desde el …)», the warehouse's word, where the order line on
+  the same page says «Aprobada. Le contactaremos para recoger el producto»;
+  and a closed case without a written answer still ends with «le avisamos
+  si la hay». Noon is written «12 p. m.» in the service hours on Ayuda;
+  owner decision D58 proposes «al mediodía» for that sentence. Both move
+  with the shopper website and the shopper app in stage 2.
+
 **Decided on 24 and 27 November 2026, not built**
 
 - **The new look.** On 24 and 27 November 2026 you chose the direction
@@ -975,24 +1263,54 @@ D2 in the decisions and the Android release in the store documents" is done
   already exist in both). The plan is in
   [`docs/research/english-translation-plan.md`](docs/research/english-translation-plan.md).
 - **The support desk, system health and versions.** Decided on 24 November
-  2026 as areas of the staff console (decision 56); not built. The research
-  is in
-  [`docs/research/support-and-system-health-tools.md`](docs/research/support-and-system-health-tools.md).
+  2026 as areas of the staff console (decision 56). Built and merged in
+  wave 9 (see "What is built"); not on the hosted preview yet.
 - **Error and outage alerts.** Decided on 24 November 2026: Sentry, on the
   free plan of your existing account, with personal data removed
-  (decision 57); not built. The websites come first; the phone apps get it
-  with store version 0.2.0, because it is a native module.
+  (decision 57). The four websites' error reports are built and merged in
+  wave 9, off until a Sentry address is set; not on the preview yet. The
+  Sentry account part is not done: no project, alert or uptime check
+  exists. The phone apps get it with store version 0.2.0, because it is a
+  native module.
 
 **Before the pilot with real money**
 
-- **A complaint route in the shop.** The shop has no complaint form: the
-  help page asks for an e-mail and says "Respondemos en un máximo de 2 días
-  hábiles", while
-  [`customer-service.md`](docs/06-operations/customer-service.md) promises
-  an acknowledgement in 1 working day and a written answer in 5. The
-  database's `file_complaint` exists, and no screen calls it. The parcel
-  card and the shopper promise depend on it, and the law requires a
-  complaint route.
+- **A complaint without an account.**
+  [`customer-service.md`](docs/06-operations/customer-service.md) promised
+  a complaint with only the order number. Today the complaint form (web
+  `/reclamo`, the shopper app's "Presentar un reclamo") needs an account,
+  because `file_complaint` does; a complaint that arrives by WhatsApp,
+  phone or e-mail is recorded by staff with "Registrar un contacto".
+  Whether that meets the legal minimum is for the lawyer.
+- **Support desk limits.** The response targets cannot be edited from the
+  console (a migration changes them). There is no shared WhatsApp inbox:
+  WhatsApp stays in the WhatsApp Business app and reaches the register only
+  through "Registrar un contacto". The service hours (D56) are said on the
+  shop's and the shopper app's Ayuda; the app's text reaches phones only
+  with a new store build, and the automatic WhatsApp reply outside the
+  hours is not set up. The order page's "Mostrar contacto" (D55) shows the
+  phone as an answer to the form: it is gone after a reload or on leaving
+  the page, by design. In
+  a factura's detail the answer of `invoice_detail` still gives finance and
+  the issuing seller the receiver's e-mail with no recorded look (no page
+  shows it); the law requires it on the document, so it was left (`access-control.md`, "The delivery
+  phone only on request"). A case
+  the role may not see shows "not found" but answers HTTP 200 (the page
+  draws it inside a streamed part).
+- **System health limits.** A message that will never be resent keeps its
+  line red, because `/mensajes` has no way to set one aside. Failed
+  sign-ins from the phone apps are not counted (they sign in without the
+  websites' server). After a phone build is removed on the Versiones panel,
+  the form above it still shows its earlier success message until the page
+  is reloaded.
+- **Error reports from the phone apps** wait for store version 0.2.0 (a
+  native module). Source maps are not uploaded, so a report names the
+  built file, not the source line. Checked in Chromium only; the page that
+  replaces the whole layout on a failure (`global-error`) only by a unit
+  test.
+- **Nothing of wave 9 has run** on the hosted project, against real Sentry,
+  on Vercel or on a phone. It was checked on this machine only (see "How it
+  was checked").
 - **The Régimen Simplificado notice** on the listings of sellers in that
   regime (compliance §3). No screen of the shop reads `sellers.tax_regime`.
   It is needed only if owner decision D27 admits such sellers.
@@ -1237,7 +1555,12 @@ ones worth knowing about:
   the support desk and the screens for system health and versions live
   inside the staff console; error and outage alerts go through your
   existing Sentry account on its free plan, with personal data and the
-  delivery code removed before anything is sent. Neither is built.
+  delivery code removed before anything is sent. Both are built and merged
+  in wave 9, not on the preview yet; mine while building are in decisions
+  56, 57 and 61 to 68 (among them: the delivery code never reaches staff in
+  either direction, the targets live only in the database, an answer's
+  text never travels in a message, `health_ping` answers nothing but "ok",
+  and one rule for the build's commit).
 - **Your decision of 24 and 27 November 2026 on the look**
   ([decision 58](docs/02-architecture/decisions.md#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)):
   the direction "Carreta". Mine around it: the new names are added beside
@@ -1881,25 +2204,33 @@ Found while building or reviewing; none is fixed by pretending otherwise.
     through the web export only. On the hosted preview (27 November 2026)
     the database parts and the four web apps were checked, and the store
     build's calls parsed; see "How it was checked".
-  - The console's staff-cancel form still says of the reason "El cliente lo
-    ve en su pedido". Since `084600` that is not true: the shopper never
-    sees it. Not fixed.
+  - The console's staff-cancel form said of the reason "El cliente lo ve en
+    su pedido", untrue since `084600`. Wave 9 changes the hint to say only
+    staff see it; the preview's console (`12ec48c`) still says the old
+    words until it is deployed again.
   - An order staff stop before it leaves is cancelled at check-in for the
-    database's own reason, so the shopper reads "Cancelamos su pedido porque
-    los paquetes regresaron sin entregarse" (the parcel never left the
-    warehouse), not the generic words of a staff cancellation. The staff's
-    typed reason is never shown to the shopper.
-  - `cart_lines` answers with the shop's name, price, stock, delivery method
-    and handling days for an active offer of a product that is not public,
-    when the caller knows the offer's id. The header of `084600` says such a
-    line returns only its id. Low severity (random ids, a delisted
-    product); found by the outside attack of 27 November 2026, not fixed.
-  - A shopper who cancels through the API with a text of their own reads no
-    reason on the order afterwards, so the page uses the words of a staff
-    cancellation. The shop and the phone app always send the fixed text, so
-    no screen is affected. Reported by the same attack; not re-checked.
-  - In the simulation a refund can show `completed_at` a few milliseconds
-    before `requested_at`. Reported by the same attack; not re-checked.
+    database's own reason. Since `085000` (wave 9, not on the preview yet)
+    that reason is "Los paquetes no salieron de la bodega": the shopper
+    reads "Cancelamos su pedido antes de que saliera de nuestra bodega",
+    the parcel "No salió de la bodega" and its history "Paquete: no salió de
+    la bodega", instead of "Devuelto a la bodega". On the preview the shopper
+    still reads that the parcels came back. The staff's typed reason is
+    never shown to the shopper.
+  - `cart_lines` answered with the shop's name, price, stock, delivery
+    method and handling days for an active offer of a product that is not
+    public, when the caller knew the offer's id (found by the outside attack
+    of 27 November 2026). `085000` fixes it: such a line is its id alone,
+    by the product page's rule, and `checkout_quote` no longer counts the
+    handling days of a line it cannot sell. Not on the preview yet, where
+    the hole stays open until it is applied.
+  - A shopper who cancelled through the API with a text of their own read
+    no reason on the order afterwards. `085000` stores "Cancelado por el
+    cliente" for any cancellation by the order's owner and rewords the
+    orders cancelled before it, once. Not on the preview yet.
+  - In the simulation a refund could show `completed_at` a few milliseconds
+    before `requested_at` (two clocks). `085000` makes `completed_at` never
+    earlier; refunds made before it keep their times. Not on the preview
+    yet.
 
 ## Running it
 

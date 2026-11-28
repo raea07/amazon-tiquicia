@@ -1,6 +1,13 @@
 import { brand } from "@yuntera/brand";
-import { DEFAULT_RANKING } from "@yuntera/core";
+import {
+  COMPLAINT_PROMISE,
+  DEFAULT_RANKING,
+  REFUND_TIME,
+  SERVICE_DAYS_NOTE,
+  SERVICE_HOURS_TEXT,
+} from "@yuntera/core";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Ayuda",
@@ -16,7 +23,9 @@ const percent = (value: number) => `${Math.round(value * 100)} %`;
  * is honest about what it does; they must be reviewed by a Costa Rican lawyer
  * before launch. The ranking explanation reads its numbers from the same
  * constants the code uses, so it cannot drift from what actually happens; the
- * offer order is described in words (packages/core/src/offers.ts).
+ * offer order is described in words (packages/core/src/offers.ts). The
+ * service hours come from SERVICE_HOURS in packages/core/src/service-times.ts,
+ * the calendar the support desk counts its targets on.
  */
 export default function HelpPage() {
   const ranking = DEFAULT_RANKING.weights;
@@ -77,8 +86,8 @@ export default function HelpPage() {
               nosotros lo contamos desde la entrega, que nunca es menos.
             </li>
             <li>
-              <strong>Reembolso:</strong> en un máximo de 8 días naturales, por el mismo medio con
-              el que pagó.
+              <strong>Reembolso:</strong> en un máximo de {REFUND_TIME}, por el mismo medio con el
+              que pagó.
             </li>
             <li>
               <strong>Garantía:</strong> todo producto tiene al menos 30 días hábiles de garantía
@@ -93,14 +102,23 @@ export default function HelpPage() {
         </section>
 
         <section>
+          <h2 id="horario">Horario de atención</h2>
+          <p data-testid="service-hours">{SERVICE_HOURS_TEXT}</p>
+          <p>{SERVICE_DAYS_NOTE}</p>
+        </section>
+
+        <section>
           <h2 id="reclamos">Presentar un reclamo</h2>
           <p>
-            Escríbanos a{" "}
+            Use el{" "}
+            <Link className="text-link underline" href="/reclamo">
+              formulario de reclamos
+            </Link>
+            ; desde la página de su pedido ya lleva el número. También puede escribirnos a{" "}
             <a className="text-link underline" href={`mailto:${brand.support.email}`}>
               {brand.support.email}
-            </a>{" "}
-            con el número de su pedido. Respondemos en un máximo de 2 días hábiles. Reclamar no
-            tiene costo.
+            </a>
+            . {COMPLAINT_PROMISE}
           </p>
           <p>
             Si no queda conforme con nuestra respuesta, puede acudir a la Comisión Nacional del

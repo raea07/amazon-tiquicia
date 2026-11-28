@@ -3,7 +3,7 @@
 **What this is.** Every question the strategy documents, the marketing pieces and the November research ask the owner, each asked once, in the order the answers are needed. Written 24 November 2026.
 **How to answer.** Reply like "D4 A, D10 D". "ok" accepts every recommended option of one group, for example "ok before the pilot". An answer is recorded in `docs/02-architecture/decisions.md`.
 **Where they come from.** [Go-to-market](go-to-market.md), [roll-out plan](rollout-plan.md), [team structure](team-structure.md), [pricing strategy](pricing-strategy.md), the [marketing pieces](../../marketing/README.md) and the research in [market and costs](../research/market-and-costs-2026-11.md), [support and system-health tools](../research/support-and-system-health-tools.md) and [English translation](../research/english-translation-plan.md). Those documents point here instead of asking.
-**Count.** 54 numbers: 4 already decided, 5 needed now, 2 the builders do unless you object, 31 before the pilot with real money, 10 before the open launch, 2 later. A number never changes once given, so the list is not in number order.
+**Count.** 58 numbers: 7 already decided, 5 needed now, 3 the builders do unless you object, 31 before the pilot with real money, 10 before the open launch, 2 later. A number never changes once given, so the list is not in number order.
 
 Amounts are colones a month unless stated, from the document named; US dollars at ₡450. Every amount is an estimate or an assumption, as its source says. Questions for the lawyer and the accountant are separate: they are in [compliance](../05-security-compliance/compliance-costa-rica.md) §9 and §10 and in [open questions](../08-open-questions.md) 67 to 82. A decision that waits on one names it.
 
@@ -18,6 +18,12 @@ Amounts are colones a month unless stated, from the document named; US dollars a
 **D3. Do new Android test builds reach testers without a click?** Decided 23 November 2026: yes, from the first Android release on. The owner made that first release on 23 November 2026, and the build setting was changed on 24 November 2026. Google may refuse such a build before its first review of the app (not verified); the build then arrives as a draft. From: `STATUS.md`, "What needs you", item 11, step 7; [store testing](../07-deployment/store-testing.md) §7. Changing the build setting is the builders' work.
 
 **D50. Which error tracker?** Decided 24 November 2026: Sentry, on its free plan, in the owner's existing account. Only projects whose names start with yuntera are created there; names, phones, e-mails and addresses are removed before anything is sent; alerts arrive by e-mail. The four websites come first; the phone apps follow with their next version. Cost ₡0 now; US$26 a month on a yearly plan (₡11,700) once a second developer joins (support research §2.4). From: support research §3.3, question 5. Waits on it: the error-tracking build.
+
+**D55. Does the staff order page show the delivery phone only on request?** Decided 27 November 2026: A. The order page hides the phone behind the same "Mostrar contacto" with a reason, and every look is on the audit trail: one rule for every screen. From: the support desk build (wave 9). Built in wave 9 (migration `085000`): the console's order page shows the delivery phone to support, operations and administrators only after a reason, and Auditoría records who looked, at which order and why; finance opens the order without it. Drivers keep the phone on their own stops, which they need at the door. Recorded in `docs/03-data/access-control.md`.
+
+**D56. What are the service hours, and does Saturday count as a working day?** Decided 27 November 2026: A. Monday to Friday 08:00 to 17:00 and Saturday 08:00 to 12:00, Costa Rica time, with Saturday a working day for the answer targets; Sunday and public holidays closed. The legal withdrawal and warranty periods keep counting Monday to Friday. From: [customer service](../06-operations/customer-service.md), "Service hours" and "Response targets"; the support desk build (wave 9). Built in wave 9: the desk's own calendar in `private.case_due`, the hours on the shop's and the shopper app's Ayuda (the app's text reaches phones with the next store build); recorded as decision 69 in `docs/02-architecture/decisions.md`.
+
+**D57. In what order is the look rebuilt?** Decided 27 November 2026: shoppers first, in four stages. 1, the foundation. 2, the shopper website and the shopper phone app, with English, released as store version 0.2.0. 3, the seller website and the seller phone app. 4, the staff console, the field website, the driver app and the warehouse app. From: the design review (the Carreta look, decision 58) and its specification, `docs/brand/system/SISTEMA.md`. Waits on it: every stage of the rebuild after the foundation.
 
 ---
 
@@ -68,6 +74,8 @@ Waits on it: the English work and the English columns of the marketing pieces (A
 **D5. Bug reports and releases.** The builders keep bug reports in the code repository's free issue list, follow a one-page checklist before each release, and add a console page that shows which version runs. Cost ₡0. The other option was a bought test tool (price not researched). From: support research §3.3, question 3.
 
 **D8. English web addresses.** English pages keep today's addresses with `/en` in front, so every link already sent keeps working. The other option was translated addresses, which needs a second set of links. From: English research §7, question 4.
+
+**D58. How is noon written in the service hours?** The builders write "los sábados de 8 a. m. al mediodía" in the hours sentence on the shop's and the shopper app's Ayuda and in the console's monthly report, together with the shopper pages of stage 2 of the rebuild. Today the sentence reads "12 p. m.", which some people read as midnight. Every other time keeps the clock form ("2 p. m."). The other options were "12 m. d." and leaving "12 p. m.". From: the second outside walk of the support desk build (wave 9), 28 November 2026.
 
 ---
 

@@ -19,6 +19,8 @@ const { chromium, request } = require("playwright");
 const web = require("../lib/web.cjs");
 const ops = require("../lib/ops.cjs");
 const fieldApp = require("../lib/field.cjs");
+const kit = require("../lib/kit.cjs");
+const { word } = require("../lib/words.cjs");
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const API = process.env.API_URL || "http://127.0.0.1:54321";
 const KEY = process.env.API_KEY || "sb_publishable_local_development_only";
@@ -91,9 +93,7 @@ async function as(email) {
       ...extra,
     });
   const noSideways = async (page, label) => {
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
+    const overflow = await kit.overflowPx(page);
     log(`${label}: overflow px`, overflow);
     check(overflow <= 0, `${label} scrolls sideways at 390 px`);
   };
@@ -138,6 +138,24 @@ async function as(email) {
 
   // Tab A, reloaded: the claim waits for a decision and can be withdrawn.
   await web.openOrder(a, target.number, "load");
+  // A return request is named as a return, not as a complaint (wave 9: the
+  // word «Reclamo» belongs to the complaint form).
+  const before = await web.returnRequestText(a, title);
+  check(
+    /Devolución por producto dañado/.test(before) && !/Reclamo por/.test(before),
+    "the request is named «Devolución por producto dañado»",
+  );
+  // The return's case on the same page gives the day it is resolved by, and
+  // never a second answer time beside the line's «2 horas hábiles».
+  const cases = await web.orderCasesText(a);
+  const card =
+    /Devolución [0-9A-F]{8}.*?(?= (?:Reclamo|Devolución|Reporte|Consulta) [0-9A-F]{8}|$)/.exec(
+      cases,
+    )?.[0] ?? "";
+  check(
+    card.includes("lo resolvemos a más tardar el") && !card.includes("respondemos"),
+    `the return's case says when it is resolved, not a second answer time (${card})`,
+  );
   const opener = web.withdrawOpener(a, title);
   const box = await opener.boundingBox();
   check(box && box.height >= 44, `the withdraw opener is at least 44 px tall (${box?.height})`);
@@ -156,6 +174,41 @@ async function as(email) {
   );
   await a.screenshot({ path: SHOTS + "/fu3-withdrawn.png", fullPage: true });
   await noSideways(a, "order page after withdrawing");
+
+  // Asked again and approved in Atención without a note: the case card says
+  // it is under review and shows the decision, as the order line does, never
+  // «Por responder» (second outside check of wave 9 part 3).
+  await web.requestReturn(a, title, {
+    kind: "damaged",
+    quantity: 1,
+    reason: "La caja llegó abierta y aplastada.",
+  });
+  await web.returnReceived(a);
+  const staff = await as("central@yuntera.example");
+  const queued = (await staff.rpc("ops_care_queues")).returns.find(
+    (r) => r.order_number === target.number && r.status === "requested",
+  );
+  check(queued, "the new request waits in Atención");
+  check(
+    (await staff.rpc("ops_decide_return", { p_return_id: queued.id, p_approve: true })) === true,
+    "approved without a note",
+  );
+  await staff.dispose();
+  await web.openOrder(a, target.number, "load");
+  const decided = await web.orderCasesText(a);
+  const decidedCard =
+    /Devolución [0-9A-F]{8}.*?(?= (?:Reclamo|Devolución|Reporte|Consulta) [0-9A-F]{8}|$)/.exec(
+      decided,
+    )?.[0] ?? "";
+  const shopperSees = { viewer: "shopper" };
+  check(
+    decidedCard.includes(word("cases", "open", { ...shopperSees, answered: true })) &&
+      decidedCard.includes(`${word("return_requests", "approved", shopperSees)} (desde el`) &&
+      !decidedCard.includes(word("cases", "open", shopperSees)) &&
+      !decidedCard.includes("Todavía no hay respuesta."),
+    `the approved return's case reads as answered, with the decision (${decidedCard})`,
+  );
+  await noSideways(a, "order page after the approval");
   await shop.close();
 
   // ── 2. The district of each stop, in the field app ──────────────────────

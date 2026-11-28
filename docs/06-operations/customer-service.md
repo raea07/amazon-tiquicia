@@ -21,11 +21,33 @@ Targets and thresholds are **assumptions to validate** in the pilot.
 | Phone             | Outbound, when writing is not working        | No inbound call centre in the pilot                                                                                                                                              |
 | Seller support    | WhatsApp and email, separate number or label | Sellers and shoppers are not mixed in one queue                                                                                                                                  |
 
-Hours in the pilot: Monday to Saturday, the same days deliveries run. The hours
-are published; outside them an automatic reply says when a person will answer.
+Service runs Monday to Saturday, the same days deliveries run, at the hours
+below. The hours are published on the shop's help page and in the shopper
+app's help screen; outside them an automatic reply says when a person will
+answer.
 
 Every conversation is linked to an order or an account and summarised in a
 note, so the next person does not ask the shopper to repeat themselves.
+
+## Service hours
+
+Decided by the owner on 27 November 2026 (D56), in Costa Rica time:
+
+| Day       | Opens  | Closes |
+| --------- | ------ | ------ |
+| Monday    | 08:00  | 17:00  |
+| Tuesday   | 08:00  | 17:00  |
+| Wednesday | 08:00  | 17:00  |
+| Thursday  | 08:00  | 17:00  |
+| Friday    | 08:00  | 17:00  |
+| Saturday  | 08:00  | 12:00  |
+| Sunday    | Closed | Closed |
+
+Public holidays (Operación → Feriados) are closed, a holiday on a Saturday
+included. The shopper reads: "Atendemos de lunes a viernes de 8 a. m. a
+5 p. m. y los sábados de 8 a. m. a 12 p. m." This table, `SERVICE_HOURS`
+in `packages/core/src/service-times.ts` and `private.desk_week` in the
+database are kept equal by a test.
 
 ## Response targets
 
@@ -38,9 +60,32 @@ note, so the next person does not ask the shopper to repeat themselves.
 | Payment question                                            | 2 working hours                                  | 1 working day                                                 |
 | Seller question                                             | 1 working day                                    | 3 working days                                                |
 | Formal complaint                                            | Acknowledged in 1 working day                    | Written answer within 5 working days                          |
+| Any other question                                          | 1 working day                                    | 5 working days                                                |
 
-Being late against these targets is itself an exception that appears in the
-operations queue.
+Being late against these targets is itself an exception: the case says
+"Atrasado" in Casos, and Hoy and Salud del sistema count it.
+
+These targets are the rows of `private.case_targets` in the database, which
+computes every due date; the words shoppers read come from
+`packages/core/src/service-times.ts`, and a test keeps this table, those rows
+and those words equal. A return for a damaged, wrong or warranty item takes
+the "Wrong, damaged or missing item" row; a report about a listing or review
+takes the complaint's. Every target counts on the desk's own calendar, the
+service hours above: **a working day** is Monday to Saturday, without the
+holidays under Operación → Feriados, and a target in working days ends at
+midnight Costa Rica time of the last one, the day the case opens not
+counted; a **working hour** counts inside the hours of a working day
+(08:00 to 17:00, on Saturday 08:00 to 12:00), and what is left at closing
+time carries to the opening of the next working day. A case filed on Friday
+at 16:00 with 2 working hours is due on Saturday at 09:00; one filed on
+Saturday at 11:00 is due on Monday at 09:00, and one filed on Sunday on
+Monday at 10:00. Minutes count the clock from the moment the desk is open:
+a contact recorded while it is closed counts its 15 minutes from the next
+opening (Sunday 10:00 is due on Monday at 08:15). "Same day" is the end of
+the day the desk is first open: a contact recorded on Friday at 22:15 is
+due by the end of Saturday, one on Sunday by the end of Monday. Calendar
+days count the calendar, whatever the hours. The legal periods (withdrawal,
+warranty) keep counting Monday to Friday, as the law's _días hábiles_.
 
 ## Tone
 
@@ -180,9 +225,14 @@ suspend an account; a suspended seller is told why and can appeal.
 The law requires a free complaint mechanism, and Ley 10946 will add an internal
 complaint system for platform decisions from about mid-2027.
 
-1. **How to complain.** A form linked from every page footer and every order,
-   and by email or WhatsApp. Free, in Spanish, no account needed to complain
-   about an order if the shopper has the order number.
+1. **How to complain.** A form linked from every page footer and every order
+   (`/reclamo` on the website, "Presentar un reclamo" in the shopper app),
+   and by email or WhatsApp. Free, in Spanish. The aim is that no account is
+   needed to complain about an order with its number; **today the form needs
+   an account** (the database's `file_complaint` requires one). A complaint
+   that arrives by WhatsApp, phone or e-mail is recorded by staff with
+   **Registrar un contacto** (topic "Reclamo formal") and gets the same
+   targets.
 2. **Acknowledgement** within 1 working day, with a reference number.
 3. **A written answer** within 5 working days: what was found, what Yuntera
    will do, and how to escalate.
@@ -202,6 +252,56 @@ misleading. A person reviews each report, records the decision and the reason,
 and tells the reporter and the seller. Reviews are removed only for illegal
 content, personal data or irrelevance, never for being negative: the law
 requires that negative reviews be published.
+
+## Working cases in the console
+
+Every request has a case under **Casos** in the staff console. Complaints,
+return requests and content reports open one by themselves. A WhatsApp,
+phone or e-mail conversation is recorded with **Registrar un contacto** on
+the order's page (or the customer's page when no order is involved), with
+the channel, the topic and a one-line summary. The topic sets the targets
+above. The case shows when the first response and the resolution are due.
+Its stamp says where it stands: "Por responder" until someone answers, then
+"En revisión", "Respondido" once closed; "Vence pronto" or "Atrasado" when
+it is near or past its due time.
+
+1. Open the oldest case first. Use **Asignarme el caso** so colleagues know
+   who has it.
+2. Write what you found in **Nota interna**. The customer never sees notes.
+   Never write the delivery code. Never ask a customer for it, and never
+   note it down or pass it on in any form (words, a phone number, a
+   message to a colleague): only the customer holds it. The console refuses
+   a note, an answer, a contact summary, or an answer or note written in
+   Atención, that holds it, saves nothing of that step, records the refusal
+   on Auditoría, and after three refusals in an hour stops you writing for
+   that hour. Four-digit numbers count too: after 20 in an hour, write
+   without them or wait.
+3. Answer in **Respuesta al cliente**. Start from **Usar una respuesta
+   guardada** when one fits, then adjust it. The customer reads the answer in
+   their account ("Sus consultas") and on the order's page; a message tells
+   them an answer is waiting, never what it says.
+4. Use **Responder y cerrar** when nothing more is needed. **Responder** keeps
+   the case open. A return or a report is decided in **Atención**: its case
+   closes by itself then, so only **Responder** is offered. A closed case can
+   be reopened, and it then counts as reopened in the monthly report.
+5. **Ver el cliente** shows one customer's orders, returns, complaints and
+   cases. Their phone and e-mail appear only with **Mostrar contacto**, which
+   asks why; the reason is recorded on Auditoría. If a customer typed their own
+   delivery code into a complaint, staff read it as "••••". The order's page
+   shows the recipient's delivery phone the same way: **Mostrar contacto** in
+   its delivery block (support, operations and administrators) asks why the
+   phone is needed, shows it once, and Auditoría records who looked, at which
+   order and why.
+6. Review **Informe del mes** on the first working day of each month: cases by
+   type, first responses on time, complaints answered within 5 working days,
+   refunds within the legal period, reopened cases.
+
+Who reads which case: support and administrators every case; operations the
+cases tied to an order; finance payments and refunds; catalogue staff the
+reports about listings. Only support and administrators answer, assign,
+reopen, record contacts and reveal a customer's contact; operations may also
+reveal an order's delivery phone. When a customer deletes their
+account, the text of their cases is erased and an open contact closes.
 
 ## What support is measured on
 
