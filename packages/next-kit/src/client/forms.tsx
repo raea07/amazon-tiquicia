@@ -5,14 +5,20 @@ import {
   Button,
   type ButtonSize,
   type ButtonVariant,
+  buttonKindOf,
+  buttonSizeOf,
+  CarretaButton,
+  FieldInput,
+  SWITCHES,
   TextAreaField,
   TextField,
 } from "@yuntera/ui";
 import Link from "next/link";
-import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "../types";
 import { ConfirmEmailPanel, PasswordRules } from "./account-forms";
+import { FormResult, PasswordField } from "./fields";
 import { HumanCheck } from "./human-check";
 
 type FormAction = (previous: ActionState, formData: FormData) => Promise<ActionState>;
@@ -20,6 +26,11 @@ type FormAction = (previous: ActionState, formData: FormData) => Promise<ActionS
 /**
  * A submit button that disables itself while its form is being sent, so a
  * double tap cannot submit twice, and says so to screen readers.
+ *
+ * The adapter of §5.1: when packages/ui switches `Button` to Carreta
+ * (`SWITCHES.button`), this renders the Carreta button with the mapped kind
+ * and size, and `pendingLabel` as its `loading` words (aria-busy, the 2 px bar,
+ * the width kept). Until then it keeps today's look, like every other button.
  */
 export function SubmitButton({
   children,
@@ -39,6 +50,22 @@ export function SubmitButton({
   value?: string;
 }) {
   const { pending } = useFormStatus();
+  if (SWITCHES.button) {
+    return (
+      <CarretaButton
+        type="submit"
+        kind={buttonKindOf(variant)}
+        size={buttonSizeOf(size)}
+        block={block}
+        name={name}
+        value={value}
+        disabled={pending}
+        loading={pending ? pendingLabel : undefined}
+      >
+        {children}
+      </CarretaButton>
+    );
+  }
   return (
     <Button
       type="submit"
@@ -55,11 +82,13 @@ export function SubmitButton({
   );
 }
 
-/** Shows the result of the last submission. Errors are announced immediately. */
+/**
+ * Shows the result of the last submission. Errors are announced immediately.
+ * The adapter of §2.5.6: it renders `FormResult` (§5.26), a Carreta `Notice`
+ * that takes the focus when a new answer arrives.
+ */
 export function FormMessage({ state }: { state: ActionState }) {
-  if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (state.ok) return <Alert tone="success">{state.ok}</Alert>;
-  return null;
+  return <FormResult state={state} />;
 }
 
 const initial: ActionState = {};
@@ -142,6 +171,7 @@ export function SignInForm({
   notice?: string | null;
 }) {
   const [state, formAction] = useActionState(action, initial);
+  const formId = useId();
   if (state.step === "confirm-email" && state.values?.email) {
     return (
       <ConfirmEmailPanel
@@ -159,7 +189,8 @@ export function SignInForm({
         </Alert>
       ) : null}
       <input type="hidden" name="siguiente" value={returnTo} />
-      <TextField
+      <FieldInput
+        id={`${formId}-email`}
         label="Correo electrónico"
         name="email"
         type="email"
@@ -167,10 +198,13 @@ export function SignInForm({
         inputMode="email"
         defaultValue={state.values?.email}
       />
-      <TextField
+      {/* §5.34: «Mostrar» / «Ocultar» in the field's row. */}
+      <PasswordField
+        id={`${formId}-password`}
         label="Contraseña"
+        showLabel="Mostrar"
+        hideLabel="Ocultar"
         name="password"
-        type="password"
         autoComplete="current-password"
       />
       <HumanCheck resetKey={state} />

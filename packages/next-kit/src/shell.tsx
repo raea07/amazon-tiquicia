@@ -1,35 +1,55 @@
 import type { AppId } from "@yuntera/brand";
-import { YunteraLogo } from "@yuntera/ui";
+import { BAND_RING, cx, Lockup, type LockupProps, SkipLink, TYPE, YunteraLogo } from "@yuntera/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HeaderHeight } from "./client/measure";
+import { ToolFrame } from "./client/tool-frame";
+import { HEADER_ID } from "./heads";
+
+export { AppBar, type AppBarProps, BAR_LINK, HEADER_ID, PageHeader, Stat } from "./heads";
+export { SystemStories, type SystemStoriesProps } from "./stories/book";
+export {
+  type CarretaDataTableProps,
+  DataTable,
+  type DataTableColumn,
+  type DataTableProps,
+  type DataTableSelection,
+  type DataTableSort,
+  type LegacyDataTableProps,
+} from "./table";
 
 /**
- * The frame every back-office app shares: skip link, a header with the app's
- * lockup, a slot for who is signed in, a row of sections, then the page.
+ * The frame every back-office app shares today: skip link, a header with the
+ * app's lockup, a slot for who is signed in, a row of sections, then the page.
+ * Its layout stays until each app moves to `ToolShell` (step 3); the skip
+ * link is the Carreta `SkipLink`, and the header's height is measured into
+ * `--yt-header-h` so a focused control never hides under it (§2.3).
  *
  * `account` and `nav` usually depend on the signed-in person, so pass them
  * already wrapped in <Suspense>; the frame itself is static.
+ *
+ * The two words keep today's Spanish defaults; a moved app passes them from
+ * its messages (§19.6).
  */
 export function AppShell({
   app,
   account,
   nav,
   children,
+  skipLabel = "Saltar al contenido",
+  navLabel = "Secciones",
 }: {
   app: AppId;
   account?: ReactNode;
   nav?: ReactNode;
   children: ReactNode;
+  skipLabel?: string;
+  navLabel?: string;
 }) {
   return (
     <>
-      <a
-        href="#contenido"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:shadow-md"
-      >
-        Saltar al contenido
-      </a>
-      <header className="sticky top-0 z-30 border-b border-border bg-surface">
+      <SkipLink href="#contenido" label={skipLabel} />
+      <header id={HEADER_ID} className="sticky top-0 z-30 border-b border-border bg-surface">
         <div className="shell flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
           <Link href="/" className="rounded-md">
             <YunteraLogo app={app} size={26} />
@@ -37,11 +57,12 @@ export function AppShell({
           <div className="flex min-h-11 items-center gap-3 text-sm">{account}</div>
         </div>
         {nav ? (
-          <nav aria-label="Secciones" className="shell overflow-x-auto">
+          <nav aria-label={navLabel} className="shell overflow-x-auto">
             {nav}
           </nav>
         ) : null}
       </header>
+      <HeaderHeight id={HEADER_ID} />
       <main id="contenido" className="flex-1">
         {children}
       </main>
@@ -49,93 +70,81 @@ export function AppShell({
   );
 }
 
-/** A page's title row: heading, optional explanation, optional actions on the right. */
-export function PageHeader({
-  title,
-  children,
-  actions,
-}: {
-  title: string;
-  children?: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-3xl font-bold">{title}</h1>
-        {children ? <p className="mt-1 max-w-2xl text-ink-muted">{children}</p> : null}
-      </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
-    </div>
-  );
-}
+// ── The Carreta frame of the seller centre and the console (§7) ─────────────
 
-/** One number with its label, for the top of a dashboard. */
-export function Stat({
-  label,
-  value,
-  hint,
-  tone,
-  "data-testid": testId,
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  tone?: "warning" | "danger";
-  /** A stable hook for the browser journeys (SISTEMA §20.5). */
-  "data-testid"?: string;
-}) {
-  return (
-    <div
-      data-testid={testId}
-      className={`rounded-lg border bg-surface p-4 ${
-        tone === "danger"
-          ? "border-danger"
-          : tone === "warning"
-            ? "border-warning"
-            : "border-border"
-      }`}
-    >
-      <p className="text-sm text-ink-muted">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold tabular-nums">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-ink-muted">{hint}</p> : null}
-    </div>
-  );
-}
+export type ToolShellProps = {
+  /** vende (cacao) or central (noche). */
+  app: "seller" | "ops";
+  /** §19.6: «Saltar al contenido». */
+  skipLabel: string;
+  /** The lockup in the bar (descriptor «vende» or «central»), drawn on the band. */
+  lockup: Omit<LockupProps, "onBand">;
+  /** Under the lockup: the shop name and «Cambiar de tienda», or the person and their role. */
+  who?: ReactNode;
+  /** The sections: a `SideNav`. */
+  nav: ReactNode;
+  /** The end of the side bar: «Su cuenta · Salir». */
+  foot?: ReactNode;
+  /** The phone bar's button that opens the sections («Secciones»). */
+  openLabel: string;
+  /** The drawer's «Cerrar». */
+  closeLabel: string;
+  children: ReactNode;
+};
+
+const APP_BAND: Record<ToolShellProps["app"], string> = {
+  seller: "bg-(--yt-app-seller)",
+  ops: "bg-(--yt-app-ops)",
+};
 
 /**
- * A data table that stays usable on a phone: it scrolls sideways inside its
- * own frame instead of pushing the page wider than the screen.
+ * The work tools' frame (§7, `consola.html`, `vende-inicio.html`): from 900 px
+ * a 248 px side bar in the app's colour with the lockup, who is signed in,
+ * the grouped sections and the account at the bottom; under 900 px a top bar
+ * in the app's colour with the lockup and «Secciones», which opens the same
+ * side bar as a drawer (focus kept inside, Escape closes, focus returned).
  */
-export function DataTable({
-  caption,
-  head,
+export function ToolShell({
+  app,
+  skipLabel,
+  lockup,
+  who,
+  nav,
+  foot,
+  openLabel,
+  closeLabel,
   children,
-}: {
-  /** Read by screen readers; not shown. */
-  caption: string;
-  head: string[];
-  children: ReactNode;
-}) {
+}: ToolShellProps) {
   return (
-    // `relative` keeps absolutely positioned content (such as screen-reader-only
-    // text) inside the scroller instead of widening the page.
-    <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-border bg-surface-muted text-xs uppercase tracking-wide text-ink-muted">
-            {head.map((label) => (
-              <th key={label} scope="col" className="px-4 py-3 font-semibold">
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="[&>tr:not(:last-child)]:border-b [&>tr]:border-border [&_td]:px-4 [&_td]:py-3 [&_td]:align-top">
-          {children}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <SkipLink href="#contenido" label={skipLabel} />
+      <ToolFrame
+        band={cx(APP_BAND[app], "text-(--yt-on-app)", BAND_RING.app)}
+        headerId={HEADER_ID}
+        openLabel={openLabel}
+        closeLabel={closeLabel}
+        bar={<Lockup {...lockup} onBand />}
+        side={
+          <>
+            <div className="hidden px-3 min-[900px]:block">
+              <Lockup {...lockup} onBand />
+            </div>
+            {who ? (
+              <div className={cx(TYPE.small, "border-b border-(--yt-on-app)/25 px-6 pt-1 pb-3")}>
+                {who}
+              </div>
+            ) : null}
+            {nav}
+            {foot ? (
+              <div className="mt-auto flex flex-wrap items-center gap-x-2 border-t border-(--yt-on-app)/25 px-6 pt-4">
+                {foot}
+              </div>
+            ) : null}
+          </>
+        }
+      >
+        {children}
+      </ToolFrame>
+    </>
   );
 }

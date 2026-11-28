@@ -14,7 +14,7 @@
  */
 
 /** «1 pedido», «2 pedidos»: a count with its noun, joined by U+00A0 (§3 rule 8). */
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const counted = (n: number, one: string, many: string) => `${n}\u00a0${n === 1 ? one : many}`;
 
 export const es = {
   /** The frame of every page (§7, §19.6). */
@@ -56,7 +56,8 @@ export const es = {
   form: {
     optional: "(opcional)",
     /** §5.4: «Revise 2 datos para continuar». */
-    errorSummary: (n: number) => `Revise ${n === 1 ? "1 dato" : `${n} datos`} para continuar`,
+    errorSummary: (n: number) =>
+      `Revise ${n === 1 ? "1\u00a0dato" : `${n}\u00a0datos`} para continuar`,
     saved: "Guardamos los cambios.",
   },
   /** §5.34 */

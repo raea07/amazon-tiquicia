@@ -57,11 +57,11 @@ describe("@yuntera/i18n", () => {
   });
 
   it("joins a count and its noun with a no-break space (§3 rule 8)", () => {
-    expect(t("es").bulk.chosen(2, "pedido", "pedidos")).toBe("2 pedidos elegidos");
-    expect(t("es").bulk.chosen(1, "producto", "productos")).toBe("1 producto elegido");
-    expect(t("en").bulk.chosen(3, "parcel", "parcels")).toBe("3 parcels chosen");
-    expect(t("es").form.errorSummary(1)).toBe("Revise 1 dato para continuar");
-    expect(t("es").form.errorSummary(2)).toBe("Revise 2 datos para continuar");
+    expect(t("es").bulk.chosen(2, "pedido", "pedidos")).toBe("2\u00a0pedidos elegidos");
+    expect(t("es").bulk.chosen(1, "producto", "productos")).toBe("1\u00a0producto elegido");
+    expect(t("en").bulk.chosen(3, "parcel", "parcels")).toBe("3\u00a0parcels chosen");
+    expect(t("es").form.errorSummary(1)).toBe("Revise 1\u00a0dato para continuar");
+    expect(t("es").form.errorSummary(2)).toBe("Revise 2\u00a0datos para continuar");
   });
 
   it("keeps the lockup descriptors in Spanish in English (§19.7)", () => {

@@ -7,7 +7,7 @@
 import type { Messages } from "../messages";
 import type { es } from "./es";
 
-const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const counted = (n: number, one: string, many: string) => `${n}\u00a0${n === 1 ? one : many}`;
 
 export const en: Messages<typeof es> = {
   shell: {
@@ -42,7 +42,8 @@ export const en: Messages<typeof es> = {
   },
   form: {
     optional: "(optional)",
-    errorSummary: (n: number) => `Check ${n === 1 ? "1 detail" : `${n} details`} to continue`,
+    errorSummary: (n: number) =>
+      `Check ${n === 1 ? "1\u00a0detail" : `${n}\u00a0details`} to continue`,
     saved: "We saved the changes.",
   },
   password: {
