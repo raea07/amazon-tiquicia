@@ -15,7 +15,7 @@
   "dependencies": {
     "jose": "6.2.18",
     "pg": "8.23.1",
-    "qrcode-generator": "1.5.2"
+    "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
     "@types/node": "^22",
