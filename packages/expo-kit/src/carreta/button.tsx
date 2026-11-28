@@ -27,7 +27,15 @@ import {
 } from "react-native";
 import { useTheme } from "../theme/provider";
 import type { Theme } from "../theme/tokens";
-import { focusVisible, PRESSED_SHIFT, rippleOf, textOf, withAlpha } from "./style";
+import {
+  focusVisible,
+  PRESSED_SHIFT,
+  ringStyle,
+  rippleOf,
+  textOf,
+  useFocusRing,
+  withAlpha,
+} from "./style";
 
 export type ButtonKind = "primary" | "outline" | "danger" | "onBand" | "ghostBand" | "linkButton";
 export const BUTTON_KINDS: readonly ButtonKind[] = [
@@ -152,6 +160,13 @@ function useButtonParts({
   return { theme, look, frame, label, inactive };
 }
 
+/**
+ * The icon and the label. While loading, the resting icon and label stay in
+ * place but unseen and unheard (they keep the button's width, §5.1 «width
+ * unchanged»), and the words of what is happening are drawn over them, with
+ * the 2 pt bar under them. Loading words longer than the label wrap between
+ * words inside that width.
+ */
 function Body({
   children,
   icon,
@@ -165,13 +180,25 @@ function Body({
   label: unknown;
   barColour: string;
 }) {
+  const busy = loading !== undefined;
   return (
     <>
-      {loading === undefined ? icon : null}
+      {icon && busy ? (
+        <View aria-hidden style={styles.unseen}>
+          {icon}
+        </View>
+      ) : (
+        icon
+      )}
       <View style={styles.labelBox}>
-        <Text style={label as never}>{loading ?? children}</Text>
-        {loading !== undefined ? (
-          <View aria-hidden style={[styles.loadingBar, { backgroundColor: barColour }]} />
+        <Text aria-hidden={busy || undefined} style={[label as never, busy ? styles.unseen : null]}>
+          {children}
+        </Text>
+        {busy ? (
+          <View style={styles.loadingLayer}>
+            <Text style={label as never}>{loading}</Text>
+            <View aria-hidden style={[styles.loadingBar, { backgroundColor: barColour }]} />
+          </View>
         ) : null}
       </View>
     </>
@@ -204,6 +231,9 @@ export function CarretaButton({
   // for the stories run's target check; native ignores it.
   const data = { dataSet: { kind, size } } as object;
   const android = Platform.OS === "android";
+  // The ring of a link-button: its style cannot be a function (see below), so
+  // focus is followed through onFocus and onBlur.
+  const linkRing = useFocusRing({ onFocus: props.onFocus, onBlur: props.onBlur });
 
   if (href !== undefined && !inactive) {
     return (
@@ -212,10 +242,17 @@ export function CarretaButton({
           role="link"
           testID={testID}
           {...data}
+          {...props}
+          onFocus={linkRing.onFocus}
+          onBlur={linkRing.onBlur}
           // One flat style object: on the web, Link (asChild) passes the
           // child's style straight to the DOM, which takes no function.
-          style={StyleSheet.flatten([styles.base, frame, style])}
-          {...props}
+          style={StyleSheet.flatten([
+            styles.base,
+            frame,
+            linkRing.visible ? ringStyle(look.ring) : null,
+            style,
+          ])}
         >
           <Body label={label} barColour={look.label} icon={icon}>
             {children}
@@ -241,14 +278,7 @@ export function CarretaButton({
           styles.base,
           frame,
           pressed && !android && !inactive ? PRESSED_SHIFT : null,
-          focused
-            ? {
-                outlineWidth: 3,
-                outlineStyle: "solid" as const,
-                outlineColor: look.ring,
-                outlineOffset: 2,
-              }
-            : null,
+          focused ? ringStyle(look.ring) : null,
           style,
         ];
       }}
@@ -279,7 +309,16 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
   },
-  labelBox: { flexShrink: 1, alignItems: "center", gap: 4 },
+  labelBox: { flexShrink: 1, alignItems: "center" },
+  unseen: { opacity: 0 },
+  loadingLayer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    gap: 4,
+  },
   loadingBar: { height: 2, alignSelf: "stretch", opacity: 0.7 },
   shade: { position: "absolute", left: 0, right: 0, top: 0, height: 3 },
 });

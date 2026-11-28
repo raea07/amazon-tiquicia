@@ -28,7 +28,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { useTheme } from "../theme/provider";
 import type { Theme } from "../theme/tokens";
 import { Icon, type IconName } from "./icon";
-import { focusVisible, rippleOf, textOf } from "./style";
+import { focusVisible, ringStyle, rippleOf, textOf, useFocusRing } from "./style";
 
 const ringOf = (colour: string) =>
   ({ outlineWidth: 3, outlineStyle: "solid", outlineColor: colour, outlineOffset: -6 }) as const;
@@ -359,6 +359,8 @@ export function Lockup({
   const c = theme.colors;
   const ink = onBand ? (bandText ?? c.onApp) : c.ink;
   const mark = onBand ? ink : c.brand;
+  // §2.3: on a coloured bar the ring takes the bar's own text colour.
+  const ring = useFocusRing();
   const body = (
     <>
       <MarkGlyph size={22} color={mark} />
@@ -380,7 +382,17 @@ export function Lockup({
   }
   return (
     <Link href={href} asChild>
-      <Pressable role="link" aria-label={label} testID={testID} style={styles.lockup}>
+      <Pressable
+        role="link"
+        aria-label={label}
+        testID={testID}
+        onFocus={ring.onFocus}
+        onBlur={ring.onBlur}
+        style={StyleSheet.flatten([
+          styles.lockup,
+          ring.visible ? ringStyle(onBand ? ink : c.focus) : null,
+        ])}
+      >
         {body}
       </Pressable>
     </Link>

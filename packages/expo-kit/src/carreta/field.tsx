@@ -26,7 +26,7 @@ import Svg, { Path } from "react-native-svg";
 import { useTheme } from "../theme/provider";
 import { CarretaButton } from "./button";
 import { Icon } from "./icon";
-import { textOf } from "./style";
+import { focusVisible, ringStyle, textOf } from "./style";
 
 export interface CarretaTextFieldProps extends Omit<TextInputProps, "style"> {
   /** §10.1: always visible above the field; never only a placeholder. */
@@ -237,7 +237,7 @@ export function Check({
       disabled={disabled}
       onPress={() => onChange(radio ? true : !checked)}
       testID={testID}
-      style={styles.check}
+      style={(state) => [styles.check, focusVisible(state) ? ringStyle(c.focus) : null]}
     >
       <Box on={checked} radio={radio} disabled={disabled} />
       <View style={styles.checkText}>
@@ -291,7 +291,7 @@ export function Choice({
       disabled={disabled}
       onPress={onSelect}
       testID={testID}
-      style={[
+      style={(state) => [
         styles.choice,
         {
           borderColor: selected ? c.primary : c.edge,
@@ -300,6 +300,7 @@ export function Choice({
           borderStyle: disabled ? "dashed" : "solid",
           backgroundColor: disabled ? c.band : c.page,
         },
+        focusVisible(state) ? ringStyle(c.focus) : null,
       ]}
     >
       <Box on={selected} radio disabled={disabled} />

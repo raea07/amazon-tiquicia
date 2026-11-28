@@ -137,9 +137,44 @@ describe.each(["light", "dark"] as const)("in %s", (scheme) => {
       scheme,
     );
     expect(html).toContain("Agregando…");
-    expect(html).not.toContain("Agregar al carrito");
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("height:2px");
+  });
+
+  it("Button: loading keeps the width (§5.1): the label stays in place, unseen and unheard", () => {
+    const resting = render(
+      <CarretaButton kind="primary" icon={<Icon name="carrito" size={20} color="#000000" />}>
+        {say("Agregar al carrito")}
+      </CarretaButton>,
+      scheme,
+    );
+    const busy = render(
+      <CarretaButton
+        kind="primary"
+        loading="Agregando…"
+        icon={<Icon name="carrito" size={20} color="#000000" />}
+      >
+        {say("Agregar al carrito")}
+      </CarretaButton>,
+      scheme,
+    );
+    // The element that gives the button its width is the resting label, in
+    // the flow, at the same type, while busy too: hidden from sight and from
+    // a screen reader.
+    const restingLabel = /<div dir="auto"[^>]*>Agregar al carrito<\/div>/.exec(busy)?.[0] ?? "";
+    expect(restingLabel).toContain('aria-hidden="true"');
+    expect(restingLabel).toContain("opacity:0");
+    expect(restingLabel).not.toContain("position:absolute");
+    // So is the icon: it keeps its room.
+    expect(busy).toMatch(/<div aria-hidden="true"[^>]*opacity:0;[^>]*><svg/);
+    // The loading words are drawn over the label, out of the flow.
+    expect(busy).toMatch(/position:absolute;[^"]*"><div dir="auto"[^>]*>Agregando…</);
+    // The accessible words are the loading words alone.
+    const heard = busy.replace(/<[^>]*aria-hidden="true"[^>]*>[^<]*<\/div>/g, "");
+    expect(words(heard)).toBe("Agregando…");
+    // At rest nothing is hidden and nothing is drawn over the label.
+    expect(resting).not.toContain("opacity:0");
+    expect(resting).not.toContain("position:absolute");
   });
 
   it("Button: with href it is a link", () => {

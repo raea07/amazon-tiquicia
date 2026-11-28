@@ -18,7 +18,8 @@
  *   those characters itself.
  */
 
-import { Platform, type TextStyle } from "react-native";
+import { useState } from "react";
+import { Platform, type TextStyle, type ViewStyle } from "react-native";
 import type { TextStep, Theme } from "../theme/tokens";
 
 export type StepName = keyof Theme["type"];
@@ -87,4 +88,34 @@ if (Platform.OS === "web" && typeof window !== "undefined") {
 /** True when a Pressable is focused and focus came from the keyboard (web export). */
 export function focusVisible(state: unknown): boolean {
   return keyboardFocus && (state as { focused?: boolean }).focused === true;
+}
+
+/** The 3 pt focus ring of §2.3; offset 2 outside a control, -6 inside a full-width row or bar. */
+export function ringStyle(colour: string, offset = 2): ViewStyle {
+  return { outlineWidth: 3, outlineStyle: "solid", outlineColor: colour, outlineOffset: offset };
+}
+
+/**
+ * The focus ring for a Pressable whose style cannot be a function: the child
+ * of an expo-router `Link asChild`, which on the web passes the child's style
+ * straight to the DOM and drops a style function. Focus is followed through
+ * the Pressable's own onFocus and onBlur (which Link keeps); `visible` is true
+ * while it is focused and focus came from the keyboard, as `focusVisible`.
+ * The caller's own onFocus and onBlur still run.
+ */
+export function useFocusRing<E = unknown>(
+  own: { onFocus?: ((event: E) => void) | null; onBlur?: ((event: E) => void) | null } = {},
+) {
+  const [focused, setFocused] = useState(false);
+  return {
+    visible: keyboardFocus && focused,
+    onFocus: (event: E) => {
+      setFocused(true);
+      own.onFocus?.(event);
+    },
+    onBlur: (event: E) => {
+      setFocused(false);
+      own.onBlur?.(event);
+    },
+  };
 }

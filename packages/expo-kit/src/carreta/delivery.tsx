@@ -11,7 +11,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { useTheme } from "../theme/provider";
 import { Icon } from "./icon";
-import { textOf } from "./style";
+import { focusVisible, ringStyle, textOf } from "./style";
 
 export interface WheelProps {
   /** §4.1 sizes: 24 strip, 32 route-line marker, 48 unpainted empty state. */
@@ -221,7 +221,14 @@ export function RouteLine({ form, label, stations, wheelLabel, testID }: RouteLi
             style={row ? styles.itemRow : null}
           >
             {station.onPress ? (
-              <Pressable role="link" onPress={station.onPress} style={styles.pressable}>
+              <Pressable
+                role="link"
+                onPress={station.onPress}
+                style={(state) => [
+                  styles.pressable,
+                  focusVisible(state) ? ringStyle(theme.colors.focus) : null,
+                ]}
+              >
                 {content}
               </Pressable>
             ) : (

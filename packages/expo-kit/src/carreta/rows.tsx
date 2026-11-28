@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useTheme } from "../theme/provider";
 import { Icon } from "./icon";
-import { rippleOf, textOf } from "./style";
+import { ringStyle, rippleOf, textOf, useFocusRing } from "./style";
 
 export interface RowProps {
   /** The row's words (bold when it opens something). */
@@ -56,6 +56,9 @@ export function Row({
   const theme = useTheme();
   const c = theme.colors;
   const opens = href !== undefined || onPress !== undefined;
+  // §2.3: the ring inside the row (it runs to the screen's edges), followed
+  // through onFocus and onBlur because a row inside a Link takes no style function.
+  const ring = useFocusRing();
   const weight = emphasis === "term" ? "400" : opens || emphasis === "strong" ? "600" : "400";
   const frame: ViewStyle = {
     ...styles.row,
@@ -97,13 +100,16 @@ export function Row({
       testID={testID}
       aria-label={accessibilityLabel}
       android_ripple={Platform.OS === "android" ? rippleOf(theme) : undefined}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
       // A static style inside a Link: Link (asChild) drops a style function on the web.
       style={
         href !== undefined
-          ? frame
+          ? StyleSheet.flatten([frame, ring.visible ? ringStyle(c.focus, -6) : null])
           : ({ pressed }) => [
               frame,
               pressed && Platform.OS !== "android" ? { backgroundColor: c.band } : null,
+              ring.visible ? ringStyle(c.focus, -6) : null,
             ]
       }
     >

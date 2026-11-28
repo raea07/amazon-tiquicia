@@ -16,7 +16,9 @@ import {
   buttonSizeOf,
 } from "../carreta/adapters";
 import { CarretaButton, type CarretaButtonProps } from "../carreta/button";
-import { colors, radius, touchTarget } from "../theme/tokens";
+import { focusVisible, ringStyle, useFocusRing } from "../carreta/style";
+import { useTheme } from "../theme/provider";
+import { colors, radius } from "../theme/tokens";
 import { Text } from "./text";
 
 export type { ButtonSize, ButtonVariant };
@@ -89,8 +91,9 @@ export function LinkButton({
 
 /**
  * A text link that stands on its own line, with a touch target of at least
- * 44 pt. Use it instead of a link inside a sentence, which is only as tall as
- * the text around it.
+ * 48 pt (§2.1 `target.app`). Use it instead of a link inside a sentence,
+ * which is only as tall as the text around it. Keyboard focus draws the 3 pt
+ * ring of §2.3.
  */
 export function TextLink({
   href,
@@ -103,9 +106,22 @@ export function TextLink({
   replace?: boolean;
   testID?: string;
 }) {
+  const theme = useTheme();
+  const ring = useFocusRing();
   return (
     <Link href={href} replace={replace} asChild>
-      <Pressable role="link" style={styles.textLink} testID={testID}>
+      <Pressable
+        role="link"
+        testID={testID}
+        onFocus={ring.onFocus}
+        onBlur={ring.onBlur}
+        // One flat style: Link (asChild) drops a style function on the web.
+        style={StyleSheet.flatten([
+          styles.textLink,
+          { minHeight: theme.target.app },
+          ring.visible ? ringStyle(theme.colors.focus) : null,
+        ])}
+      >
         <Text variant="smallStrong" tint="link">
           {children}
         </Text>
@@ -114,7 +130,10 @@ export function TextLink({
   );
 }
 
-/** A round icon-only button. `label` is what a screen reader says. */
+/**
+ * A round icon-only button, 48 pt or more (§2.1 `target.app`). `label` is
+ * what a screen reader says. Keyboard focus draws the 3 pt ring of §2.3.
+ */
 export function IconButton({
   label,
   children,
@@ -125,14 +144,18 @@ export function IconButton({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const theme = useTheme();
+  const size = { minWidth: theme.target.app, minHeight: theme.target.app };
   return (
     <Pressable
       role="button"
       aria-label={label}
       hitSlop={4}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.icon,
-        pressed ? { backgroundColor: colors.surfaceMuted } : null,
+        size,
+        state.pressed ? { backgroundColor: colors.surfaceMuted } : null,
+        focusVisible(state) ? ringStyle(theme.colors.focus) : null,
         style,
       ]}
       {...props}
@@ -143,10 +166,8 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
-  textLink: { minHeight: touchTarget, justifyContent: "center", alignSelf: "flex-start" },
+  textLink: { justifyContent: "center", alignSelf: "flex-start" },
   icon: {
-    minWidth: touchTarget,
-    minHeight: touchTarget,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",

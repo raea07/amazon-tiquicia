@@ -14,7 +14,7 @@ import { CarretaButton } from "./button";
 import { Wheel } from "./delivery";
 import { Icon } from "./icon";
 import { Price } from "./price";
-import { focusVisible, textOf, withAlpha } from "./style";
+import { focusVisible, ringStyle, textOf, useFocusRing, withAlpha } from "./style";
 
 export interface StateBlockProps {
   /**
@@ -103,9 +103,7 @@ export function RefusedScan({
         style={(state) => [
           styles.refusedButton,
           { backgroundColor: c.onDanger, borderColor: c.onDanger },
-          focusVisible(state)
-            ? { outlineWidth: 3, outlineStyle: "solid", outlineColor: c.onDanger, outlineOffset: 2 }
-            : null,
+          focusVisible(state) ? ringStyle(c.onDanger) : null,
         ]}
       >
         <Text style={[textOf(theme, "buttonApp"), { color: c.danger, textAlign: "center" }]}>
@@ -154,9 +152,16 @@ export function PhoneProductCard({
 }: PhoneProductCardProps) {
   const theme = useTheme();
   const c = theme.colors;
+  const ring = useFocusRing();
   return (
     <Link href={href} asChild>
-      <Pressable role="link" testID={testID} style={styles.card}>
+      <Pressable
+        role="link"
+        testID={testID}
+        onFocus={ring.onFocus}
+        onBlur={ring.onBlur}
+        style={StyleSheet.flatten([styles.card, ring.visible ? ringStyle(c.focus) : null])}
+      >
         <View style={[styles.photo, { backgroundColor: c.photo }]}>{image}</View>
         {brand ? (
           <Text style={[textOf(theme, "small"), { color: c.inkMuted }]}>{brand}</Text>
@@ -200,6 +205,7 @@ export function Sheet({ open, onClose, title, closeLabel, children, testID }: Sh
       <View style={styles.sheetRoot}>
         <Pressable
           aria-hidden
+          focusable={false}
           onPress={onClose}
           style={[
             StyleSheet.absoluteFill,
