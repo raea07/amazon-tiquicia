@@ -24,6 +24,14 @@ function useMeasured(
       // A bar that stopped being sticky (static at large text) takes no room.
       const position = getComputedStyle(target).position;
       const counts = position === "sticky" || position === "fixed";
+      // A bar taller than half the screen holds an open menu: scrolling by
+      // that much would push its own links out of reach, so the measured
+      // value steps aside (the page's own default applies) until it closes.
+      if (counts && height > window.innerHeight / 2) {
+        root.style.removeProperty(variable);
+        root.removeAttribute(`data-${flag}`);
+        return;
+      }
       root.style.setProperty(variable, `${counts ? height : 0}px`);
       root.setAttribute(`data-${flag}`, "");
     };
