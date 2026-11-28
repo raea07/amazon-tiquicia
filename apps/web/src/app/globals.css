@@ -1,3 +1,54 @@
 @import "tailwindcss";
-@import "@yuntera/brand/tokens.css";
+/* SISTEMA.md §2.5 phase B: the shop reads the Carreta sheet (decision 58: the
+   switch is `@yuntera/brand/tokens.css` → `@yuntera/brand/carreta/tokens.css`).
+   From this line on the shop's ratchet applies (packages/brand/ratchet/web.json). */
+@import "@yuntera/brand/carreta/tokens.css";
 @import "@yuntera/next-kit/base.css";
+
+/*
+ * The base rules of Carreta the shop needs, in the base layer (after
+ * next-kit's, so these win there, and every component utility still wins over
+ * them). `carreta-base.css` is not imported: its rules are unlayered and would
+ * beat the components' own inset rings (§2.3) and type steps.
+ */
+@layer base {
+  /* §2.3: one ring everywhere, 3 px in --yt-ring, 2 px off the control. */
+  :focus-visible {
+    outline: 3px solid var(--yt-ring);
+    outline-offset: 2px;
+  }
+
+  /* §2.1: the page and the ink. */
+  body {
+    background: var(--yt-page);
+    color: var(--yt-ink);
+    font-family: var(--yt-font-text);
+  }
+
+  /* §5.20 and §16: links are always underlined (añil). */
+  a {
+    text-underline-offset: 0.18em;
+  }
+}
+
+/*
+ * §6: the shop's page container. At most 1312 px with 32 px side margins
+ * (1248 px inside) from 900 px; 16 px side margins under that. Replaces
+ * next-kit's `.shell` (76rem, 16/24 px) for the shop only: every page that
+ * uses `.shell` gets the Carreta width at once. The grid gaps of §6 (24/32)
+ * belong to the grids themselves.
+ */
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--yt-space-4);
+  }
+
+  @media (min-width: 900px) {
+    .shell {
+      padding-inline: var(--yt-space-6);
+    }
+  }
+}

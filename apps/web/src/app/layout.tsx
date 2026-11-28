@@ -1,8 +1,8 @@
 import { appThemeColor, brand, light } from "@yuntera/brand";
 import { fontClassName } from "@yuntera/next-kit/fonts";
 import type { Metadata, Viewport } from "next";
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
+import { Footer } from "@/components/shell/footer";
+import { Header } from "@/components/shell/header";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";

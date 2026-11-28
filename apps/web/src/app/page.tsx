@@ -2,7 +2,7 @@ import { brand } from "@yuntera/brand";
 import { buttonClass } from "@yuntera/ui";
 import type { Route } from "next";
 import Link from "next/link";
-import { ProductGrid } from "@/components/product-card";
+import { ProductGrid } from "@/components/shared/product-card";
 import { getMenuCategories, searchCatalog } from "@/lib/data";
 
 /**

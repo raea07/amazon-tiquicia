@@ -8,8 +8,8 @@ import {
 import { TextField } from "@yuntera/ui";
 import Link from "next/link";
 import { useActionState } from "react";
-import { signIn, signUp, updateProfile } from "@/app/actions";
-import { FormMessage, SubmitButton } from "./forms";
+import { signIn, signUp, updateProfile } from "@/app/account-actions";
+import { FormMessage, SubmitButton } from "@/components/shared/forms";
 
 const initial: ActionState = {};
 

@@ -5,7 +5,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { type CardProduct, ProductGrid } from "@/components/product-card";
+import { type CardProduct, ProductGrid } from "@/components/shared/product-card";
 import { getShopPage } from "@/lib/data";
 
 /**
