@@ -31,10 +31,18 @@ packages/
               recommendations, Costa Rican formats and legal constants.
   db/         Typed client for the database functions: one method per function,
               a schema per payload, a message per error code.
-  ui/         React components shared by the web apps: buttons, fields, alerts,
-              prices, ratings, status badges.
+  ui/         React components shared by the web apps. src/carreta/ the Carreta
+              pieces that render plain HTML (button, stamps, notices, fields,
+              prices, delivery strip and route line, product and structure
+              pieces, lockup, icons); src/adapters.ts maps today's props to them,
+              and today's exports (primitives.tsx, commerce.tsx) draw them
+              through its SWITCHES (decision 70).
   next-kit/   Plumbing shared by the Next.js apps: session client, sign-in helpers,
-              security headers, fonts, form components. In progress.
+              security headers, fonts, form components, and the Carreta pieces
+              that need the browser or Next.js (overlays, FormResult, password
+              and date fields, BulkBar, ToolShell with SideNav, the DataTable);
+              src/stories/ the story book that every web app's /sistema-interno
+              renders.
   notifications/ The notification worker as web-standard TypeScript: templates for
               e-mail, WhatsApp, SMS and push (and the account e-mails' shared
               words), provider adapters, webhook checks, the worker loop.
@@ -52,8 +60,14 @@ packages/
               typed API, tokens derived from packages/brand, fonts, components,
               the data layer, product picture addresses (images), an offline
               queue and saved-answer cache (offline) and a barcode scanner for
-              camera, typing and hand scanners (scanner).
-  i18n/       Placeholder. Empty today; the apps render Spanish only.
+              camera, typing and hand scanners (scanner). src/carreta/ the
+              Carreta phone pieces, which today's ui exports draw; src/stories/
+              the story screen of each phone app.
+  i18n/       Words on screen in Spanish and English, no run-time import:
+              src/shared the words of the shared components (t(locale)),
+              src/stories and src/phone-stories the story pages' words
+              (storyWords, phoneStoryWords). The apps' own pages are still
+              Spanish only (decision 72).
 supabase/
   migrations/ The database, in filename order. See docs/03-data.
   tests/      SQL test suites that run as real API roles.
@@ -84,12 +98,16 @@ tools/
               screen step; lib/words.cjs the status words (read from
               packages/core); selectors.mjs counts and guards the selectors;
               check-words.cjs checks words.cjs; compare.mjs and compare/<app>.json
-              put screenshots beside the reference pages (decision 60).
+              put screenshots beside the reference pages (decision 60);
+              stories/run.cjs measures the four web story pages (decision 73).
   native-e2e/ Browser journeys through the web export of the native apps, and the
               small static server that serves those exports. lib/<app>.cjs hold
               the screen steps, lib/screen.cjs the shared lookups, lib/words.cjs
               the status words; testids/<app>.json list every testID of each
-              phone app and expo-kit, checked by testids/check.mjs.
+              phone app and expo-kit, checked by testids/check.mjs;
+              stories/run.cjs measures the four phone story screens, and
+              stories/off.cjs checks that an export without the switch draws
+              nothing there.
   dev/        stack.sh (an isolated copy of the whole stack per numbered lane),
               native-icons.cjs (draws the native apps' icons from the brand geometry).
   races/      Two-session races against a lane's database (stock, offers,
@@ -126,6 +144,9 @@ flowchart BT
   apps --> ui
   apps --> core
   apps --> brand
+  i18n["packages/i18n<br/>no dependencies"]
+  apps --> i18n
+  native --> i18n
   devapi["tools/dev-api<br/>test and local only"]
   db -. dev dependency .-> devapi
 ```
@@ -145,35 +166,48 @@ Rules, and the reason for each:
 
 These rules are conventions today; no lint rule enforces import boundaries.
 
+`packages/next-kit` and `packages/expo-kit` do not depend on `packages/i18n`
+as a package yet: their story books import its types by relative path
+(`../../../i18n/src/index`), and the apps pass the words in (decision 72).
+The web story pages and the phone story screens are on only with
+`YUNTERA_STORIES=1` (web, a server variable read at build and start) or
+`EXPO_PUBLIC_YUNTERA_STORIES=1` (phone, written into the export) (decision
+73).
+
 ## Commands
 
 Run from the repository root. Requires Node 22 or later and pnpm 10.
 
-| Command                                                          | What it does                                                                                              |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `pnpm install`                                                   | Install every workspace's dependencies                                                                    |
-| `pnpm lint`                                                      | Biome: lint and format check for the whole repository                                                     |
-| `pnpm format`                                                    | Biome: apply fixes                                                                                        |
-| `pnpm typecheck`                                                 | TypeScript in every package and app                                                                       |
-| `pnpm test`                                                      | Unit tests in every package (Vitest). No database needed                                                  |
-| `pnpm build`                                                     | Build every app                                                                                           |
-| `pnpm ci`                                                        | `lint`, `typecheck`, `test`, `build`, in that order                                                       |
-| `pnpm db:local:up`                                               | Start the machine's PostgreSQL 16 if it is not running                                                    |
-| `pnpm db:local:reset`                                            | Drop and recreate the local database; apply the shim, every migration and the seed                        |
-| `pnpm db:local:test`                                             | Run every SQL test suite against the local database                                                       |
-| `pnpm --filter @yuntera/dev-api start`                           | Start the local API stand-in on `127.0.0.1:54321`                                                         |
-| `pnpm --filter @yuntera/web dev`                                 | Start the storefront on `localhost:3000`                                                                  |
-| `pnpm --filter @yuntera/brand tokens`                            | Regenerate `src/tokens.css` and the three sheets in `styles/` from the tokens                             |
-| `pnpm --filter @yuntera/brand exec tsx scripts/write-ratchet.ts` | Record lower ratchet counts in `packages/brand/ratchet/` (refuses higher ones)                            |
-| `node tools/e2e/selectors.mjs --check`                           | Fail on a class or text selector, a status word as a literal, or a lookup in a journey file               |
-| `node tools/e2e/check-words.cjs`                                 | Check that the journeys' status words are core's                                                          |
-| `node tools/e2e/compare.mjs --shots .lane/<lane>/screenshots`    | Pages of journey screenshots beside the reference pages                                                   |
-| `node tools/native-e2e/testids/check.mjs`                        | Fail when a listed testID is gone from the phone apps or expo-kit (`--write` updates the lists)           |
-| `tools/dev/stack.sh up [lane]`                                   | Database, API, every web app, the three workers (notifications, payments, invoices) and their three fakes |
-| `tools/dev/stack.sh notify [lane]`                               | Restart only the notification and payments workers, the fake providers and the fake gateway               |
-| `tools/dev/stack.sh invoicing [lane]`                            | Restart only the invoice worker and the fake of Hacienda                                                  |
-| `tools/dev/stack.sh native [lane]`                               | Export the native apps for the web and serve them on the lane's app ports + 10–13                         |
-| `tools/dev/stack.sh native-e2e [lane]`                           | Run the native journeys against those exports                                                             |
+| Command                                                          | What it does                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`                                                   | Install every workspace's dependencies                                                                                                                                                                                                                           |
+| `pnpm lint`                                                      | Biome: lint and format check for the whole repository                                                                                                                                                                                                            |
+| `pnpm format`                                                    | Biome: apply fixes                                                                                                                                                                                                                                               |
+| `pnpm typecheck`                                                 | TypeScript in every package and app                                                                                                                                                                                                                              |
+| `pnpm test`                                                      | Unit tests in every package (Vitest). No database needed                                                                                                                                                                                                         |
+| `pnpm build`                                                     | Build every app                                                                                                                                                                                                                                                  |
+| `pnpm ci`                                                        | `lint`, `typecheck`, `test`, `build`, in that order                                                                                                                                                                                                              |
+| `pnpm db:local:up`                                               | Start the machine's PostgreSQL 16 if it is not running                                                                                                                                                                                                           |
+| `pnpm db:local:reset`                                            | Drop and recreate the local database; apply the shim, every migration and the seed                                                                                                                                                                               |
+| `pnpm db:local:test`                                             | Run every SQL test suite against the local database                                                                                                                                                                                                              |
+| `pnpm --filter @yuntera/dev-api start`                           | Start the local API stand-in on `127.0.0.1:54321`                                                                                                                                                                                                                |
+| `pnpm --filter @yuntera/web dev`                                 | Start the storefront on `localhost:3000`                                                                                                                                                                                                                         |
+| `pnpm --filter @yuntera/brand tokens`                            | Regenerate `src/tokens.css` and the three sheets in `styles/` from the tokens                                                                                                                                                                                    |
+| `pnpm --filter @yuntera/brand exec tsx scripts/write-ratchet.ts` | Record lower ratchet counts in `packages/brand/ratchet/` (refuses higher ones)                                                                                                                                                                                   |
+| `node tools/e2e/selectors.mjs --check`                           | Fail on a class or text selector, a status word as a literal, or a lookup in a journey file                                                                                                                                                                      |
+| `node tools/e2e/check-words.cjs`                                 | Check that the journeys' status words are core's                                                                                                                                                                                                                 |
+| `node tools/e2e/compare.mjs --shots .lane/<lane>/screenshots`    | Pages of journey screenshots beside the reference pages                                                                                                                                                                                                          |
+| `node tools/native-e2e/testids/check.mjs`                        | Fail when a listed testID is gone from the phone apps or expo-kit (`--write` updates the lists)                                                                                                                                                                  |
+| `tools/dev/stack.sh up [lane]`                                   | Database, API, every web app, the three workers (notifications, payments, invoices) and their three fakes                                                                                                                                                        |
+| `tools/dev/stack.sh notify [lane]`                               | Restart only the notification and payments workers, the fake providers and the fake gateway                                                                                                                                                                      |
+| `tools/dev/stack.sh invoicing [lane]`                            | Restart only the invoice worker and the fake of Hacienda                                                                                                                                                                                                         |
+| `tools/dev/stack.sh native [lane]`                               | Export the native apps for the web and serve them on the lane's app ports + 10–13                                                                                                                                                                                |
+| `tools/dev/stack.sh native-e2e [lane]`                           | Run the native journeys against those exports                                                                                                                                                                                                                    |
+| `YUNTERA_STORIES=1 tools/dev/stack.sh up [lane]`                 | The same stack with the web story pages on: `/sistema-interno` in each web app (404 without the variable)                                                                                                                                                        |
+| `EXPO_PUBLIC_YUNTERA_STORIES=1 tools/dev/stack.sh native [lane]` | The phone exports with the story screen on: `/sistema-interno` in each (empty without the variable)                                                                                                                                                              |
+| `node tools/e2e/stories/run.cjs`                                 | Measure the web story pages of a lane (after `eval "$(tools/dev/stack.sh env <lane>)"`; `ONLY=web` for one app): axe, sideways scroll, targets, labels, word breaks, type steps, focus rings, focus hidden, the client pieces' behaviour; exits 1 on any finding |
+| `node tools/native-e2e/stories/run.cjs`                          | Measure the phone story screens of a lane's exports the same way; exits 1 on any finding                                                                                                                                                                         |
+| `node tools/native-e2e/stories/off.cjs`                          | Check that exports made without the switch draw nothing at the story address                                                                                                                                                                                     |
 
 Every lane's ports lie inside the kernel's range of temporary ports for
 outgoing connections, so a server of the stack can find its port held for a
@@ -275,7 +309,7 @@ production.
 
 | Layer            | Where                                                                                                                                                                                                                                                                                                                                        | Runs with                                       | What it proves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | What it does not                                                                                                                                      |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit tests       | `packages/core/src/**/*.test.ts`, `packages/brand`, `packages/db/src/errors.test.ts`, `packages/expo-kit/src/**/*.test.ts`, `apps/*-native/src/**/*.test.ts`                                                                                                                                                                                 | `pnpm test`                                     | The algorithms compute what they should, including edge cases; brand colours meet WCAG AA contrast; tokens and CSS are in sync; the kit's session storage, second step, offline queue (order, at most once, per account, restarts, removal) and scanner rules; each native app's own rules (the seller, driver and warehouse apps run theirs with Node's test runner through `tsx`)                                                                                                                             | Anything about the database                                                                                                                           |
+| Unit tests       | `packages/core/src/**/*.test.ts`, `packages/brand`, `packages/db/src/errors.test.ts`, `packages/ui/test`, `packages/next-kit/src/**/*.test.ts(x)`, `packages/i18n`, `packages/expo-kit/src/**/*.test.ts(x)`, `apps/*-native/src/**/*.test.ts`                                                                                                | `pnpm test`                                     | The algorithms compute what they should, including edge cases; brand colours meet WCAG AA contrast; tokens and CSS are in sync; the kit's session storage, second step, offline queue (order, at most once, per account, restarts, removal) and scanner rules; each native app's own rules (the seller, driver and warehouse apps run theirs with Node's test runner through `tsx`)                                                                                                                             | Anything about the database                                                                                                                           |
 | Parity tests     | `packages/core/src/cr/compliance.test.ts`, `packages/db/src/errors.test.ts`                                                                                                                                                                                                                                                                  | `pnpm test`                                     | The constants and rules written in SQL are the same ones written in TypeScript; every error code has a message                                                                                                                                                                                                                                                                                                                                                                                                  | That the SQL arithmetic is right (the next layer does)                                                                                                |
 | SQL suites       | `supabase/tests/010`–`197`, 49 files                                                                                                                                                                                                                                                                                                         | `pnpm db:local:test`                            | Run as real API roles with real claims: who can reach what (`020_access`), pricing, idempotency, reservation, cancellation and expiry (`030_checkout`), fees to the céntimo and a balanced ledger (`040_money`), pick, pack, route, PIN, cash and failures (`050_fulfillment`), accents, synonyms, typos and ranking (`060_search`), each screen function for the right and wrong caller (`070_api`)                                                                                                            | Behaviour on the real Supabase platform                                                                                                               |
 | Contract tests   | `packages/db/src/contract*.test.ts`, 38 files (races in two real sessions among them; the 100-round races are in `tools/races`)                                                                                                                                                                                                              | `DATABASE_URL=… pnpm --filter @yuntera/db test` | Real function responses match the client's schemas, per role                                                                                                                                                                                                                                                                                                                                                                                                                                                    | UI behaviour                                                                                                                                          |

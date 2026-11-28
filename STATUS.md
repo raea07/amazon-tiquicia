@@ -1,7 +1,7 @@
 # Status
 
 **Stage 1 of the Carreta rebuild, the foundation, was built on 27 November
-2026 on its own branch** (decisions
+2026 and is on the main line since `b3b9347`** (decisions
 [58](docs/02-architecture/decisions.md#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app),
 [59](docs/02-architecture/decisions.md#59-every-status-word-comes-from-one-module-in-packagescore)
 and
@@ -18,6 +18,34 @@ now find elements by role, name or test id, so a restyle does not break them.
 None of this is in a store build: the testers' shopper app is still 0.1.0
 (4). Not checked: the fonts, icons and splash on a real phone, screen
 readers, real mail programs and English screens.
+
+**Step 2 of the Carreta rebuild, the shared components, was built on 27 and
+28 November 2026 on branch `worktree-wf_8f482176-110-14`, on top of the
+main line at `b2bb399`** (decisions
+[58](docs/02-architecture/decisions.md#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)
+and 70 to 74). `packages/ui`, `packages/next-kit` and `packages/expo-kit`
+hold the Carreta components, and today's shared pieces draw them. So every
+web page and phone screen keeps its layout, structure and page colours, but
+shows the new pieces inside it: buttons (noche, outline, link, rojo),
+stamps with a drawn sign in place of pastel pills, notices in place of
+pastel boxes, prices in Epilogue, 48 px fields with the error above the
+input, page heads, key-value figures, tables that become cards on a phone,
+a «Mostrar» button on the sign-in password, and on the phones cards as
+bands and the new rows. Dates read in the long form on every screen
+(«lunes 23 de noviembre», «viernes 27 de noviembre, 10:31 a. m.»), also in
+lists. `packages/i18n` holds the shared words in Spanish and English. No
+app page has been rebuilt yet, and no app has switched to the Carreta sheet
+or theme. Story pages at `/sistema-interno` show every component, only in a
+build with the story switch. Verified on this machine in lane 8: the unit
+and database tests, two full runs of the 35 browser journeys (one passed
+all 35; in the other `system-health` failed once at its first look for an
+invoice the fake tax service had accepted, a race with the invoice worker
+that step 2 did not cause), the 19 phone journeys, the touch-target check,
+and the story measurements (web 60 runs with 0 findings, phone 64 runs with
+0 failures). Not verified: a real phone or
+tablet, screen readers, the scanner's touch signal on a device, dark mode
+inside an app, print, and English on real pages (only the story pages have
+it). None of this is on the test websites or in a store build.
 
 Wave 9 was joined with this branch, on top of stage 1, on 27 November 2026: the support desk
 inside the staff console (Casos, the customer view, saved answers and the
@@ -438,7 +466,7 @@ In the order that unblocks the most.
 | Electronic invoices  | `packages/invoicing`, `supabase/functions`, `tools/dev-hacienda`   | Version 4.4 documents issued by the platform: a tiquete (or a factura, if asked at checkout) for the delivery fee, a fee factura to each seller, credit notes on cancellations and returns; numbered without gaps, signed XAdES-EPES, sent once, answers recorded. Simulated money (the sandbox simulation, the gateway's test environment, cash on delivery taken while payments are in sandbox), decided once when it is captured, never gets a document unless `invoicing_policy.simulated_payments` says so; its jobs end on their own. On the shopper's order page, in the seller's statements, and in the console's Comprobantes section (rejected, waiting, unsent, replace and retry). Runs locally against a fake of Hacienda only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Shared code          | `packages/{brand,ui,db,next-kit}`                                  | Brand tokens and logo, components, the typed API client with a message for every error, and what all apps share (session and its lifetime, the sign-in limit, security headers, forms, cache tags)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Documentation        | `docs/`                                                            | Strategy, product scope, architecture and decisions, data model, access control, API reference, one document per algorithm, security and compliance, operations, deployment runbook and go-live checklist, research notes for the next phase; since 24 November 2026 the strategy pack in `docs/00-strategy` (go-to-market, roll-out plan, team structure and pricing strategy, with one set of figures) and the marketing drafts in `marketing/` that use the same figures; every question for you is asked once in `docs/00-strategy/owner-decisions.md` (D1 to D54: D1, D2, D3 and D50 decided; D5 and D8 builder choices you may object to); the November research in `docs/research/market-and-costs-2026-11.md`, `support-and-system-health-tools.md` and `english-translation-plan.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Brand                | `docs/brand/`, `packages/brand/`                                   | Naming report, brand book ([published page](https://claude.ai/artifact/MJv6X1GarCNg1sZfuGjxfT), private to you until you share it; text in `docs/brand/brand-book.md`), logo files; the Carreta design system in `docs/brand/system` (specification, tokens, fonts, logos and 46 reference pages); since stage 1 every app uses its fonts, icons, theme colours and status words, and no page its layout yet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Brand                | `docs/brand/`, `packages/brand/`                                   | Naming report, brand book ([published page](https://claude.ai/artifact/MJv6X1GarCNg1sZfuGjxfT), private to you until you share it; text in `docs/brand/brand-book.md`), logo files; the Carreta design system in `docs/brand/system` (specification, tokens, fonts, logos and 46 reference pages); since stage 1 every app uses its fonts, icons, theme colours and status words; since step 2 (not on the main line yet) the shared components of `packages/ui`, `next-kit` and `expo-kit` draw the Carreta pieces inside today's layouts, and no page has its Carreta layout yet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 How the new parts work, in short:
 
@@ -1366,17 +1394,21 @@ D2 in the decisions and the Android release in the store documents" is done
   November 2026, see the top of this file): the Carreta tokens and
   stylesheets beside today's, the new fonts, icons and theme colours, the
   status words of the design system, and journeys that survive a restyle.
-  No page is restyled yet: colours, spacing and layout are the earlier look
-  in all 8 apps. Still owed: the shared components (buttons, status stamp,
-  delivery strip, prices and dates through the new helpers); the shopper
-  website and shopper app with English, then store version 0.2.0; the
-  seller website and app; the staff console and the driver and warehouse
-  apps; then removing the old token names. The driver and warehouse apps
-  have the haptics library installed, but no screen vibrates yet; it asks
-  for no permission the apps did not already have. Dates and times on screen still use today's short forms
-  («27 nov, 10:31 a. m.»); the new date helpers come with the shared
-  components. Not checked: the fonts on a real phone, screen readers, real
-  mail programs and English screens.
+  **Step 2, the shared components, is built** (28 November 2026, on its
+  own branch, see the top of this file): the Carreta buttons, stamps,
+  notices, fields, prices, page heads, tables and phone rows inside
+  today's layouts, and dates in the long form («lunes 23 de noviembre»).
+  No page has its Carreta layout yet, and no app has switched to the
+  Carreta sheet: page colours, spacing and layout are the earlier look in
+  all 8 apps. Still owed: the shopper website and shopper app with
+  English, then store version 0.2.0; the seller website and app; the staff
+  console and the driver and warehouse apps; then removing the old token
+  names, the adapters and the story pages. The driver and warehouse apps'
+  scanner now gives its touch signal through the haptics library where the
+  build has it (nothing in the web export); it was not felt on a phone,
+  and it asks for no permission the apps did not already have. Not
+  checked: the fonts on a real phone, screen readers, real mail programs
+  and English screens.
 - **English.** Not built: every screen is Spanish only (error messages
   already exist in both). The plan is in
   [`docs/research/english-translation-plan.md`](docs/research/english-translation-plan.md).

@@ -64,7 +64,7 @@ its own entry, not something that happens by drift.
 | 55  | [A cart line names its product even when its offer is paused](#55-a-cart-line-names-its-product-even-when-its-offer-is-paused)                                                                                             |
 | 56  | [Support and system tools live inside the staff console](#56-support-and-system-tools-live-inside-the-staff-console)                                                                                                       | Built; not on the preview yet            |
 | 57  | [Error and outage alerts go through the existing Sentry account, with personal data removed](#57-error-and-outage-alerts-go-through-the-existing-sentry-account-with-personal-data-removed)                                | Built; not on the preview yet            |
-| 58  | [The look is Carreta, added beside today's names and switched app by app](#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)                                                                       | Foundation built; no app switched yet    |
+| 58  | [The look is Carreta, added beside today's names and switched app by app](#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app)                                                                       | Shared components built; no app switched |
 | 59  | [Every status word comes from one module in packages/core](#59-every-status-word-comes-from-one-module-in-packagescore)                                                                                                    | Built                                    |
 | 60  | [Journeys find elements through one helper file per app, never by class or text](#60-journeys-find-elements-through-one-helper-file-per-app-never-by-class-or-text)                                                        | Built                                    |
 | 61  | [The delivery code never reaches staff through the support desk, in either direction](#61-the-delivery-code-never-reaches-staff-through-the-support-desk-in-either-direction)                                              | Built; not on the preview yet            |
@@ -76,6 +76,11 @@ its own entry, not something that happens by drift.
 | 67  | [One build commit with one rule, given at deploy time](#67-one-build-commit-with-one-rule-given-at-deploy-time)                                                                                                            | Built; not on the preview yet            |
 | 68  | [One rule for a late case, read by Salud, Hoy and Casos](#68-one-rule-for-a-late-case-read-by-salud-hoy-and-casos)                                                                                                         | Built; not on the preview yet            |
 | 69  | [The desk has its own calendar with Saturday morning; the law keeps Monday to Friday](#69-the-desk-has-its-own-calendar-with-saturday-morning-the-law-keeps-monday-to-friday)                                              | Built; not on the preview yet            |
+| 70  | [Each shared component lives in the one package that can render it](#70-each-shared-component-lives-in-the-one-package-that-can-render-it)                                                                                 | Built; not on the preview yet            |
+| 71  | [A new component looks right before its app moves to the Carreta sheet](#71-a-new-component-looks-right-before-its-app-moves-to-the-carreta-sheet)                                                                         | Built; not on the preview yet            |
+| 72  | [Words on screen are required props, and packages/i18n is their home](#72-words-on-screen-are-required-props-and-packagesi18n-is-their-home)                                                                               | Built; not on the preview yet            |
+| 73  | [Story pages show every component, only when a switch is on](#73-story-pages-show-every-component-only-when-a-switch-is-on)                                                                                                | Built; not on the preview yet            |
+| 74  | [Dates go through one formatter, in the long form](#74-dates-go-through-one-formatter-in-the-long-form)                                                                                                                    | Built; not on the preview yet            |
 
 ---
 
@@ -2050,12 +2055,15 @@ beside today's names:
   plus the Carreta-only names), the Carreta `tokens.css` and
   `carreta-base.css`. They are exported as `@yuntera/brand/tokens.legacy.css`,
   `@yuntera/brand/carreta/tokens.css` and `@yuntera/brand/carreta-base.css`.
-  `@yuntera/brand/tokens.css`, which every web app imports, still serves
-  today's sheet byte for byte; the specification's plan to give that name to
-  the Carreta sheet waits until the last web app has moved. So the switch of
-  each web app (§2.5 phase B) is `@yuntera/brand/tokens.css` →
-  `@yuntera/brand/carreta/tokens.css`, not `tokens.legacy.css` →
-  `tokens.css`.
+  At the end of stage 1, `@yuntera/brand/tokens.css`, which every web app
+  imports, still served today's sheet byte for byte. Since the preparation
+  of step 2 (`26d345b`) it serves `tokens.legacy.css`: today's sheet byte
+  for byte, followed by the Carreta-only names with Carreta values, so the
+  new components find their colours in an app that has not moved. The
+  specification's plan to give that name to the Carreta sheet waits until
+  the last web app has moved. So the switch of each web app (§2.5 phase B)
+  is `@yuntera/brand/tokens.css` → `@yuntera/brand/carreta/tokens.css`, not
+  `tokens.legacy.css` → `tokens.css`.
 - A ratchet test counts the 9 patterns of the specification (§2.5.7) in each
   of the 8 apps against `packages/brand/ratchet/<app>.json`; a count may only
   go down.
@@ -2077,21 +2085,94 @@ beside today's names:
   rebuild), so the resolved permissions of all four apps are unchanged.
 - `packages/core` adds `status-words.ts` (decision 59), `formatDay`,
   `formatTime`, `formatQuantity`, its own `formatPrice` and
-  `deliveryStripSentence`; no screen uses the date, quantity, price or strip
-  helpers yet. `formatDateTime` in `packages/ui` and in expo-kit is still
-  today's (abbreviated months, «27 nov, 10:31 a. m.»): making it a wrapper of
-  `formatDay` (§10.4, step 1) changes what every date reads, which this stage
-  may not, so it moves with the shared components (steps 2a and 2c).
+  `deliveryStripSentence`. At the end of stage 1 no screen used the date,
+  quantity, price or strip helpers, and `formatDateTime` in `packages/ui`
+  and in expo-kit was still today's (abbreviated months, «27 nov, 10:31 a.
+  m.»). Step 2 made the date helpers wrappers of `formatDay` (decision 74).
 
-No page was restyled: colours, spacing and layout are today's until each
-app switches its stylesheet (web) or wraps its root in `ThemeProvider`
-(phone) in the next stages.
+No page was restyled in stage 1: colours, spacing and layout are today's
+until each app switches its stylesheet (web) or wraps its root in
+`ThemeProvider` (phone) in the next stages.
+
+Two places where stage 1 departed from the specification were not recorded
+at the time:
+
+- There is no `packages/brand/fonts-build/` folder (§2.4 and §20.1 row 1a
+  ask for one). `packages/brand/test/fonts.test.ts` reads the record that
+  the generator wrote, `docs/brand/system/fonts/manifest.json`, and compares
+  every font file with its sha256 there. A second copy of `fonts.py` and its
+  manifest in `packages/brand` could drift from the specification's; the
+  generator stays in `docs/brand/system/src/` and runs by hand only when
+  the fonts change.
+- The header height. Stage 1 wrote `--yt-header-h` as 120 px at every
+  width, the maximum of §2.1. The preparation of step 2 (`f99c182`) set it
+  to the measured 119 px, and 122 px from 900 px wide, as the reference
+  stylesheet and `tokens.json` have it. `packages/brand` carries both
+  `headerHeight` (the measured fallback) and `headerHeightMax`. The shell
+  measures its real header and writes the value (decision 71).
+
+**What step 2 built (27 and 28 November 2026).** The shared components of
+§5, in `packages/ui`, `packages/next-kit` and `packages/expo-kit`
+(decision 70 has the map), and today's shared components as thin adapters
+of them (§2.5.5 and §2.5.6). No app page was edited; the only new app files
+are the story routes and screens (decision 73). Every page keeps its
+layout, structure and page colours, and every app still imports today's
+names (`@yuntera/brand/tokens.css`, which serves the legacy sheet) or
+today's phone theme. What changed on screen are the shared pieces inside
+those layouts: buttons, stamps with a drawn sign in place of pastel pills,
+notices in place of pastel alerts, Epilogue prices, 48 px fields with the
+hint under the label and the error above the input, page heads, key-value
+figures, tables that turn into cards in a narrow frame, a «Mostrar» button
+on the sign-in password, and on the phones the same buttons, stamps,
+notices, cards as bands, rows and fields. Dates on the web and on the
+phones read in the long form («lunes 23 de noviembre»).
+
+Step 2 departed from the specification in these places, each with its
+reason in the builders' commits:
+
+- Dates are in the long form everywhere, also in lists and tables, where
+  §10.4 wants the short form («hoy», «viernes 27»): the short form needs a
+  "now", and many of these pages are cached (decision 74).
+- Today's `FormMessage` keeps its place in each form; §5.26 wants the
+  notice at the top. Moving it is a layout change for every caller; it
+  moves when the apps adopt `FormResult` in step 3.
+- Today's `AppShell` keeps its layout. The frame of §7 (side bar and phone
+  drawer) is a new export, `ToolShell` with `SideNav`, adopted in step 3.
+- `Stat`'s warning or danger tone puts the value inside a stamp with «!»,
+  because today's props give no word for the tone.
+- The busy web `Button` takes the width of its loading words: a hidden copy
+  of the label to hold the width would break the frozen contract test that
+  the label is absent while busy. The phone `Button` keeps its width.
+- The route line goes across at a 600 px viewport, not by a 36em container
+  query: the frozen props put its root on the `<ol>` itself.
+- The web `Wheel` draws the reference wheel of
+  `docs/brand/system/src/assets.py` with fixed colour literals
+  (`WHEEL_PAINT` in `packages/ui/src/carreta/delivery.tsx`: maíz ground,
+  achiote petals, white hub, noche studs), not with `--yt-brand`, which
+  turns achiote-claro in dark: §4.1 says the paint does not change. It is
+  the one component with literal colours; fixed paint tokens in
+  `packages/brand` could replace them later.
+- `FiscalDocumentView` keeps its structure (a list of lines, not the table
+  of §5.25): the brief and §5.25 asked for styling only.
+- Not built in step 2: the photo manager (§5.31, moved to step 3 in
+  `apps/seller`), the phone date picker (§5.30, no picker library is
+  installed), and the phone `PasswordField` on the phone sign-in screens
+  (built, not wired: it would add a button to every phone sign-in).
+- `packages/next-kit` and `packages/expo-kit` have no package dependency on
+  `@yuntera/i18n`; they import its types by relative path, and each app
+  passes the words in (decision 72). `SystemStories` is exported from
+  `@yuntera/next-kit/shell`, because the export map had no `./stories`.
 
 **Not verified.** The fonts on a real phone, the new icons on a real home
 screen, an Android build's merged manifest (the permissions are checked in
 the configuration Expo resolves, not in a prebuild), screen readers, real mail programs and English screens.
 The phone apps get the fonts and icons only with a new store build; the
-tester build 0.1.0 (4) is unchanged.
+tester build 0.1.0 (4) is unchanged. From step 2: no shared component was
+seen on a real phone or tablet (the phone pieces were checked through the
+web export only), with a screen reader, with the scanner's touch signal on
+a device, in dark mode inside an app (dark was measured only on the story
+pages and screens), in print (the fiscal document), or at a real 200 % text
+setting (it was emulated by doubling sizes).
 
 ## 59. Every status word comes from one module in packages/core
 
@@ -2450,3 +2531,147 @@ Ayuda reaches phones only with a new store build.
 
 **Not verified.** Not on the hosted preview yet. Whether staff can answer on
 Saturday mornings is for the pilot.
+
+## 70. Each shared component lives in the one package that can render it
+
+**Context.** Step 2 of the Carreta rebuild (SISTEMA.md §20.1, rows 2a to 2c)
+builds the components of §5 for eight apps: four Next.js websites and four
+Expo phone apps. A component needed one home, so that no app keeps a copy
+and two builders never own the same file.
+
+**Decision.** The map of §20.2, as built:
+
+- `packages/ui` (`src/carreta/`) holds every web piece that renders plain
+  HTML without client state: the button, stamps (`Tag`, `StatusTag`),
+  notices, the field family (`Field`, `Check`, `Choice`, `ScanField`),
+  prices, the delivery pieces (`DeliveryStrip`, `Wheel`, `RouteLine`,
+  `CodeBlock`, `ArrivalDate`), the product and seller pieces, the structure
+  pieces (`PageHead`, `KeyValue`, `HistoryList`, `Breadcrumbs`, `Pager`,
+  `StateBlock` and others), `Lockup` and the 39 icons. They work in Server
+  Components and inside `'use cache'` reads. `src/adapters.ts` maps
+  today's props to them, and `SWITCHES` turns each of today's exports
+  (`Button`, `Badge`, the status badges, `Alert`, `Price`) over to the
+  Carreta piece; all five are on.
+- `packages/next-kit` holds what needs the browser, Next.js or the session:
+  overlays (`Dialog`, `Sheet`, `Drawer`, `ConfirmDialog`, `Menu`),
+  `FormResult`, `PasswordField`, `DateField`, `BulkBar`, `SelectAll`, the
+  frame `ToolShell` with `SideNav` (not adopted by any app yet), the
+  Carreta `DataTable` with the adapter of today's table, the sign-in forms,
+  the fiscal document's styling and `HeaderHeight`, which measures the
+  sticky header and writes `--yt-header-h` and `html[data-header-measured]`
+  (base.css then uses it as `scroll-padding-top`; without the flag it keeps
+  6rem).
+- `packages/expo-kit` (`src/carreta/`) holds the phone pieces in React
+  Native: `Button`, `Tag`, `StatusTag`, `Notice`, `Price`, `Row`,
+  `RowList`, `KeyValue`, `CarretaTextField`, `PasswordField`, `Check`,
+  `Choice` (exported as `ChoiceRow`), `StackHeader`, `AppBar`, `TabBar`,
+  `SegmentedViews`, `Sheet`, `Lockup`, `Icon`, `Wheel`, `RouteLine`,
+  `CodeBlock` and `PhoneProductCard`. Today's `Button`, `LinkButton`,
+  `Badge`, `Alert`, `FormMessage`, `Card`, `ListRow`, `InfoRow`,
+  `TextField`, `Checkbox` and `ChoiceList` draw them.
+
+**Consequences.** A web page reaches a new piece through today's export
+until its app is rebuilt in step 3, and a phone screen until step 4. The
+adapters and the switches are deleted in step 6 (§2.5 phase C). Phone and
+web pieces share words and formats through `packages/core` and
+`packages/i18n`, never code.
+
+## 71. A new component looks right before its app moves to the Carreta sheet
+
+**Context.** In step 2 no app switches its stylesheet or theme: the web apps
+import `@yuntera/brand/tokens.css` and the phone apps today's theme. The new
+pieces must look right there now, and later in an app that has moved, in
+light and in dark.
+
+**Decision.** On the web, a Carreta component uses only the Carreta
+semantic custom properties of §2.1 (`--yt-ink`, `--yt-edge`, `--yt-link`,
+`--yt-focus`, …) through Tailwind's `(--yt-…)` form, never a Tailwind
+colour by its theme name, a raw ramp class, a legacy-only name, a
+`var(--color-…)` or a palette word. `tokens.legacy.css`, which
+`@yuntera/brand/tokens.css` serves (decision 58), defines those names with
+Carreta values beside today's, so the piece draws the Carreta colour in an
+unmoved app. Its type comes from the `TYPE` steps, never a hand-written
+size. A style test in `packages/ui` (`test/style.test.ts`) fails on any of
+these. On the phone, a Carreta component reads every colour from
+`useTheme()`, never from a module-level style; outside a `ThemeProvider`
+it answers the light theme, so today's screens show the new pieces.
+Today's `Screen` keeps today's page colour until its app wraps itself in
+`ThemeProvider`.
+
+**Consequences.** Dark mode reaches an app only when it moves; until then
+dark was measured only on the story pages and screens. The one exception is
+the painted wheel, whose colours are fixed by §4.1 (decision 58).
+
+## 72. Words on screen are required props, and packages/i18n is their home
+
+**Context.** §19.6 asks that every new component take each word it shows
+from its caller, so that English (step 3E and 4E) needs no change in the
+components, and §20.2 makes `packages/i18n` the home of the words.
+
+**Decision.** Every new component takes each word it shows as a required
+prop with no default (a test in `packages/ui`, `test/no-words.test.tsx`,
+renders the pieces and checks it). `packages/i18n` has the shared words
+(`src/shared/{es,en}.ts`, read with `t(locale)`), the web story words
+(`src/stories`, `storyWords(locale)`) and the phone story words
+(`src/phone-stories`, `phoneStoryWords(locale)`, which joins them with the
+web story page's groups and the shared words). `en` is typed against `es`,
+so a missing key does not compile, and the package has no run-time import.
+Today's components keep their Spanish defaults (for example «(opcional)»)
+until their callers move. `packages/next-kit` and `packages/expo-kit` do
+not depend on `@yuntera/i18n` as a package yet: they import its types by
+relative path, and the apps, which do depend on it, pass the words in.
+
+**Consequences.** The lockup descriptors (vende, central, ruta, bodega) stay
+Spanish in English (§19.7). English exists only on the story pages until
+the apps are rebuilt; no real page is in English.
+
+## 73. Story pages show every component, only when a switch is on
+
+**Context.** §20.3 asks for an axe run and the §17 measurements on a story
+route of each web app and a story screen of each phone app, without showing
+them to anyone in a real build.
+
+**Decision.** Each web app has `/sistema-interno`. It answers 404 unless
+the server variable `YUNTERA_STORIES=1` is set when the app is built and
+started (never a `NEXT_PUBLIC_` variable), carries `noindex`, and nothing
+links to it; `?idioma=en` shows it in English. Each phone app has the
+`sistema-interno` screen, which renders nothing unless
+`EXPO_PUBLIC_YUNTERA_STORIES=1` was set when the app was exported or built
+(Expo writes the value into the bundle). The pages use invented data only;
+only the shopper app's screen shows a delivery code block, with the
+invented code 000000. Two measurements run against a lane:
+`node tools/e2e/stories/run.cjs` (the four web pages) and
+`node tools/native-e2e/stories/run.cjs` (the four phone screens), and
+`node tools/native-e2e/stories/off.cjs` checks that an export without the
+switch draws nothing there.
+
+**Consequences.** The routes and screens are deleted in step 6. A store
+build must be made without `EXPO_PUBLIC_YUNTERA_STORIES`.
+
+## 74. Dates go through one formatter, in the long form
+
+**Context.** Before step 2 the web and the phones wrote dates with `Intl`
+in several short forms («27 nov», «mié, 2 dic», «5 ene 2026»). §10.4 asks
+for one form without abbreviations, and `packages/core` has had
+`formatDay` since stage 1.
+
+**Decision.** `formatDate` and `formatDateTime` in `packages/ui` and in
+`packages/expo-kit` wrap core's `formatDay` in its long form: «viernes 27
+de noviembre», with the year when the caller asks for it, and «, 10:31 a.
+m.» for a moment (U+00A0 inside the time). Only a month without a day keeps
+its `Intl` form («marzo de 2025»). The short form of §10.4 («hoy»,
+«viernes 27») is not used yet: it needs a "now", and many pages that use
+these helpers are cached, where no "now" exists. For the same reason the
+web's `formatDateTime` does not add the year by itself: a moment of another
+year reads without it on the web («miércoles 31 de diciembre, 5:30 p. m.»),
+where §10.4 wants the year. The phone's `formatDateTime`, which never runs
+in a cached page, adds the year when the moment is not in the current year
+in Costa Rica.
+
+**Consequences.** Every date on the web and the phones reads differently
+from before step 2, also in lists and tables. The builders of steps 3 and 4
+move list and table dates to the short form, with the "now" read in a
+dynamic part of the page. A few journey lines state the new form literally
+(`closure-single-day.cjs`, `system-health.cjs`), because plain Node cannot
+load `packages/core/src/dates.ts` (its import of `./promise` has no file
+extension).
