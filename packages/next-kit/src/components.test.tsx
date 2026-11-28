@@ -402,7 +402,11 @@ describe("overlays and bars", () => {
 
   it("BulkBar is shown before the script counts, with its actions and «Quitar la selección»", () => {
     const out = html(
-      <BulkBar name="ids" chosen={(n) => `${n} pedidos elegidos`} clearLabel="Quitar la selección">
+      <BulkBar
+        name="ids"
+        chosen={{ one: "{n} pedido elegido", many: "{n} pedidos elegidos" }}
+        clearLabel="Quitar la selección"
+      >
         <button type="submit">Imprimir</button>
       </BulkBar>,
     );

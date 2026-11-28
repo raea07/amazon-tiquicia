@@ -89,6 +89,9 @@ export const es = {
   bulk: {
     chosen: (n: number, one: string, many: string) =>
       `${counted(n, one, many)} ${n === 1 ? "elegido" : "elegidos"}`,
+    /** The same sentences with «{n}» for the count, for the bulk bar, which counts in the browser. */
+    chosenOne: (one: string) => `{n}\u00a0${one} elegido`,
+    chosenMany: (many: string) => `{n}\u00a0${many} elegidos`,
     clear: "Quitar la selección",
   },
   /** §5.29 */

@@ -68,6 +68,8 @@ export const en: Messages<typeof es> = {
   },
   bulk: {
     chosen: (n: number, one: string, many: string) => `${counted(n, one, many)} chosen`,
+    chosenOne: (one: string) => `{n}\u00a0${one} chosen`,
+    chosenMany: (many: string) => `{n}\u00a0${many} chosen`,
     clear: "Clear the selection",
   },
   pager: {

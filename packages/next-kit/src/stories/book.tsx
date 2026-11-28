@@ -625,7 +625,10 @@ function Tables({
             bulk={
               <BulkBar
                 name="pedidos"
-                chosen={(n) => shared.bulk.chosen(n, t.rowNoun, t.rowNouns)}
+                chosen={{
+                  one: shared.bulk.chosenOne(t.rowNoun),
+                  many: shared.bulk.chosenMany(t.rowNouns),
+                }}
                 clearLabel={shared.bulk.clear}
               >
                 <CarretaButton kind="onBand" size="sm">

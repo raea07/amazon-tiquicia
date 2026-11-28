@@ -8,8 +8,8 @@ export type BulkBarProps = RootProps & {
   name: string;
   /** The id of the form the boxes belong to; by default the bar's own form. */
   form?: string;
-  /** §5.14: «2 pedidos elegidos», built from the count. */
-  chosen: (count: number) => string;
+  /** §5.14: «{n} pedido elegido» and «{n} pedidos elegidos»; «{n}» becomes the count (words from the app). */
+  chosen: { one: string; many: string };
   /** «Quitar la selección». */
   clearLabel: string;
   /** The actions: on-band and ghost-band `CarretaButton`s (submit buttons of the bulk form). */
@@ -79,7 +79,9 @@ export function BulkBar({
       {...rootAttrs(root)}
     >
       <p role="status" className={cx(TYPE.label)}>
-        {count === null ? null : chosen(count)}
+        {count === null
+          ? null
+          : (count === 1 ? chosen.one : chosen.many).replace("{n}", String(count))}
       </p>
       <div className="flex flex-wrap gap-2">{children}</div>
       <button
