@@ -340,6 +340,17 @@ async function ringPixels(page, context) {
       el.scrollIntoView({ block: "center", inline: "nearest" });
       if (document.activeElement) document.activeElement.blur();
       const box = window.__targetBox(el);
+      if (box !== el) {
+        // A stretched link's box (a whole product card) can be taller than the
+        // room under the app's own sticky header, which is not story content:
+        // bring the box's top edge out from under it before shooting the ring.
+        const b = box.getBoundingClientRect();
+        const over = document.elementFromPoint(b.left + b.width / 2, Math.max(0, b.top - 6));
+        if (over && !over.closest(".yt-story")) {
+          const bar = over.closest("header,nav,[class*='sticky']") || over;
+          window.scrollBy(0, b.top - bar.getBoundingClientRect().bottom - 16);
+        }
+      }
       let r = box.getBoundingClientRect();
       const rs = el.getClientRects();
       if (box === el && getComputedStyle(el).display === "inline" && rs.length > 1) r = rs[0];
