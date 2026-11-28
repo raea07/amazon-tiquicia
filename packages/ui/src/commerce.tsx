@@ -56,7 +56,14 @@ function SwitchedPrice(props: LegacyPriceProps) {
   const discount = legacyDiscountWords(props);
   if (!discount) return <CarretaPrice {...priceProps(props)} className={props.className} />;
   return (
-    <span className={cx("inline-flex flex-wrap items-baseline gap-x-2", props.className)}>
+    <span
+      className={cx(
+        // An xl price measures its own box, so its row is a block (money.tsx).
+        props.size === "lg" ? "flex" : "inline-flex",
+        "flex-wrap items-baseline gap-x-2",
+        props.className,
+      )}
+    >
       <CarretaPrice {...priceProps(props)} />
       <Tag tone="discount">{discount}</Tag>
     </span>

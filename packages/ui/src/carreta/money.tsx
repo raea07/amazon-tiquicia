@@ -21,7 +21,11 @@ export type CarretaPriceProps = RootProps & {
    * separate `Tag tone="discount"`.
    */
   regular?: { amountMinor: number; label: string };
-  /** §5.7: a card price may break inside the number when it does not fit (200 % text); an `xl` price always may. */
+  /**
+   * §5.7: a card price may break inside the number when it does not fit
+   * (200 % text). No other price does (§3 rule 8): an `xl` price steps down
+   * to the `price` size instead (decision 70).
+   */
   mayBreak?: boolean;
 };
 
@@ -38,20 +42,34 @@ export function CarretaPrice({
   // The one place that draws an amount as a figure (§5.12); written by core formatPrice.
   const amountText = formatPrice(amountMinor);
   const regularText = regular ? formatPrice(regular.amountMinor) : "";
+  const xl = size === "xl";
   return (
     <span
-      className={cx("inline-flex flex-wrap items-baseline gap-x-2", className)}
+      className={cx(
+        // An xl price is a block and the container its amount is measured
+        // against: at least 14em wide in a row, or the row's whole width.
+        xl
+          ? "@container/price flex min-w-0 flex-1 basis-[14em] flex-wrap items-baseline gap-x-2"
+          : "inline-flex flex-wrap items-baseline gap-x-2",
+        className,
+      )}
       {...rootAttrs(root)}
     >
       <span
         className={cx(
-          size === "xl" ? TYPE.priceXl : TYPE.price,
+          xl ? TYPE.priceXl : TYPE.price,
           "text-(--yt-ink)",
-          // §3 rule 6: a card price, and the large price of a buy box or a total,
-          // may break inside the number only when it is longer than its line
-          // (200 % text on a 320 px phone); every other amount never breaks.
-          mayBreak || size === "xl" ? KEEP.anywhere : KEEP.nowrap,
+          // §3 rule 6 and §5.7: only a card price may break inside the number,
+          // and only when it is longer than its line (200 % text on a 320 px
+          // phone); every other amount never breaks (§3 rule 8).
+          mayBreak ? KEEP.anywhere : KEEP.nowrap,
+          // An xl amount in a box under 14em of its text (200 % text on a
+          // phone) is drawn at the `price` size (20/32 = 0.625), so it stays
+          // whole and the page does not scroll sideways. `zoom` scales the
+          // size the text already has, whatever made it larger.
+          xl && "@max-[14em]/price:[zoom:0.625]",
         )}
+        data-may-break={mayBreak ? "" : undefined}
       >
         {amountText}
       </span>

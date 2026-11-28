@@ -636,6 +636,19 @@ describe("Shop pieces (§5.7–5.9, §5.12, §5.33)", () => {
     );
   });
 
+  it("price: an xl price never breaks; in a box under 14em it steps down to the price size (§3 rule 8)", () => {
+    const xl = html(<CarretaPrice amountMinor={1725664} locale="es" size="xl" />);
+    const amount = classesOf(xl, "span", "font-(family");
+    has(amount, ["whitespace-nowrap", "@max-[14em]/price:[zoom:0.625]"]);
+    expect(amount).not.toContain("[overflow-wrap:anywhere]");
+    expect(xl).not.toContain("data-may-break");
+    has(classesOf(xl, "span", "@container/price"), ["flex", "basis-[14em]"]);
+    // Only a card price may break inside the number (§5.7), and says so for the measurements.
+    const card = html(<CarretaPrice amountMinor={1950000} locale="es" mayBreak />);
+    has(classesOf(card, "span", "font-(family"), "[overflow-wrap:anywhere]");
+    expect(card).toContain("data-may-break");
+  });
+
   it("stepper: one bordered group, 48 px buttons (44 in a cart line), − disabled at the minimum", () => {
     const out = html(
       <QuantityStepper
