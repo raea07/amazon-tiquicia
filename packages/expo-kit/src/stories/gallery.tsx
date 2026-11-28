@@ -13,7 +13,7 @@
  * shopper app's story screen, with the invented code the shop route passes.
  */
 
-import { formatClock, formatPrice, type StatusKind } from "@yuntera/core";
+import { formatClock, formatPrice, type StatusKind, statusWord } from "@yuntera/core";
 import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -64,6 +64,10 @@ export function StoryScreen({ app, switchValue, code, params }: StoryScreenProps
 }
 
 const noop = () => {};
+
+/** The shopper's word of an order state, from core (the stations of the tracking line). */
+const orderWord = (value: "confirmed" | "shipped" | "delivered", locale: StoryLocale) =>
+  statusWord("order_status", value, { viewer: "shopper", locale }).word;
 
 const NOTICE_WORDS = (w: StoryWords) =>
   ({
@@ -526,7 +530,7 @@ function Gallery({
             stations={[
               {
                 key: "a",
-                label: w.confirmed,
+                label: orderWord("confirmed", locale),
                 position: "done",
                 stepLabel: w.step(1, 3),
                 positionWord: w.done,
@@ -534,14 +538,14 @@ function Gallery({
               },
               {
                 key: "b",
-                label: w.onTheWay,
+                label: orderWord("shipped", locale),
                 position: "now",
                 stepLabel: w.step(2, 3),
                 positionWord: w.now,
               },
               {
                 key: "c",
-                label: w.delivered,
+                label: orderWord("delivered", locale),
                 position: "todo",
                 stepLabel: w.step(3, 3),
                 positionWord: w.todo,
