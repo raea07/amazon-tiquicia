@@ -16,6 +16,7 @@ import type { Locale, WebMessages } from "@yuntera/i18n";
 import { ProductImage } from "@yuntera/next-kit/product-image";
 import {
   ArrivalDate,
+  CarretaPrice,
   CodeBlock,
   cx,
   KEEP,
@@ -651,12 +652,13 @@ function Side({ view, words, locale }: { view: OrderView; words: Words; locale: 
           </div>
           <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 border-t-2 border-(--yt-ink) pt-3">
             <dt className={stepWithWeight("h3", "font-bold")}>{s.total}</dt>
-            <dd className="m-0">
-              <ShopPrice
+            <dd className="m-0 flex min-w-0 flex-1 justify-end">
+              {/* CarretaPrice itself: ShopPrice's column makes an xl price's 14em basis a height. */}
+              <CarretaPrice
                 amountMinor={order.total_minor}
                 locale={locale}
-                words={words.shell}
                 size="xl"
+                className="justify-end"
               />
             </dd>
           </div>
