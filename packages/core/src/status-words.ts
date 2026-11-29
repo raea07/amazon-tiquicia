@@ -180,6 +180,18 @@ export const STATUS_WORDS = {
       refunded: e("ok", "Dinero devuelto", "Refunded"),
       rejected: e("ended", "Rechazada", "Declined"),
     },
+    byViewer: {
+      // The shopper reads what happens next for them, in the words of the
+      // order line («Aprobada. Le contactaremos para recoger el producto…»),
+      // not the warehouse's «por recibir» (outside check of the support desk).
+      shopper: {
+        approved: e(
+          "half",
+          "Aprobada: le contactaremos para recogerlo",
+          "Approved: we will contact you to pick it up",
+        ),
+      },
+    },
   },
   complaints: {
     source: { table: "public.complaints", column: "status" },
@@ -199,6 +211,13 @@ export const STATUS_WORDS = {
     words: {
       open: e("plain", "Por responder", "To answer"),
       closed: e("ok", "Respondido", "Answered"),
+    },
+    byViewer: {
+      // «Por responder» read as if the shopper had to answer (outside check of
+      // the support desk): the shopper's open case waits for us.
+      shopper: {
+        open: e("plain", "Esperando nuestra respuesta", "Waiting for our answer"),
+      },
     },
   },
   payouts: {
@@ -529,7 +548,10 @@ export interface StatusWordOptions {
   recalled?: boolean;
   /** shipment_status: get_order's `stopped_before_leaving`; `returned` reads «No salió de la bodega». */
   stoppedBeforeLeaving?: boolean;
-  /** cases: someone answered (`first_response_at`); `open` reads «En revisión». */
+  /**
+   * cases: someone answered (`first_response_at`); `open` reads «En revisión».
+   * For the shopper, `closed` with `answered: false` (no written answer) reads «Cerrado».
+   */
   answered?: boolean;
   /** cases: the case's clock; `open` with `due_soon` reads «Vence pronto», with `overdue` «Atrasado». */
   clock?: string;
@@ -551,6 +573,9 @@ const DERIVED = {
   caseAnswered: e("half", "En revisión", "In review"),
   caseDueSoon: e("warn", "Vence pronto", "Due soon"),
   caseOverdue: e("err", "Atrasado", "Overdue"),
+  // A shopper's case closed without a written answer (only the shopper's
+  // viewer, with `answered: false`): «Respondido» would not be true.
+  caseClosed: e("ended", "Cerrado", "Closed"),
 } as const;
 
 /** Every word a stamp can show for a derived case, for tests and journeys. */
@@ -592,6 +617,15 @@ function entryFor(kind: StatusKind, value: string, opts: StatusWordOptions): Ent
     if (opts.clock === "overdue") return DERIVED.caseOverdue;
     if (opts.clock === "due_soon") return DERIVED.caseDueSoon;
     if (opts.answered === true) return DERIVED.caseAnswered;
+  }
+  // A shopper's case closed with no written answer is not «Respondido».
+  if (
+    kind === "cases" &&
+    value === "closed" &&
+    opts.viewer === "shopper" &&
+    opts.answered === false
+  ) {
+    return DERIVED.caseClosed;
   }
   const entry = spec.byViewer?.[opts.viewer]?.[value] ?? spec.words[value];
   if (!entry) throw new RangeError(`No word for ${kind} ${JSON.stringify(value)}`);

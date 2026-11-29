@@ -179,7 +179,9 @@ const GROUPS: Record<string, { kind: StatusKind; viewers: StatusWordOptions["vie
     viewers: ["staff"],
   },
   payment_status: { kind: "payment_status", viewers: ["shopper", "staff"] },
-  "return_requests.status": { kind: "return_requests", viewers: ["shopper", "seller", "staff"] },
+  // The shopper's «approved» differs from §4.3 (the support desk's outside
+  // check): tested on its own in «the shopper reads their own words for a case».
+  "return_requests.status": { kind: "return_requests", viewers: ["seller", "staff"] },
   "complaints.status": { kind: "complaints", viewers: ["shopper", "staff"] },
   "payouts.status": { kind: "payouts", viewers: ["seller", "staff"] },
   product_status: { kind: "product_status", viewers: ["seller", "staff"] },
@@ -343,7 +345,49 @@ describe("statusWord", () => {
     expect(
       statusWord("payment_status", "pending", { viewer: "staff", paymentMethod: "card" }).word,
     ).toBe("Esperando el pago");
-    expect(Object.keys(DERIVED_STATUS_WORDS)).toHaveLength(11);
+    expect(Object.keys(DERIVED_STATUS_WORDS)).toHaveLength(12);
+  });
+
+  it("the shopper reads their own words for a case and a return (support desk's outside check)", () => {
+    const shopper = { viewer: "shopper" } as const;
+    // Not «Por responder», which reads as if the shopper had to answer.
+    expect(statusWord("cases", "open", shopper)).toEqual({
+      sign: "not_yet",
+      tone: "plain",
+      glyph: "○",
+      word: "Esperando nuestra respuesta",
+    });
+    expect(statusWord("cases", "open", { ...shopper, locale: "en" }).word).toBe(
+      "Waiting for our answer",
+    );
+    expect(statusWord("cases", "open", { ...shopper, answered: true }).word).toBe("En revisión");
+    expect(statusWord("cases", "closed", shopper).word).toBe("Respondido");
+    expect(statusWord("cases", "closed", { ...shopper, answered: false }).word).toBe("Cerrado");
+    expect(statusWord("cases", "closed", { ...shopper, answered: false }).tone).toBe("ended");
+    // Every other viewer keeps the words of §4.3.
+    for (const viewer of ["staff", "seller", "driver", "warehouse"] as const) {
+      expect(statusWord("cases", "open", { viewer }).word).toBe("Por responder");
+      expect(statusWord("cases", "closed", { viewer, answered: false }).word).toBe("Respondido");
+      expect(statusWord("return_requests", "approved", { viewer }).word).toBe(
+        "Aprobada: por recibir",
+      );
+    }
+    // The return's word is the order line's, in a short form.
+    expect(statusWord("return_requests", "approved", shopper)).toEqual({
+      sign: "in_progress",
+      tone: "half",
+      glyph: "◐",
+      word: "Aprobada: le contactaremos para recogerlo",
+    });
+    expect(statusWord("return_requests", "approved", { ...shopper, locale: "en" }).word).toBe(
+      "Approved: we will contact you to pick it up",
+    );
+    // The other return words of §4.3 stay the shopper's too.
+    for (const value of ["requested", "received", "refunded", "rejected"] as const) {
+      expect(statusWord("return_requests", value, shopper)).toEqual(
+        statusWord("return_requests", value, { viewer: "staff" }),
+      );
+    }
   });
 
   it("gives a stopped parcel and a case's clock their derived words (§8.2 point 3)", () => {
