@@ -1,5 +1,6 @@
 import { promiseHour } from "@yuntera/core";
 import { DeliveryStrip } from "@yuntera/ui";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { readLocation } from "@/lib/cart";
 import { getDeliveryEstimate, getDistricts } from "@/lib/data";
@@ -34,6 +35,8 @@ function StripFallback() {
 }
 
 async function StripContent() {
+  // Per request: the sentence depends on the clock, never on a prepared shell.
+  await connection();
   const [{ postalCode, chosen }, words, locale, districts] = await Promise.all([
     readLocation(),
     getWords(),
@@ -41,7 +44,6 @@ async function StripContent() {
     getDistricts(),
   ]);
   const { strip } = words.shell;
-  // The clock is read after the cookie, so this part is per request.
   const now = new Date();
   const district = chosen ? districts.find((d) => d.postal_code === postalCode) : undefined;
   const estimate = await getDeliveryEstimate(postalCode, promiseHour(now)).catch(() => null);

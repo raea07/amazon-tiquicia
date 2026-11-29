@@ -61,8 +61,10 @@ const categoryMenu = (page) =>
   page
     .getByRole("banner")
     .getByRole("navigation", { name: "Categorías" })
-    .getByRole("link")
-    .allInnerTexts();
+    // The departments past the fifth sit under «Más (N)», closed until opened:
+    // they are read by their text, which a closed disclosure does not draw.
+    .getByRole("link", { includeHidden: true })
+    .allTextContents();
 
 /** The first error the page shows, once it shows one. */
 async function firstAlert(page) {
