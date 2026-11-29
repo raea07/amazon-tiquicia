@@ -5,6 +5,7 @@ import { ProductImage } from "@yuntera/next-kit/product-image";
 import {
   ArrivalDate,
   CarretaButton,
+  CarretaPrice,
   carretaButtonClass,
   cx,
   KEEP,
@@ -445,15 +446,17 @@ function CartSummary({
                     : summary.unknown
               }
             />
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 border-t-2 border-(--yt-ink) pt-3">
+            <div className="mt-2 flex items-center gap-x-4 border-t-2 border-(--yt-ink) pt-3">
               <dt className={stepWithWeight("body", "font-bold")}>{summary.total}</dt>
-              <dd className="m-0 ml-auto">
+              {/* The xl amount is drawn by CarretaPrice in a row: the shell's ShopPrice
+                  stacks it in a column, where its 14em basis becomes a height. */}
+              <dd className="m-0 flex min-w-0 flex-1">
                 {quote.total_minor != null ? (
-                  <ShopPrice
+                  <CarretaPrice
                     amountMinor={quote.total_minor}
                     locale={locale}
-                    words={words.shell}
                     size="xl"
+                    className="justify-end"
                     data-testid="cart-total"
                   />
                 ) : (

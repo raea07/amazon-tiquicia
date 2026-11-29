@@ -3,6 +3,7 @@ import type { Address } from "@yuntera/db";
 import { localePath, type WebMessages } from "@yuntera/i18n";
 import {
   ArrivalDate,
+  CarretaPrice,
   carretaButtonClass,
   cx,
   KEEP,
@@ -21,7 +22,6 @@ import {
   type CheckoutFormWords,
 } from "@/components/checkout-form";
 import { AddressForm } from "@/components/shared/address-form";
-import { ShopPrice } from "@/components/shared/price";
 import { ErrorState, LoadingBlocks } from "@/components/shared/states";
 import { ClosedHeader } from "@/components/shell/closed-header";
 import Link from "@/components/shell/link";
@@ -314,14 +314,15 @@ function OrderSummary({
             quote.shipping_minor === 0 ? summary.free : formatPrice(quote.shipping_minor ?? 0)
           }
         />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 border-t-2 border-(--yt-ink) pt-3">
+        <div className="mt-2 flex items-center gap-x-4 border-t-2 border-(--yt-ink) pt-3">
           <dt className={stepWithWeight("body", "font-bold")}>{summary.total}</dt>
-          <dd className="m-0 ml-auto">
-            <ShopPrice
+          <dd className="m-0 flex min-w-0 flex-1">
+            {/* The xl amount is its own container (the base ShopPrice stacks it in a column, where its 14em basis becomes a height). */}
+            <CarretaPrice
               amountMinor={quote.total_minor ?? 0}
               locale={locale}
-              words={words.shell}
               size="xl"
+              className="justify-end"
               data-testid="checkout-total"
             />
           </dd>
