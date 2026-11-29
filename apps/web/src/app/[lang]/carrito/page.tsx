@@ -18,13 +18,15 @@ import type { Metadata, Route } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { updateCartLine } from "@/app/actions";
-import { swapCartOffer } from "@/app/cart-actions";
+import { swapCartOffer, undoCartRemoval } from "@/app/cart-actions";
+import { ShopSubmit } from "@/components/shared/forms";
 import { ShopPrice } from "@/components/shared/price";
 import { EmptyState, ErrorState, LoadingBlocks } from "@/components/shared/states";
 import { ZoneNotice } from "@/components/shared/zone-notice";
 import Link from "@/components/shell/link";
 import { ShopStrip } from "@/components/shell/strip";
 import { MAX_UNITS_PER_LINE, readCart, readLocation } from "@/lib/cart";
+import { readRemovedLine } from "@/lib/cart-problems";
 import { publicApi } from "@/lib/supabase";
 import { getLocale, getWords } from "@/lib/words";
 
@@ -67,27 +69,46 @@ export default async function CartPage() {
 async function Cart() {
   const [words, locale] = await Promise.all([getWords(), getLocale()]);
   const cart = words.purchase.cart;
-  const [items, location] = await Promise.all([readCart(), readLocation()]);
+  const [items, location, removedLine] = await Promise.all([
+    readCart(),
+    readLocation(),
+    readRemovedLine(),
+  ]);
+  // The line «Quitar» just removed, unless it is already back in the cart.
+  const removed =
+    removedLine && !items.some((item) => item.offerId === removedLine.offerId) ? removedLine : null;
   if (items.length === 0) {
+    const removedLines = removed
+      ? await publicApi()
+          .cartLines([removed.offerId])
+          .catch(() => [])
+      : [];
     return (
-      <EmptyState
-        title={cart.empty.title}
-        action={{ href: "/buscar", label: cart.empty.action }}
-        data-testid="cart-empty"
-      >
-        {cart.empty.body}
-      </EmptyState>
+      <>
+        {removed ? <RemovedNotice words={cart.removed} line={removedLines[0] ?? null} /> : null}
+        <EmptyState
+          title={cart.empty.title}
+          action={{ href: "/buscar", label: cart.empty.action }}
+          data-testid="cart-empty"
+        >
+          {cart.empty.body}
+        </EmptyState>
+      </>
     );
   }
 
   let view: CartViewProps;
+  let removedOne: CartLine | null = null;
   try {
     // Prices and stock are read fresh every time: the cookie only remembers what and how many.
     const api = publicApi();
-    const [lines, quote] = await Promise.all([
-      api.cartLines(items.map((item) => item.offerId)),
+    // The removed line is read with the others, only for its name in «Quitó … del carrito.».
+    const [allLines, quote] = await Promise.all([
+      api.cartLines([...items.map((item) => item.offerId), ...(removed ? [removed.offerId] : [])]),
       api.checkoutQuote(items, location.postalCode),
     ]);
+    const lines = allLines.filter((line) => line.offer_id !== removed?.offerId);
+    removedOne = allLines.find((line) => line.offer_id === removed?.offerId) ?? null;
     const unavailable = lines.filter((line) => !line.buyable).map((line) => line.offer_id);
     // Another shop may still sell what the shopper chose: say so, instead of
     // "gone", with when it would arrive in the district the cart is priced for
@@ -119,7 +140,43 @@ async function Cart() {
       </ErrorState>
     );
   }
-  return <CartView {...view} />;
+  return (
+    <>
+      {removed ? <RemovedNotice words={cart.removed} line={removedOne} /> : null}
+      <CartView {...view} />
+    </>
+  );
+}
+
+/**
+ * §5.28: after «Quitar», the sentence and «Deshacer», for as long as the
+ * shopper stays on the cart (the memory lasts a few minutes; see
+ * lib/cart-problems.ts). A product the shopper may not see is not named
+ * (decision 66).
+ */
+function RemovedNotice({
+  words,
+  line,
+}: {
+  words: WebMessages["purchase"]["cart"]["removed"];
+  line: CartLine | null;
+}) {
+  return (
+    <Notice
+      kind="ok"
+      className={cx(KEEP.anywhere, "mb-4")}
+      data-testid="cart-removed"
+      action={
+        <form action={undoCartRemoval} className="min-w-0 max-w-full">
+          <ShopSubmit kind="linkButton" pendingLabel={words.undoing} data-testid="cart-undo">
+            {words.undo}
+          </ShopSubmit>
+        </form>
+      }
+    >
+      {line?.title ? words.named(line.title) : words.unnamed}
+    </Notice>
+  );
 }
 
 // ── Template ────────────────────────────────────────────────────────────────
@@ -289,7 +346,7 @@ function CartLineRow({
       </form>
       {buyable && quantity > line.available ? (
         <Notice kind="warn" className="col-span-2" data-testid="cart-few-left">
-          {cart.fewLeft(formatQuantity(line.available, "unit", { locale }))}
+          {cart.fewLeft(formatQuantity(line.available, "unit", { locale }), line.available)}
         </Notice>
       ) : null}
     </li>
@@ -355,8 +412,10 @@ function UnavailableNote({
       data-testid="cart-unavailable"
       className={KEEP.anywhere}
       action={
-        <div className="flex flex-wrap items-center gap-3">
-          <form action={swapCartOffer}>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {/* min-w-0: as a flex item the form would keep the button's one-line
+              width, so at 320 px with 200 % text the button could not wrap (§17). */}
+          <form action={swapCartOffer} className="min-w-0 max-w-full">
             <input type="hidden" name="from" value={line.offer_id} />
             <input type="hidden" name="to" value={alternative.alternative_offer_id} />
             <CarretaButton type="submit" kind="primary" size="sm">

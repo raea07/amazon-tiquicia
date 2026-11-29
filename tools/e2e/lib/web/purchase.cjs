@@ -199,6 +199,8 @@ async function checkoutSignedOutAndPay(page, email, method) {
 }
 
 module.exports = {
+  // The purchase pages' words in the run's language, for journey lines that compare them.
+  purchaseWords: words,
   cartSummary,
   continueToCheckout,
   checkoutSummary,

@@ -35,7 +35,14 @@ export const en: Messages<typeof es> = {
     removeLabel: (title) => `Remove ${title} from the cart`,
     removeUnnamed: "Remove this product from the cart",
     stepperHint: "The quantity changes as soon as you tap − or +.",
-    fewLeft: (left) => `Only ${left} left. Lower the quantity with − to continue.`,
+    fewLeft: (left) =>
+      `Only ${left} left. Lower the quantity with −: we cannot confirm your order with more units.`,
+    removed: {
+      named: (title) => `You removed “${title}” from the cart.`,
+      unnamed: "You removed a product from the cart.",
+      undo: "Undo",
+      undoing: "Putting it back in the cart…",
+    },
     unavailable: {
       unnamed: "Product not available",
       gone: (seller) => `The offer from ${seller} is no longer available`,
@@ -78,6 +85,7 @@ export const en: Messages<typeof es> = {
   arrives: (day) => `Arrives ${day}`,
   arrivesBetween: (first, last) => `Arrives between ${first} and ${last}`,
   checkout: {
+    fixOne: "Please check 1 detail to continue",
     metaTitle: "Checkout",
     title: "Checkout",
     failed: {

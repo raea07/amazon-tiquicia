@@ -22,7 +22,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MAX_UNITS_PER_LINE, readCart, writeCart } from "@/lib/cart";
-import { describeCartProblem } from "@/lib/cart-problems";
+import { clearRemovedLine, describeCartProblem, writeRemovedLine } from "@/lib/cart-problems";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 import { actionLocale, actionMessage, wordsFor } from "@/lib/words";
@@ -34,13 +34,19 @@ export async function updateCartLine(formData: FormData): Promise<void> {
   if (!parsed.success) return;
 
   const cart = await readCart();
-  await writeCart(
-    parsed.data.quantity === 0
-      ? cart.filter((line) => line.offerId !== parsed.data.offerId)
-      : cart.map((line) =>
-          line.offerId === parsed.data.offerId ? { ...line, quantity: parsed.data.quantity } : line,
-        ),
-  );
+  const index = cart.findIndex((line) => line.offerId === parsed.data.offerId);
+  if (parsed.data.quantity === 0) {
+    await writeCart(cart.filter((line) => line.offerId !== parsed.data.offerId));
+    // §5.28: removed at once, and the cart offers «Deshacer» (undoCartRemoval).
+    const removed = cart[index];
+    if (removed) await writeRemovedLine({ ...removed, index });
+  } else {
+    await writeCart(
+      cart.map((line) =>
+        line.offerId === parsed.data.offerId ? { ...line, quantity: parsed.data.quantity } : line,
+      ),
+    );
+  }
   // The cart page behind the form shows the new quantity, total and date.
   refresh();
 }
@@ -69,14 +75,10 @@ export async function placeOrder(_previous: ActionState, formData: FormData): Pr
   });
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
-    return {
-      error:
-        field === "addressId"
-          ? words.chooseAddress
-          : field === "paymentMethod"
-            ? words.choosePayment
-            : words.pageExpired,
-    };
+    // §5.4, §10.2: a missing choice is shown at its group and in the error summary.
+    if (field === "addressId") return { error: words.chooseAddress, data: { field } };
+    if (field === "paymentMethod") return { error: words.choosePayment, data: { field } };
+    return { error: words.pageExpired };
   }
 
   const cart = await readCart();
@@ -100,6 +102,8 @@ export async function placeOrder(_previous: ActionState, formData: FormData): Pr
   }
 
   await writeCart([]);
+  // Nothing removed earlier comes back into an empty cart after an order.
+  await clearRemovedLine();
   // Stock changed for the offers bought: those product pages, nothing else
   // (WEB-3: an action any shopper can repeat must not empty the whole cache).
   for (const tag of tagsForOffers(cart.map((line) => line.offerId))) updateTag(tag);

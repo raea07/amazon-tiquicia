@@ -119,7 +119,10 @@ async function until(what, fn, seconds = 60) {
   await shopper.screenshot({ path: `${SHOTS}/i01-checkout-factura.png`, fullPage: true });
   await web.confirmOrder(shopper);
   const refusal = await web.firstAlert(shopper);
-  check(/cédula física tiene 9 dígitos/.test(refusal), `a wrong cédula is refused: "${refusal}"`);
+  check(
+    refusal.includes(web.purchaseWords.actions.invoice.mismatch),
+    `a wrong cédula is refused: "${refusal}"`,
+  );
   check(shopper.url().includes("/pagar"), "and no order is placed");
   const kept = await web.checkoutKept(shopper, "sinpe_movil");
   check(kept.name === "María Pérez Rojas", "the name is kept");

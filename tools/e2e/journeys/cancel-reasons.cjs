@@ -171,18 +171,25 @@ async function as(email) {
     const shown = await web.cartNothingToBuy(visitor);
     log("the summary says:", shown);
     check(
-      !shown.includes("Total") && !shown.includes("Llega el") && !shown.includes("₡"),
+      !shown.includes(web.purchaseWords.cart.summary.total) &&
+        !shown.includes(web.purchaseWords.arrives("").trim()) &&
+        !shown.includes("₡"),
       "the summary shows no total to pay and no date",
     );
-    check(shown.includes("quítelo"), "the summary says what to do");
     check(
-      !shown.includes("El total cambia") && !shown.includes("Continuar con la compra"),
+      shown.includes(web.purchaseWords.cart.summary.nothingToBuy),
+      "the summary says what to do",
+    );
+    check(
+      !shown.includes(web.purchaseWords.cart.unavailableFooter.withOther) &&
+        !shown.includes(web.purchaseWords.cart.unavailableFooter.withoutOther) &&
+        !shown.includes(web.purchaseWords.cart.summary.continue),
       "the summary says what to do once, and speaks of no total",
     );
     const title = sql(`select title from public.products where slug = '${PRODUCT}'`);
     const page = await web.mainText(visitor);
     check(
-      page.includes(title) && !page.includes("Producto no disponible"),
+      page.includes(title) && !page.includes(web.purchaseWords.cart.unavailable.unnamed),
       "the paused line still names its product, so the shopper knows what to remove",
     );
     check((await overflow(visitor)) <= 0, "the cart fits 390 px");

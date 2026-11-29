@@ -20,10 +20,17 @@ export type InvoiceWords = Omit<
 export function InvoiceRequestFields({
   words,
   values,
+  errorField,
+  error,
 }: {
   words: InvoiceWords;
   values?: Record<string, string>;
+  /** The field the last refusal named («facturaNumero»…), if any. */
+  errorField?: string;
+  /** That refusal's sentence, shown above the field (§5.2, §10.2). */
+  error?: string;
 }) {
+  const errorAt = (name: string) => (errorField === name ? error : undefined);
   const [wanted, setWanted] = useState(values?.factura === "on");
   // After a refused try, the form comes back with what was typed.
   useEffect(() => {
@@ -50,6 +57,7 @@ export function InvoiceRequestFields({
           <FieldSelect
             id="facturaTipo"
             name="facturaTipo"
+            error={errorAt("facturaTipo")}
             label={words.kind}
             defaultValue={values?.facturaTipo || "fisica"}
           >
@@ -61,6 +69,7 @@ export function InvoiceRequestFields({
           <FieldInput
             id="facturaNumero"
             name="facturaNumero"
+            error={errorAt("facturaNumero")}
             label={words.number}
             hint={words.numberHint}
             inputMode="numeric"
@@ -70,6 +79,7 @@ export function InvoiceRequestFields({
           <FieldInput
             id="facturaNombre"
             name="facturaNombre"
+            error={errorAt("facturaNombre")}
             label={words.name}
             hint={words.nameHint}
             autoComplete="name"
@@ -79,6 +89,7 @@ export function InvoiceRequestFields({
           <FieldInput
             id="facturaCorreo"
             name="facturaCorreo"
+            error={errorAt("facturaCorreo")}
             type="email"
             label={words.email}
             hint={words.emailHint}

@@ -30,6 +30,9 @@ const FIELDS = [
   "facturaCorreo",
 ] as const;
 
+/** The factura fields a refusal can point at (the form's ids are these names). */
+const INVOICE_FIELDS = ["facturaTipo", "facturaNumero", "facturaNombre", "facturaCorreo"] as const;
+
 const ID_KINDS = Object.keys(HACIENDA_ID_CODE) as [IdentificationType, ...IdentificationType[]];
 
 /**
@@ -82,11 +85,14 @@ export async function placeOrderWithInvoice(
     if (values.factura === "on") {
       const parsed = receiverSchema.safeParse(values);
       if (!parsed.success) {
-        const message = parsed.error.issues[0]?.message ?? "";
+        const issue = parsed.error.issues[0];
+        const message = issue?.message ?? "";
         const error = INVOICE_WORD_KEYS.includes(message)
           ? words.invoice[message as InvoiceWordKey]
           : words.invoice.number;
-        return { error, values };
+        // §5.4, §10.2: the form shows the sentence at this field and in the error summary.
+        const field = INVOICE_FIELDS.find((name) => name === issue?.path[0]) ?? "facturaNumero";
+        return { error, values, data: { field } };
       }
       await api.setCheckoutInvoiceReceiver(key.data, {
         idType: parsed.data.facturaTipo,

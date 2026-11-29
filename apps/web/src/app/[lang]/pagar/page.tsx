@@ -175,6 +175,7 @@ async function Checkout() {
   const throughGateway = quote.payments_mode !== "sandbox";
   const payment = checkout.payment;
   const formWords: CheckoutFormWords = {
+    fixOne: checkout.fixOne,
     addressLegend: checkout.address.legend,
     notServed: checkout.address.notServed,
     otherAddress: checkout.address.other,

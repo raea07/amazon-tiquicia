@@ -16,6 +16,8 @@ type Method = (typeof METHODS)[number];
 
 /** The words of the form, as plain strings: the server page writes every sentence. */
 export interface CheckoutFormWords {
+  /** §5.4: «Revise 1 dato para continuar», the error summary's title. */
+  fixOne: string;
   addressLegend: string;
   notServed: string;
   otherAddress: string;
@@ -77,15 +79,29 @@ export function CheckoutForm({
   // A new set of inputs whenever the form comes back, so they show what was chosen
   // (the browser resets the form once its action finishes).
   const stamp = JSON.stringify(state.values ?? {});
+  // A refusal that names a field (§5.4, §10.2): its sentence at the field and
+  // in the error summary at the top, whose link moves to that field.
+  const field = state.error ? state.data?.field : undefined;
+  const errorAt = (name: string) => (field === name ? state.error : undefined);
+  const fieldId =
+    field === "addressId"
+      ? `direccion-${(preferred ?? addresses[0])?.id ?? ""}`
+      : field === "paymentMethod"
+        ? `pago-${METHODS[0]}`
+        : field;
+  const summary =
+    state.error && fieldId
+      ? { title: words.fixOne, errors: [{ fieldId, message: state.error }] }
+      : undefined;
 
   return (
     <form action={action} className="flex flex-col gap-8">
-      <FormResult state={state} />
+      <FormResult state={state} summary={summary} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="expectedTotalMinor" value={totalMinor} />
 
       <div className="flex flex-col gap-2">
-        <Fieldset legend={words.addressLegend} size="section">
+        <Fieldset legend={words.addressLegend} size="section" error={errorAt("addressId")}>
           {addresses.map((address) => (
             <Choice
               key={`${address.id}-${stamp}`}
@@ -118,7 +134,7 @@ export function CheckoutForm({
         </Link>
       </div>
 
-      <Fieldset legend={words.paymentLegend} size="section">
+      <Fieldset legend={words.paymentLegend} size="section" error={errorAt("paymentMethod")}>
         {METHODS.map((method) => {
           const disabled = method === "cash_on_delivery" && !codAvailable;
           return (
@@ -147,7 +163,12 @@ export function CheckoutForm({
       </Fieldset>
 
       {shippingMinor > 0 ? (
-        <InvoiceRequestFields words={words.invoice} values={state.values} />
+        <InvoiceRequestFields
+          words={words.invoice}
+          values={state.values}
+          errorField={field}
+          error={state.error}
+        />
       ) : (
         <section aria-labelledby="facturas-gratis" className="flex flex-col gap-2">
           <h2 id="facturas-gratis" className={TYPE.section}>

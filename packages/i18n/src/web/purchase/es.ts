@@ -43,8 +43,19 @@ export const es = {
     removeLabel: (title: string) => `Quitar ${title} del carrito`,
     removeUnnamed: "Quitar este producto del carrito",
     stepperHint: "La cantidad se actualiza al tocar − o +.",
-    /** The line asks for more units than are left. */
-    fewLeft: (left: string) => `Solo quedan ${left}. Baje la cantidad con − para continuar.`,
+    /**
+     * The line asks for more units than are left («1 unidad», «3 unidades»,
+     * already written by core; `count` chooses «queda» or «quedan»).
+     */
+    fewLeft: (left: string, count: number) =>
+      `Solo ${count === 1 ? "queda" : "quedan"} ${left}. Baje la cantidad con −: con más unidades no podremos confirmar su pedido.`,
+    /** §5.28: the notice after «Quitar», with «Deshacer». */
+    removed: {
+      named: (title: string) => `Quitó «${title}» del carrito.`,
+      unnamed: "Quitó un producto del carrito.",
+      undo: "Deshacer",
+      undoing: "Devolviendo al carrito…",
+    },
     unavailable: {
       unnamed: "Producto no disponible",
       gone: (seller: string) => `La oferta de ${seller} ya no está disponible`,
@@ -95,6 +106,8 @@ export const es = {
   arrivesBetween: (first: string, last: string) => `Llega entre el ${first} y el ${last}`,
   /** /pagar (T4, pago.html). */
   checkout: {
+    /** §5.4: the title of the error summary when one field needs fixing. */
+    fixOne: "Revise 1 dato para continuar",
     metaTitle: "Finalizar compra",
     title: "Finalizar compra",
     failed: {
@@ -211,7 +224,8 @@ export const es = {
       ofShop: (seller: string) => ` de ${seller}`,
       noneLeft: (name: string, shop: string) => `ya no quedan unidades de ${name}${shop}`,
       offSale: (name: string, shop: string) => `${name}${shop} ya no está a la venta`,
-      fewLeft: (name: string, shop: string, left: string) => `de ${name}${shop} quedan ${left}`,
+      fewLeft: (name: string, shop: string, left: string, count: number) =>
+        `de ${name}${shop} ${count === 1 ? "queda" : "quedan"} ${left}`,
       gone: (list: string) =>
         `No pudimos confirmar el pedido: ${list}. Vuelva al carrito: si otra tienda lo vende, puede cambiarlo por esa oferta; si no, quítelo.`,
       quantity: (list: string) =>
