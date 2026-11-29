@@ -43,6 +43,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const LINK = "text-(--yt-link) underline underline-offset-3";
 
+/** A link alone on its line is a 44 px target (§17); links inside a sentence stay inline. */
+const BLOCK_LINK = "inline-flex min-h-(--yt-target) items-center";
+
 export default async function HelpPage() {
   const [locale, { account }] = await Promise.all([getLocale(), getWords()]);
   const t = account.help;
@@ -101,7 +104,7 @@ export default async function HelpPage() {
               <li>{t.deliveries.late}</li>
             </ul>
             <p>
-              <Link href="/zona" className={LINK}>
+              <Link href="/zona" className={cx(BLOCK_LINK, LINK)}>
                 {t.deliveries.checkZone}
               </Link>
             </p>
@@ -197,7 +200,7 @@ export default async function HelpPage() {
               <li>{t.privacy.rights(email)}</li>
             </ul>
             <p>
-              <Link href="/ayuda/eliminar-cuenta" className={LINK}>
+              <Link href="/ayuda/eliminar-cuenta" className={cx(BLOCK_LINK, LINK)}>
                 {t.privacy.deleteLink}
               </Link>
             </p>
