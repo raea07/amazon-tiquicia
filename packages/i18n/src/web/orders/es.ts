@@ -437,6 +437,8 @@ export const es = {
     update: "Actualización",
     /** «Paquete: preparando». */
     parcel: (word: string) => `Paquete: ${word}`,
+    /** A note the database writes on the timeline (Spanish), in the page's language. */
+    databaseNote: (note: string) => note,
   },
   /** The side column (§5.15, T5). */
   summary: {

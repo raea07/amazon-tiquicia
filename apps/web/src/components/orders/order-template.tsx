@@ -229,12 +229,10 @@ function trackingStations(view: OrderView, words: Words, locale: Locale): RouteS
   };
   return order_.map((status, index) => {
     const position = allDone || index < current ? "done" : index === current ? "now" : "todo";
-    const time =
-      position === "todo"
-        ? status === "delivered"
-          ? formatDay(order.promise_latest, { now, locale })
-          : undefined
-        : when(status);
+    // A station still to come has no time: the arrival line under the route says it
+    // (ui RouteLine keeps a station time on one line, which a long date at 200 %
+    // text on a 320 px phone would push past the screen).
+    const time = position === "todo" ? undefined : when(status);
     return {
       key: status,
       label: statusWord("order_status", status as OrderStatus, { viewer: "shopper", locale }).word,
@@ -548,8 +546,8 @@ function describeEvent(
   locale: Locale,
 ): string {
   const h = words.orders.history;
-  if (event.kind === "note") return event.note ?? h.note;
-  if (event.kind === "payment") return event.note ?? h.payment;
+  if (event.kind === "note") return event.note ? h.databaseNote(event.note) : h.note;
+  if (event.kind === "payment") return event.note ? h.databaseNote(event.note) : h.payment;
   if (event.kind === "order_status" && event.to_status === "cancelled") {
     return cancellation(words.orders, order.cancel_reason, false, null).history;
   }

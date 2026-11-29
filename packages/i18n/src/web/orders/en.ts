@@ -405,6 +405,8 @@ export const en: Messages<typeof es> = {
     payment: "Payment",
     update: "Update",
     parcel: (word) => `Package: ${word}`,
+    databaseNote: (note) =>
+      ({ "Pedido recibido": "Order received", "Pago recibido": "Payment received" })[note] ?? note,
   },
   summary: {
     title: "Summary",

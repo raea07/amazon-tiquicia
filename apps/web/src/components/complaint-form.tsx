@@ -11,6 +11,20 @@ import Link from "@/components/shell/link";
 
 const initial: ActionState = {};
 
+/** An order number in a hint never breaks at its hyphen («YT-100123»). */
+function keepCode(text: string) {
+  return text.split(/(YT-\d+)/).map((part, i) =>
+    /^YT-\d+$/.test(part) ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: fixed pieces of one sentence
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** The form's words, from the page's messages (a client component never imports them). */
 export interface ComplaintFormWords {
   category: string;
@@ -79,7 +93,7 @@ export function ComplaintForm({
         autoCapitalize="characters"
         maxLength={20}
         defaultValue={state.values?.orderNumber ?? orderNumber ?? ""}
-        hint={words.orderNumberHint}
+        hint={keepCode(words.orderNumberHint)}
       />
       <FieldTextArea
         id="complaint-description"
