@@ -117,7 +117,7 @@ export function BuyBox({
       {featured ? (
         <>
           <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-baseline gap-2">
+            <div className="flex flex-col gap-2">
               <ShopPrice
                 amountMinor={featured.price_minor}
                 regularMinor={featured.list_price_minor}
@@ -125,7 +125,11 @@ export function BuyBox({
                 locale={locale}
                 words={shell}
               />
-              {discount ? <Tag tone="discount">{discount}</Tag> : null}
+              {discount ? (
+                <Tag tone="discount" className="self-start">
+                  {discount}
+                </Tag>
+              ) : null}
             </div>
             <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{words.finalPrice}</p>
           </div>
@@ -269,14 +273,18 @@ export function OtherOffers({
               key={offer.offer_id}
               className="grid gap-3 border-b border-(--yt-rule) py-4 desk:grid-cols-4 desk:items-center desk:gap-6"
             >
-              <div className="flex flex-wrap items-baseline gap-2">
+              <div className="flex flex-col gap-2">
                 <ShopPrice
                   amountMinor={offer.price_minor}
                   regularMinor={offer.list_price_minor}
                   locale={locale}
                   words={shell}
                 />
-                {discount ? <Tag tone="discount">{discount}</Tag> : null}
+                {discount ? (
+                  <Tag tone="discount" className="self-start">
+                    {discount}
+                  </Tag>
+                ) : null}
               </div>
               <OfferSeller offer={offer} words={words} locale={locale} />
               <div className="flex flex-col items-start gap-1">

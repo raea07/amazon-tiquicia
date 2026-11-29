@@ -13,7 +13,7 @@ import {
   VariantChoice,
 } from "@yuntera/ui";
 import type { Route } from "next";
-import { type GalleryImage, ProductGallery } from "@/components/product-gallery";
+import { type GalleryImage, type GalleryWords, ProductGallery } from "@/components/product-gallery";
 import { ShopBreadcrumb } from "@/components/shared/navigation";
 import { ProductGrid } from "@/components/shared/product-card";
 import { LoadingBlocks } from "@/components/shared/states";
@@ -111,7 +111,11 @@ export function ProductView({
           </div>
 
           <div className="col-start-2 row-start-1 min-w-0 max-narrow:col-start-1 max-narrow:row-start-2 desk:col-start-1 desk:row-span-3">
-            <ProductGallery images={images} title={product.title} words={p.gallery} />
+            <ProductGallery
+              images={images}
+              title={product.title}
+              words={galleryWords(p.gallery, images, product.title)}
+            />
           </div>
 
           <ZoneFreshness
@@ -198,6 +202,28 @@ export function ProductView({
       <div aria-hidden="true" className="h-(--bar-h) desk:hidden" />
     </div>
   );
+}
+
+/** Builds the gallery's words for these pictures (call it in the server page). */
+export function galleryWords(
+  words: WebMessages["catalogue"]["product"]["gallery"],
+  images: GalleryImage[],
+  title: string,
+): GalleryWords {
+  const count = images.length;
+  return {
+    label: words.label(title),
+    roleCarousel: words.roleCarousel,
+    rolePhoto: words.rolePhoto,
+    keys: words.keys,
+    previous: words.previous,
+    next: words.next,
+    thumbnails: words.thumbnails,
+    none: words.none,
+    positions: images.map((_, i) => words.position(i + 1, count)),
+    counters: images.map((_, i) => words.counter(i + 1, count)),
+    shows: images.map((image, i) => words.show(i + 1, image.alt || title)),
+  };
 }
 
 /**

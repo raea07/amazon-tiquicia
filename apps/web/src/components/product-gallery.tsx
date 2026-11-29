@@ -1,6 +1,5 @@
 "use client";
 
-import type { WebMessages } from "@yuntera/i18n";
 import { ProductImage } from "@yuntera/next-kit/product-image";
 import { cx, FOCUS_RING, FOCUS_RING_INSET, Icon, TYPE } from "@yuntera/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,6 +7,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export interface GalleryImage {
   path: string;
   alt: string;
+}
+
+/**
+ * The gallery's words, written on the server (a client component receives
+ * text, never the message functions): one entry per picture for the
+ * position, the counter and each thumbnail's name.
+ */
+export interface GalleryWords {
+  label: string;
+  roleCarousel: string;
+  rolePhoto: string;
+  keys: string;
+  previous: string;
+  next: string;
+  thumbnails: string;
+  none: string;
+  positions: string[];
+  counters: string[];
+  shows: string[];
 }
 
 /**
@@ -26,7 +44,7 @@ export function ProductGallery({
 }: {
   images: GalleryImage[];
   title: string;
-  words: WebMessages["catalogue"]["product"]["gallery"];
+  words: GalleryWords;
 }) {
   const strip = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
@@ -95,7 +113,7 @@ export function ProductGallery({
     <div className="flex min-w-0 flex-col gap-2">
       <section
         aria-roledescription={words.roleCarousel}
-        aria-label={words.label(title)}
+        aria-label={words.label}
         className="relative flex flex-col gap-1"
       >
         <ul
@@ -113,7 +131,7 @@ export function ProductGallery({
             <li
               key={image.path}
               aria-roledescription={words.rolePhoto}
-              aria-label={words.position(index + 1, count)}
+              aria-label={words.positions[index]}
               className="flex aspect-square w-full shrink-0 snap-center items-center justify-center"
             >
               <ProductImage
@@ -141,7 +159,7 @@ export function ProductGallery({
               <span className="sr-only">{words.next}</span>
             </button>
             <p aria-live="polite" className={cx(TYPE.small, "text-(--yt-ink-muted) tabular-nums")}>
-              {words.counter(current + 1, count)}
+              {words.counters[current]}
             </p>
           </>
         ) : null}
@@ -155,7 +173,7 @@ export function ProductGallery({
                 type="button"
                 onClick={() => show(index)}
                 aria-current={index === current ? "true" : undefined}
-                aria-label={words.show(index + 1, image.alt || title)}
+                aria-label={words.shows[index]}
                 className={cx(
                   "block size-11 overflow-hidden border-2 bg-(--yt-photo) desk:size-16",
                   index === current
