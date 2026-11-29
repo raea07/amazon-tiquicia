@@ -157,34 +157,39 @@ export function ReviewForm({
   const [state, action] = useActionState(submitReview, initial);
   if (state.ok) return <FormResult state={state} />;
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // noValidate: the action's worded refusal shows at the top, in the page's
+    // language, instead of the browser's own bubble (§5.26).
+    <form action={action} className="flex flex-col gap-4" noValidate>
       <FormResult state={state} />
       <input type="hidden" name="orderItemId" value={orderItemId} />
       <OrderFields orderNumber={orderNumber} />
-      <FieldSelect
-        id={`review-rating-${orderItemId}`}
-        label={words.rating}
-        name="rating"
-        defaultValue={state.values?.rating ?? ""}
-      >
-        <option value="" disabled>
-          {words.choose}
-        </option>
-        {(["5", "4", "3", "2", "1"] as const).map((n) => (
-          <option key={n} value={n}>
-            {words.stars[n]}
+      {/* Remounted with what was typed after a refusal: React resets the form after an action. */}
+      <div key={JSON.stringify(state.values ?? null)} className="flex flex-col gap-4">
+        <FieldSelect
+          id={`review-rating-${orderItemId}`}
+          label={words.rating}
+          name="rating"
+          defaultValue={state.values?.rating ?? ""}
+        >
+          <option value="" disabled>
+            {words.choose}
           </option>
-        ))}
-      </FieldSelect>
-      <FieldTextArea
-        id={`review-body-${orderItemId}`}
-        label={words.body}
-        name="body"
-        optionalMark={words.optional}
-        rows={3}
-        defaultValue={state.values?.body}
-        hint={words.bodyHint}
-      />
+          {(["5", "4", "3", "2", "1"] as const).map((n) => (
+            <option key={n} value={n}>
+              {words.stars[n]}
+            </option>
+          ))}
+        </FieldSelect>
+        <FieldTextArea
+          id={`review-body-${orderItemId}`}
+          label={words.body}
+          name="body"
+          optionalMark={words.optional}
+          rows={3}
+          defaultValue={state.values?.body}
+          hint={words.bodyHint}
+        />
+      </div>
       <div>
         <ShopSubmit kind="outline" pendingLabel={words.pending}>
           {words.submit}
@@ -223,48 +228,52 @@ export function ReturnForm({
   const [state, action] = useActionState(requestReturn, initial);
   if (state.ok) return <FormResult state={state} />;
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // noValidate: the action's worded refusal shows at the top (§5.26).
+    <form action={action} className="flex flex-col gap-4" noValidate>
       <FormResult state={state} />
       <input type="hidden" name="orderItemId" value={orderItemId} />
       <OrderFields orderNumber={orderNumber} />
-      <div className="grid grid-cols-1 gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <FieldSelect
-          id={`return-kind-${orderItemId}`}
-          label={words.kind}
-          name="kind"
-          // Nothing chosen for the shopper: the withdrawal is offered first while it is open.
-          defaultValue={state.values?.kind ?? ""}
-        >
-          <option value="" disabled>
-            {words.choose}
-          </option>
-          {withdrawalOpen ? <option value="withdrawal">{words.kinds.withdrawal}</option> : null}
-          <option value="damaged">{words.kinds.damaged}</option>
-          <option value="wrong_item">{words.kinds.wrong_item}</option>
-          <option value="warranty">{words.kinds.warranty}</option>
-        </FieldSelect>
-        <FieldSelect
-          id={`return-quantity-${orderItemId}`}
-          label={words.quantity}
-          name="quantity"
-          defaultValue={state.values?.quantity ?? "1"}
-        >
-          {Array.from({ length: maxQuantity }, (_, index) => index + 1).map((n) => (
-            <option key={n} value={n}>
-              {n}
+      {/* Remounted with what was typed after a refusal: React resets the form after an action. */}
+      <div key={JSON.stringify(state.values ?? null)} className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <FieldSelect
+            id={`return-kind-${orderItemId}`}
+            label={words.kind}
+            name="kind"
+            // Nothing chosen for the shopper: the withdrawal is offered first while it is open.
+            defaultValue={state.values?.kind ?? ""}
+          >
+            <option value="" disabled>
+              {words.choose}
             </option>
-          ))}
-        </FieldSelect>
+            {withdrawalOpen ? <option value="withdrawal">{words.kinds.withdrawal}</option> : null}
+            <option value="damaged">{words.kinds.damaged}</option>
+            <option value="wrong_item">{words.kinds.wrong_item}</option>
+            <option value="warranty">{words.kinds.warranty}</option>
+          </FieldSelect>
+          <FieldSelect
+            id={`return-quantity-${orderItemId}`}
+            label={words.quantity}
+            name="quantity"
+            defaultValue={state.values?.quantity ?? "1"}
+          >
+            {Array.from({ length: maxQuantity }, (_, index) => index + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </FieldSelect>
+        </div>
+        <FieldTextArea
+          id={`return-reason-${orderItemId}`}
+          label={words.reason}
+          name="reason"
+          optionalMark={words.optional}
+          rows={2}
+          defaultValue={state.values?.reason}
+          hint={words.reasonHint}
+        />
       </div>
-      <FieldTextArea
-        id={`return-reason-${orderItemId}`}
-        label={words.reason}
-        name="reason"
-        optionalMark={words.optional}
-        rows={2}
-        defaultValue={state.values?.reason}
-        hint={words.reasonHint}
-      />
       <div>
         <ShopSubmit kind="outline" pendingLabel={words.pending}>
           {words.submit}

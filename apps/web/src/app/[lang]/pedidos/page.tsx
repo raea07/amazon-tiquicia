@@ -136,7 +136,10 @@ function OrderRow({
         ? w.list.received(longDay(order.delivered_at))
         : ended
           ? null
-          : w.list.arrives(longDay(order.promise_latest));
+          : // An unpaid order is cancelled if nobody pays: no date is promised.
+            order.status === "pending_payment"
+            ? w.list.payFirst
+            : w.list.arrives(longDay(order.promise_latest));
   const href = `/pedidos/${order.order_number}` as Route;
   return (
     <li className="flex gap-4 border-b border-(--yt-rule) py-6 first:pt-4">
@@ -184,7 +187,7 @@ function OrderRow({
             <StatusTag kind="order_status" value={order.status} viewer="shopper" locale={locale} />
           )}
           {line ? (
-            !back && !waiting && !order.delivered_at ? (
+            !back && !waiting && !order.delivered_at && order.status !== "pending_payment" ? (
               <ArrivalDate form="line">{line}</ArrivalDate>
             ) : (
               <span className={stepWithWeight("small", "font-normal")}>{line}</span>

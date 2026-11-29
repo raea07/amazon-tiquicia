@@ -704,7 +704,14 @@ function Side({ view, words, locale }: { view: OrderView; words: Words; locale: 
         </SideBlock>
       ) : inProgress && !facts.awaitingPayment ? (
         <SideBlock id="cambio" title={c.title}>
-          <p className={TYPE.small}>{c.tooLate(formatPrice(order.total_minor))}</p>
+          {/* A return gives back the products, never the delivery fee
+              (private.refund_units); with a discount the figure is left out. */}
+          <p className={TYPE.small}>
+            {c.tooLate(
+              order.discount_minor === 0 ? formatPrice(order.items_total_minor) : null,
+              order.shipping_minor > 0,
+            )}
+          </p>
           <div>
             <Link href={"/ayuda#devoluciones" as Route} className={TEXT_LINK}>
               {c.howToReturn}

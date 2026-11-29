@@ -51,6 +51,8 @@ export const es = {
     /** The arrival date in achiote (a sentence: long form). */
     arrives: (day: string) => `Llega el ${day}`,
     received: (day: string) => `Lo recibió el ${day}`,
+    /** An unpaid order promises no date: what to do instead. */
+    payFirst: "Abra el pedido para pagarlo",
     cancelledOn: (day: string) => `Pedido el ${day}`,
     /** The pager's name and the noun it counts. */
     pagerLabel: "Páginas de pedidos",
@@ -470,8 +472,15 @@ export const es = {
   cancel: {
     title: "¿Cambió de opinión?",
     canCancel: "Puede cancelar mientras no hayamos empezado a prepararlo.",
-    tooLate: (amount: string) =>
-      `Ya empezamos a prepararlo, así que no se puede cancelar. Si no lo quiere, puede devolverlo cuando lo reciba: tiene 8\u00a0días hábiles y le devolvemos ${amount}.`,
+    /**
+     * A return gives back the products (private.refund_units), never the
+     * delivery fee: `amount` is what the products cost, or null when a
+     * discount makes the figure uncertain; `feeStays` when the order paid one.
+     */
+    tooLate: (amount: string | null, feeStays: boolean) =>
+      `Ya empezamos a prepararlo, así que no se puede cancelar. Si no lo quiere, puede devolverlo cuando lo reciba: tiene 8\u00a0días hábiles y le devolvemos ${
+        amount ? `${amount} por los productos` : "lo que pagó por los productos"
+      }${feeStays ? "; el costo del envío no se devuelve" : ""}.`,
     howToReturn: "Cómo devolver un producto",
     open: (number: string) => `Cancelar el pedido ${number}`,
     question: (number: string) => `¿Cancelar el pedido ${number}?`,

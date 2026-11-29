@@ -65,7 +65,9 @@ export function StartSinpeForm({
 }) {
   const [state, action] = useActionState(startSinpePayment, initial);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // noValidate: the action's worded refusal shows at the top, in the page's
+    // language, instead of the browser's own bubble (§5.26).
+    <form action={action} className="flex flex-col gap-4" noValidate>
       <FormResult state={state} />
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="orderNumber" value={orderNumber} />

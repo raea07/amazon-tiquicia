@@ -29,6 +29,62 @@ const MONEY_BACK = {
   nothing: "You were not charged anything.",
 };
 
+/**
+ * The fixed sentences the database writes on an order's timeline (every
+ * `insert into public.order_events` the shopper may read, in
+ * supabase/migrations), in English. A product's title and a package's code
+ * stay as written; a note a person typed is returned unchanged.
+ */
+const FIXED_NOTES: Readonly<Record<string, string>> = {
+  "Pedido recibido": "Order received",
+  "Pago recibido": "Payment received",
+  "Reembolso completado": "Refund completed",
+  "Le dimos un código de entrega nuevo; lo encuentra en este pedido.":
+    "We gave you a new delivery code; you will find it on this order.",
+};
+
+const NOTE_PATTERNS: readonly (readonly [RegExp, (...parts: string[]) => string])[] = [
+  [/^Reembolso de (\d+) × (.+)$/s, (n, title) => `Refund for ${n} × ${title}`],
+  [/^Recibimos (\d+) × (.+) de vuelta$/s, (n, title) => `We received ${n} × ${title} back`],
+  [
+    /^Retiró su solicitud de devolución de (\d+) × (.+)$/s,
+    (n, title) => `You withdrew your return request for ${n} × ${title}`,
+  ],
+  [
+    /^(Su paquete no llegó a salir de nuestra bodega|Su paquete regresó a nuestra bodega sin entregarse)(; le devolvemos lo que pagó por él(?:: (₡[\d\s\u00a0,]+))?)?$/,
+    (where, refund, amount) =>
+      `${
+        where.startsWith("Su paquete no")
+          ? "Your package never left our warehouse"
+          : "Your package came back to our warehouse without being delivered"
+      }${refund ? `; we refund what you paid for it${amount ? `: ${amount}` : ""}` : ""}`,
+  ],
+  [
+    /^Le devolvemos también el envío, (₡[\d\s\u00a0,]+): no llegamos a intentar la entrega$/,
+    (amount) =>
+      `We also refund the delivery fee, ${amount}: we did not get to attempt the delivery`,
+  ],
+  [
+    /^Detuvimos el envío del paquete (\S+): no saldrá de nuestra bodega\. (Cuando la bodega lo confirme, le devolvemos lo que pagó por él|No se le cobró nada por él)$/,
+    (code, money) =>
+      `We stopped package ${code}: it will not leave our warehouse. ${
+        money.startsWith("Cuando")
+          ? "Once the warehouse confirms it, we refund what you paid for it"
+          : "You were not charged for it"
+      }`,
+  ],
+];
+
+function englishNote(note: string): string {
+  const fixed = FIXED_NOTES[note];
+  if (fixed) return fixed;
+  for (const [pattern, write] of NOTE_PATTERNS) {
+    const match = pattern.exec(note);
+    if (match) return write(...match.slice(1).map((part) => part ?? ""));
+  }
+  return note;
+}
+
 export const en: Messages<typeof es> = {
   meta: {
     list: "Your orders",
@@ -53,6 +109,7 @@ export const en: Messages<typeof es> = {
     firstAndMore: (title, more) => (more > 0 ? `${title} and ${more} more` : title),
     arrives: (day) => `Arrives ${day}`,
     received: (day) => `You received it on ${day}`,
+    payFirst: "Open the order to pay for it",
     cancelledOn: (day) => `Ordered on ${day}`,
     pagerLabel: "Pages of orders",
     noun: "orders",
@@ -405,8 +462,7 @@ export const en: Messages<typeof es> = {
     payment: "Payment",
     update: "Update",
     parcel: (word) => `Package: ${word}`,
-    databaseNote: (note) =>
-      ({ "Pedido recibido": "Order received", "Pago recibido": "Payment received" })[note] ?? note,
+    databaseNote: (note) => englishNote(note),
   },
   summary: {
     title: "Summary",
@@ -436,8 +492,10 @@ export const en: Messages<typeof es> = {
   cancel: {
     title: "Changed your mind?",
     canCancel: "You can cancel as long as we have not started preparing it.",
-    tooLate: (amount) =>
-      `We have already started preparing it, so it cannot be cancelled. If you do not want it, you can return it when you receive it: you have 8\u00a0working days and we refund ${amount}.`,
+    tooLate: (amount, feeStays) =>
+      `We have already started preparing it, so it cannot be cancelled. If you do not want it, you can return it when you receive it: you have 8\u00a0working days and we refund ${
+        amount ? `${amount} for the products` : "what you paid for the products"
+      }${feeStays ? "; the delivery fee is not refunded" : ""}.`,
     howToReturn: "How to return a product",
     open: (number) => `Cancel order ${number}`,
     question: (number) => `Cancel order ${number}?`,
