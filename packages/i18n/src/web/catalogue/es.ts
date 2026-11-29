@@ -26,6 +26,8 @@ export const es = {
     searchTitle: "Buscar",
     resultsFor: (query: string) => `Resultados para “${query}”`,
     allProducts: "Todos los productos",
+    /** The heading over the grid, for assistive technology. */
+    resultsHeading: "Productos",
     /** The words the shop's phone app also reads (apps/shop-native brand-filter). */
     loading: "Cargando productos…",
     categoryNotFound: "Categoría no encontrada",

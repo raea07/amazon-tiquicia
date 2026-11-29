@@ -5,7 +5,7 @@ import { cx, KEEP, ShopFace, TYPE } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BREADCRUMB_LINE } from "@/components/catalog-listing";
+import { BREADCRUMB_LINE, keepUnitsTogether } from "@/components/catalog-listing";
 import { ShopBreadcrumb, ShopPager } from "@/components/shared/navigation";
 import { type CardProduct, ProductGrid } from "@/components/shared/product-card";
 import { EmptyState, LoadingBlocks } from "@/components/shared/states";
@@ -149,7 +149,7 @@ async function Shop({ params }: Pick<PageProps<"/[lang]/tienda/[slug]">, "params
         ) : (
           <>
             <ProductGrid
-              products={shop.products.map(toCard)}
+              products={shop.products.map((p) => keepUnitsTogether(toCard(p)))}
               words={allWords.shell.card}
               locale={locale}
             />

@@ -22,6 +22,7 @@ export const en: Messages<typeof es> = {
     searchTitle: "Search",
     resultsFor: (query) => `Results for “${query}”`,
     allProducts: "All products",
+    resultsHeading: "Products",
     loading: "Loading products…",
     categoryNotFound: "Category not found",
     categoryDescription: (name) =>

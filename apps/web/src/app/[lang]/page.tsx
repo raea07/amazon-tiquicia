@@ -1,6 +1,7 @@
 import { formatNumber } from "@yuntera/core";
 import { cx, FOCUS_RING_INSET, Icon, KEEP, stepWithWeight, TYPE } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
+import { keepUnitsTogether } from "@/components/catalog-listing";
 import { ProductGrid } from "@/components/shared/product-card";
 import { EmptyState } from "@/components/shared/states";
 import Link from "@/components/shell/link";
@@ -56,9 +57,9 @@ export default async function HomePage() {
           <nav
             id="departamentos"
             aria-labelledby="departamentos-titulo"
-            className="group scroll-mt-(--yt-header-h) desk:col-span-1"
+            className="group min-w-0 scroll-mt-(--yt-header-h) desk:col-span-1"
           >
-            <h2 id="departamentos-titulo" className={cx(TYPE.section, "mb-2")}>
+            <h2 id="departamentos-titulo" className={cx(TYPE.section, "mb-2", KEEP.breakWord)}>
               {home.departments}
             </h2>
             <ul className="m-0 list-none p-0">
@@ -122,7 +123,11 @@ export default async function HomePage() {
                     {home.seeAll}
                   </Link>
                 </div>
-                <ProductGrid products={madeHere} words={words.shell.card} locale={locale} />
+                <ProductGrid
+                  products={madeHere.map(keepUnitsTogether)}
+                  words={words.shell.card}
+                  locale={locale}
+                />
               </section>
             ) : null}
 
@@ -134,7 +139,11 @@ export default async function HomePage() {
                 <h2 id="populares" className={cx(TYPE.section, "mb-3", KEEP.breakWord)}>
                   {home.popular}
                 </h2>
-                <ProductGrid products={popular} words={words.shell.card} locale={locale} />
+                <ProductGrid
+                  products={popular.map(keepUnitsTogether)}
+                  words={words.shell.card}
+                  locale={locale}
+                />
               </section>
             ) : null}
           </div>

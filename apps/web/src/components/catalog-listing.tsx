@@ -31,6 +31,20 @@ export const PAGE_SIZE = 24;
  */
 export const BREADCRUMB_LINE = "[&_a]:-my-2.5";
 
+/** A number and the unit or counted word right after it, in a seller's product name. */
+const NUMBER_AND_UNIT =
+  /(\d(?:[.,]\d+)?)[ \t]+(?=(?:g|kg|mg|ml|L|cm|mm|m|km|W|V|%|GB|TB|MB|mAh|unidades|unidad|units?|tazas|piezas|velocidades|speeds|cups|pieces)(?![\p{L}\d]))/gu;
+
+/**
+ * A product name as the shop draws it: a number keeps the unit or counted
+ * word after it on the same line («340 g», «3 unidades», «600 W»), as core's
+ * formats do for the figures the shop writes (§3 rule 8). Names are the
+ * sellers' text, so the no-break space is put in here, never stored.
+ */
+export function keepUnitsTogether<T extends { title: string }>(product: T): T {
+  return { ...product, title: product.title.replace(NUMBER_AND_UNIT, "$1 ") };
+}
+
 /** The orders a list can take, as their addresses write them (`?orden=`). */
 const SORTS = ["relevance", "price_asc", "price_desc", "rating", "newest"] as const;
 
@@ -313,8 +327,10 @@ export async function CatalogListing({
             />
           ) : (
             <>
+              {/* The cards' names are level-3 headings: this keeps the outline in order. */}
+              <h2 className="sr-only">{words.resultsHeading}</h2>
               <ProductGrid
-                products={results}
+                products={results.map(keepUnitsTogether)}
                 columns={3}
                 words={allWords.shell.card}
                 locale={locale}

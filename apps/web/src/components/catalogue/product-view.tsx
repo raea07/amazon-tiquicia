@@ -13,7 +13,7 @@ import {
   VariantChoice,
 } from "@yuntera/ui";
 import type { Route } from "next";
-import { BREADCRUMB_LINE } from "@/components/catalog-listing";
+import { BREADCRUMB_LINE, keepUnitsTogether } from "@/components/catalog-listing";
 import { type GalleryImage, type GalleryWords, ProductGallery } from "@/components/product-gallery";
 import { ShopBreadcrumb } from "@/components/shared/navigation";
 import { ProductGrid } from "@/components/shared/product-card";
@@ -193,7 +193,7 @@ export function ProductView({
               : p.similar}
           </h2>
           <ProductGrid
-            products={product.related.slice(0, 4)}
+            products={product.related.slice(0, 4).map(keepUnitsTogether)}
             words={words.shell.card}
             locale={locale}
           />

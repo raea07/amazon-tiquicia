@@ -1,4 +1,4 @@
-import { TYPE } from "@yuntera/ui";
+import { KEEP, TYPE } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReportForm } from "@/components/report-form";
@@ -29,7 +29,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/[lang]/re
   return (
     <div className="shell py-8">
       <div className="max-w-xl">
-        <h1 className={TYPE.title}>{words.title}</h1>
+        <h1 className={`${TYPE.title} ${KEEP.anywhere}`}>{words.title}</h1>
         <p className={`${TYPE.body} mt-3 text-(--yt-ink-muted)`}>{words.intro}</p>
         <div className="mt-6">
           <Suspense
