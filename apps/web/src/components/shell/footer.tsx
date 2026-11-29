@@ -2,7 +2,8 @@ import { brand } from "@yuntera/brand";
 import { cx, FOCUS_RING, TYPE } from "@yuntera/ui";
 import type { Route } from "next";
 import Link from "@/components/shell/link";
-import { getWords } from "@/lib/words";
+import { getLocale, getWords } from "@/lib/words";
+import { LanguageSwitchLink } from "./language-link";
 
 /** A footer link (§7): 44 px tall, ink, underlined on hover. */
 const footerLink = cx(
@@ -20,10 +21,12 @@ const listHeading = cx(TYPE.label, "mb-1 font-bold text-(--yt-ink)");
  * then the Ayuda and Yuntera lists, and the legal line. It carries what Costa
  * Rican consumer law asks an online shop to keep in plain sight: who runs
  * it, how to reach them and where to complain. The legal identity is a
- * placeholder until the company exists. No tagline.
+ * placeholder until the company exists. No tagline. The last line offers the
+ * page in the other language (D7 A), written in that language, for every
+ * visitor (the line above the header is only for a browser that prefers it).
  */
 export async function Footer() {
-  const { shell } = await getWords();
+  const [{ shell }, locale] = await Promise.all([getWords(), getLocale()]);
   const { footer } = shell;
   const helpLinks: [string, string][] = [
     ["/ayuda#entregas", footer.help.delivery],
@@ -112,6 +115,14 @@ export async function Footer() {
 
         <p className={cx(TYPE.fine, "mt-6 border-t border-(--yt-rule) pt-4 text-(--yt-ink-muted)")}>
           {footer.legal(brand.legalName, brand.support.email)}
+        </p>
+        <p className="mt-2">
+          <LanguageSwitchLink
+            locale={locale}
+            label={shell.language.offerOther}
+            className={cx(footerLink, "underline")}
+            testId="language-footer"
+          />
         </p>
       </div>
     </footer>

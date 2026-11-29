@@ -30,6 +30,7 @@ export {
   LOCALE_HEADER,
   localePath,
   otherLocale,
+  preferredShopLocale,
   type ShopLocale,
   SWITCH_PATH,
   splitLocale,

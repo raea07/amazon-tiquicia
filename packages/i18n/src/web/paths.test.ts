@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { htmlLang, localePath, otherLocale, splitLocale, switchedPath, switchHref } from "./paths";
+import {
+  htmlLang,
+  localePath,
+  otherLocale,
+  preferredShopLocale,
+  splitLocale,
+  switchedPath,
+  switchHref,
+} from "./paths";
 
 describe("the shop's addresses in two languages (D8)", () => {
   it("keeps every Spanish address as it is today", () => {
@@ -61,10 +69,47 @@ describe("the shop's addresses in two languages (D8)", () => {
     expect(htmlLang("en")).toBe("en");
   });
 
+  it("never leaves the shop once the language is taken off (no //other-site)", () => {
+    // Each passes a check that refuses only a leading "//" (next-kit's
+    // safeReturnPath), and would become "//evil.example" without its language.
+    for (const back of [
+      "/en//evil.example/x",
+      "/es//evil.example",
+      decodeURIComponent("%2Fen%2F%2Fevil.example"),
+      "/en/\\evil.example",
+      "/en/\t/evil.example",
+      "/en\\evil.example",
+    ]) {
+      for (const to of ["es", "en"] as const) {
+        const home = to === "en" ? "/en" : "/";
+        expect(switchedPath(back, to), `${back} → ${to}`).toBe(home);
+        const link = new URL(switchHref(to, back), "https://shop.example");
+        expect(link.searchParams.get("volver"), `${back} → ${to}`).toBe(home);
+        // What a browser makes of the answer stays on the shop's host.
+        expect(new URL(switchedPath(back, to), "https://shop.example").host).toBe("shop.example");
+      }
+    }
+    // An address with a doubled slash later on is still the shop's own.
+    expect(switchedPath("/en/p//x", "es")).toBe("/p//x");
+  });
+
   it("links the switch with the page to come back to, encoded", () => {
     expect(switchHref("en", "/buscar?q=cafe")).toBe(
       "/idioma?a=en&volver=%2Fen%2Fbuscar%3Fq%3Dcafe",
     );
     expect(switchHref("es", "/en/carrito")).toBe("/idioma?a=es&volver=%2Fcarrito");
+  });
+
+  it("reads which of the two languages a browser puts first, for the offer only", () => {
+    expect(preferredShopLocale("en-US,en;q=0.9")).toBe("en");
+    expect(preferredShopLocale("es-CR,es;q=0.9,en;q=0.8")).toBe("es");
+    expect(preferredShopLocale("fr-FR,fr;q=0.9,en;q=0.5,es;q=0.4")).toBe("en");
+    expect(preferredShopLocale("en;q=0.3, es;q=0.7")).toBe("es");
+    expect(preferredShopLocale("EN-gb")).toBe("en");
+    expect(preferredShopLocale("es;q=0, en;q=0")).toBeNull();
+    expect(preferredShopLocale("fr, de")).toBeNull();
+    expect(preferredShopLocale("")).toBeNull();
+    expect(preferredShopLocale(null)).toBeNull();
+    expect(preferredShopLocale("*")).toBeNull();
   });
 });

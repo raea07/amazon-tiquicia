@@ -3,6 +3,7 @@ import { htmlLang, LOCALES } from "@yuntera/i18n";
 import { fontClassName } from "@yuntera/next-kit/fonts";
 import { SkipLink } from "@yuntera/ui";
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Footer } from "@/components/shell/footer";
 import { Header } from "@/components/shell/header";
 import { LanguageOffer } from "@/components/shell/language-offer";
@@ -53,7 +54,8 @@ export const viewport: Viewport = {
  * no dark appearance is switched on. Every word comes from the messages
  * (lib/words.ts), in the language of the address: `[lang]` is the root
  * segment (the proxy serves today's addresses as `es` and `/en…` as `en`).
- * The one-line offer of the other language (D7 A) sits above the header.
+ * The one-line offer of the other language (D7 A) sits above the header for a
+ * browser that puts the other language first, and in the footer for everyone.
  */
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const [words, locale] = await Promise.all([getWords(), getLocale()]);
@@ -62,7 +64,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <body className="flex min-h-dvh flex-col antialiased">
         <LocaleProvider locale={locale}>
           <SkipLink href={`#${MAIN_ID}`} label={words.shared.shell.skipToContent} />
-          <LanguageOffer locale={locale} label={words.shell.language.offerOther} />
+          <Suspense fallback={null}>
+            <LanguageOffer locale={locale} label={words.shell.language.offerOther} />
+          </Suspense>
           <Header />
           <main id={MAIN_ID} className="flex-1">
             {children}

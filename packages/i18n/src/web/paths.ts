@@ -84,16 +84,28 @@ export function localePath(locale: ShopLocale, href: string): string {
   return `/${locale}${pathname === "/" ? "" : pathname}${rest}`;
 }
 
+/** A backslash or a control character: browsers turn a backslash into a slash and drop tabs and newlines. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting them is the point
+const UNSAFE = /[\\\u0000-\u001f\u007f]/;
+
 /**
  * The same page in another language: `switchedPath("/en/p/cafe?x=1", "es")` →
  * "/p/cafe?x=1". What the one-line offer links to.
+ *
+ * Taking the language off can leave an address of another site: "/en//x"
+ * (which passes a check for "//" at its start) would become "//x", which a
+ * browser opens as the site x. Such an address, and any with a backslash or
+ * a control character, gives the home page in that language instead, so the
+ * result always stays in the shop.
  */
 export function switchedPath(href: string, to: ShopLocale): string {
   if (!isShopAddress(href)) return localePath(to, "/");
   const end = href.search(/[?#]/);
   const pathname = end === -1 ? href : href.slice(0, end);
   const rest = end === -1 ? "" : href.slice(end);
-  return localePath(to, `${splitLocale(pathname).path}${rest}`);
+  const path = splitLocale(pathname).path;
+  if (!isShopAddress(path) || UNSAFE.test(href)) return localePath(to, "/");
+  return localePath(to, `${path}${rest}`);
 }
 
 /**
@@ -102,3 +114,24 @@ export function switchedPath(href: string, to: ShopLocale): string {
  */
 export const switchHref = (to: ShopLocale, back: string): string =>
   `${SWITCH_PATH}?a=${to}&volver=${encodeURIComponent(switchedPath(back, to))}`;
+
+/**
+ * Which of the two languages a browser's `Accept-Language` header puts first,
+ * or null when it names neither: "en-US,en;q=0.9" → "en", "es-CR,es;q=0.9,
+ * en;q=0.8" → "es", "fr,en;q=0.5" → "en", "fr" → null. Used only to decide
+ * whether to show the one-line offer of the other language (D7 A); it never
+ * chooses the language of a page and never redirects.
+ */
+export function preferredShopLocale(acceptLanguage: string | null | undefined): ShopLocale | null {
+  let best: { locale: ShopLocale; q: number; order: number } | null = null;
+  for (const [order, part] of (acceptLanguage ?? "").split(",").entries()) {
+    const [tag = "", ...params] = part.trim().toLowerCase().split(";");
+    const primary = tag.trim().split("-")[0];
+    if (!isShopLocale(primary)) continue;
+    const qParam = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+    const q = qParam ? Number(qParam.slice(2)) : 1;
+    if (!Number.isFinite(q) || q <= 0) continue;
+    if (!best || q > best.q) best = { locale: primary, q, order };
+  }
+  return best?.locale ?? null;
+}
