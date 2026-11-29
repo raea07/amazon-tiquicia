@@ -1,12 +1,19 @@
 import { brand } from "@yuntera/brand";
-import { COMPLAINT_PROMISE } from "@yuntera/core";
-import { Skeleton } from "@yuntera/ui";
+import { complaintCategories } from "@yuntera/core";
+import { cx, PageHead, TYPE } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ComplaintForm } from "@/components/complaint-form";
+import { complaintPromise } from "@/components/orders/core-words";
+import { ShopBreadcrumb } from "@/components/shared/navigation";
+import { LoadingBlocks } from "@/components/shared/states";
 import { requireViewer } from "@/lib/session";
+import { getLocale, getWords } from "@/lib/words";
 
-export const metadata: Metadata = { title: "Presentar un reclamo", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const words = await getWords();
+  return { title: words.orders.meta.complaint, robots: { index: false } };
+}
 
 const ORDER_NUMBER = /^YT-\d{4,12}$/;
 
@@ -14,24 +21,31 @@ const ORDER_NUMBER = /^YT-\d{4,12}$/;
  * The free complaint form the help page and customer-service.md promise,
  * linked from the footer of every page and from each order's page
  * (?pedido=YT-…). Filing needs an account; a visitor is sent to sign in and
- * brought back here.
+ * brought back here. A short form (T10, 720 wide): the promise, the form,
+ * then where else to turn.
  */
-export default function ComplaintPage({ searchParams }: PageProps<"/[lang]/reclamo">) {
+export default async function ComplaintPage({ searchParams }: PageProps<"/[lang]/reclamo">) {
+  const words = await getWords();
+  const w = words.orders;
   return (
-    <div className="shell max-w-2xl py-8">
-      <h1 className="text-3xl font-bold">Presentar un reclamo</h1>
-      <p className="mt-2 text-ink-muted" data-testid="complaint-promise">
-        {COMPLAINT_PROMISE}
-      </p>
-      <div className="mt-6 rounded-lg border border-border bg-surface p-5">
-        <Suspense fallback={<Skeleton className="h-64" />}>
+    <div className="shell flex max-w-3xl flex-col gap-6 py-8">
+      <ShopBreadcrumb
+        words={words.shell}
+        trail={[
+          { key: "cuenta", label: w.crumbs.account, href: "/cuenta" },
+          { key: "reclamo", label: w.crumbs.complaint },
+        ]}
+      />
+      <PageHead level="shop" title={w.complaint.title}>
+        <span data-testid="complaint-promise">{complaintPromise(w)}</span>
+      </PageHead>
+      <div className="border-t-2 border-(--yt-ink) pt-6">
+        <Suspense fallback={<LoadingBlocks lines={6} />}>
           <Complaint searchParams={searchParams} />
         </Suspense>
       </div>
-      <p className="mt-6 text-sm text-ink-muted">
-        También puede escribirnos a {brand.support.email}. Si no queda conforme con nuestra
-        respuesta, puede acudir a la Comisión Nacional del Consumidor del Ministerio de Economía,
-        Industria y Comercio.
+      <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>
+        {w.complaint.elsewhere(brand.support.email)}
       </p>
     </div>
   );
@@ -42,5 +56,24 @@ async function Complaint({ searchParams }: Pick<PageProps<"/[lang]/reclamo">, "s
   const raw = Array.isArray(query.pedido) ? query.pedido[0] : query.pedido;
   const orderNumber = raw && ORDER_NUMBER.test(raw) ? raw : null;
   await requireViewer(orderNumber ? `/reclamo?pedido=${orderNumber}` : "/reclamo");
-  return <ComplaintForm orderNumber={orderNumber} />;
+  const [words, locale] = await Promise.all([getWords(), getLocale()]);
+  const w = words.orders.complaint;
+  return (
+    <ComplaintForm
+      orderNumber={orderNumber}
+      words={{
+        category: w.category,
+        chooseCategory: w.chooseCategory,
+        categories: complaintCategories(locale),
+        orderNumber: w.orderNumber,
+        orderNumberHint: w.orderNumberHint,
+        description: w.description,
+        descriptionHint: w.descriptionHint,
+        optional: words.shared.form.optional,
+        submit: w.submit,
+        pending: w.sending,
+        myCases: w.myCases,
+      }}
+    />
+  );
 }

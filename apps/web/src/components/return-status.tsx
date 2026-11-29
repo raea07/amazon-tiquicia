@@ -1,81 +1,90 @@
-import { returnRequestedText } from "@yuntera/core";
+import { formatPrice, statusWordOf } from "@yuntera/core";
 import type { MyOrderReturn } from "@yuntera/db";
-import { ActionForm } from "@yuntera/next-kit/client";
-import { formatPrice } from "@yuntera/ui";
-import { withdrawReturn } from "@/app/return-actions";
+import type { Locale, WebMessages } from "@yuntera/i18n";
+import { StatusTag, stepWithWeight, TYPE } from "@yuntera/ui";
+import { WithdrawReturnForm } from "./order-actions";
+import { returnRequested } from "./orders/core-words";
+import { OrderDisclosure } from "./orders/disclosure";
 
-const KIND: Record<MyOrderReturn["kind"], string> = {
-  withdrawal: "Devolución",
-  warranty: "Garantía",
-  damaged: "Devolución por producto dañado",
-  wrong_item: "Devolución por producto equivocado",
-};
+type Words = WebMessages["orders"];
 
 /** What happens next, in the shopper's words, for each step of a return. */
-function nextStep(item: MyOrderReturn): string {
+function nextStep(item: MyOrderReturn, words: Words): string {
+  const w = words.returns;
   switch (item.status) {
     case "requested":
-      return returnRequestedText(item.kind);
+      return returnRequested(words, item.kind);
     case "approved":
-      return "Aprobada. Le contactaremos para recoger el producto, sin costo para usted. Téngalo listo y completo; cuando llegue a nuestra bodega le reembolsamos por el mismo medio de pago.";
+      return w.approved;
     case "received":
-      return "Ya recibimos el producto. Estamos registrando su reembolso por el mismo medio de pago.";
+      return w.received;
     case "refunded":
-      return item.refund_minor
-        ? `Reembolsada: le devolvimos ${formatPrice(item.refund_minor)} por el mismo medio de pago.`
-        : "Reembolsada por el mismo medio de pago.";
+      return w.refunded(item.refund_minor ? formatPrice(item.refund_minor) : null);
     case "rejected":
-      if (item.withdrawn_at) return "Retirada: usted retiró esta solicitud.";
-      return item.resolution_note ? `Cerrada: ${item.resolution_note}` : "Cerrada.";
+      if (item.withdrawn_at) return w.withdrawn;
+      return w.closed(item.resolution_note);
   }
 }
 
-/** The shopper's returns on one line of their order, and what each is waiting for. */
+/**
+ * The shopper's returns on one line of their order: each request's name, its
+ * stamp in the shopper's words (§4.3) and what it waits for, with
+ * «Retirar la solicitud» while nobody has decided it yet.
+ */
 export function ReturnStatusList({
   returns,
   orderNumber,
+  words,
+  locale,
 }: {
   returns: MyOrderReturn[];
   orderNumber: string;
+  words: Words;
+  locale: Locale;
 }) {
   if (returns.length === 0) return null;
+  const w = words.returns;
   return (
-    <ul className="flex flex-col gap-2 text-sm">
-      {returns.map((item) => (
-        <li key={item.id} className="rounded-md bg-surface-muted p-3" data-testid="return-request">
-          <p className="font-semibold">
-            {KIND[item.kind]} de {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
-          </p>
-          <p className="mt-1">{nextStep(item)}</p>
-          {item.can_withdraw ? (
-            <details className="mt-2">
-              <summary
-                className="flex min-h-11 cursor-pointer items-center font-semibold text-link"
-                data-testid="return-withdraw"
-              >
-                ¿La abrió por error? Retirar la solicitud
-              </summary>
-              <div className="mt-2">
-                <ActionForm
-                  action={withdrawReturn}
-                  submit="Retirar la solicitud"
-                  pendingLabel="Retirando…"
-                  variant="secondary"
-                  size="sm"
-                  hideOnSuccess
-                >
-                  <input type="hidden" name="returnId" value={item.id} />
-                  <input type="hidden" name="orderNumber" value={orderNumber} />
-                  <p className="text-ink-muted">
-                    La cerramos sin cambios en su pedido. Mientras no la revisemos, puede retirarla
-                    y, si después lo necesita, pedir la devolución de nuevo.
-                  </p>
-                </ActionForm>
-              </div>
-            </details>
-          ) : null}
-        </li>
-      ))}
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      {returns.map((item) => {
+        // A request the shopper withdrew is theirs to close: shown as ended, not «Rechazada».
+        const known = statusWordOf("return_requests", item.status, { viewer: "shopper", locale });
+        return (
+          <li
+            key={item.id}
+            className="flex flex-col gap-2 bg-(--yt-band) p-4"
+            data-testid="return-request"
+          >
+            <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <span className={stepWithWeight("body", "font-semibold")}>
+                {w.title(item.kind, w.units(item.quantity))}
+              </span>
+              {known && !item.withdrawn_at ? (
+                <StatusTag
+                  kind="return_requests"
+                  value={item.status}
+                  viewer="shopper"
+                  locale={locale}
+                />
+              ) : null}
+            </p>
+            <p className={TYPE.body}>{nextStep(item, words)}</p>
+            {item.can_withdraw ? (
+              <OrderDisclosure summary={w.withdrawOpen} summaryTestId="return-withdraw">
+                <WithdrawReturnForm
+                  returnId={item.id}
+                  orderNumber={orderNumber}
+                  words={{
+                    sentence: w.withdrawSentence,
+                    submit: w.withdraw,
+                    pending: w.withdrawing,
+                  }}
+                />
+              </OrderDisclosure>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }

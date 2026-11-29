@@ -1,337 +1,382 @@
-import type { OrderPayment } from "@yuntera/db";
-import { Alert, Badge, buttonClass, formatDateTime, formatPrice } from "@yuntera/ui";
-import type { Route } from "next";
-import { AutoRefresh, StartCardPaymentForm, StartSinpeForm } from "./payment-forms";
-
-/** What the gateway's decline code means for the shopper. Never the code itself. */
-const DECLINE: Record<string, string> = {
-  declined: "Su banco no aprobó el pago.",
-  authentication_failed: "No se completó la verificación que pidió su banco.",
-  insufficient_funds: "La tarjeta no tiene fondos suficientes.",
-  expired_card: "La tarjeta está vencida.",
-};
+import { formatDay, formatPrice } from "@yuntera/core";
+import type { OrderDetailWithRecall, OrderPayment } from "@yuntera/db";
+import type { Locale, WebMessages } from "@yuntera/i18n";
+import {
+  BAND_RING,
+  CarretaPrice,
+  carretaButtonClass,
+  cx,
+  Icon,
+  Notice,
+  Tag,
+  TYPE,
+} from "@yuntera/ui";
+import type { ReactNode } from "react";
+import { SimulatePaymentForm } from "./order-actions";
+import {
+  AutoRefresh,
+  type SinpeFormWords,
+  StartCardPaymentForm,
+  StartSinpeForm,
+} from "./payment-forms";
 
 /** +50670196686 → 7019-6686 */
 const localPhone = (e164: string | null | undefined) =>
   e164 ? `${e164.slice(-8, -4)}-${e164.slice(-4)}` : "";
 
+type Words = WebMessages["orders"];
+
+/**
+ * The payment of an unpaid order is the page's one notice while it is unpaid
+ * (SISTEMA.md §8.1, T5): a maíz band with the amount, the next step and the
+ * deadline in words; a rojo border when the payment failed. Never achiote.
+ */
+function PaymentFrame({
+  tone,
+  title,
+  children,
+  testId,
+}: {
+  tone: "pay" | "problem";
+  title: string;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <section
+      aria-labelledby="pago"
+      data-testid={testId}
+      className={cx(
+        "flex flex-col gap-3 p-4 desk:p-6",
+        tone === "problem"
+          ? "rounded-(--yt-radius-control) border-3 border-(--yt-danger) text-(--yt-ink)"
+          : cx("bg-(--yt-warning) text-(--yt-on-warning)", BAND_RING.warning),
+      )}
+    >
+      <h2 id="pago" className={cx(TYPE.h3, "flex items-start gap-2")}>
+        <Icon name="alerta" size={24} className="mt-px" />
+        <span className="min-w-0 [overflow-wrap:break-word]">{title}</span>
+      </h2>
+      <div className={cx(TYPE.body, "flex flex-col gap-3")}>{children}</div>
+    </section>
+  );
+}
+
+function sinpeWords(words: Words, pending: string): SinpeFormWords {
+  return {
+    kind: words.payment.payerKind,
+    choose: words.returns.choose,
+    kinds: words.payment.payerKinds,
+    number: words.payment.payerNumber,
+    numberHint: words.payment.payerNumberHint,
+    phone: words.payment.payerPhone,
+    phoneHint: words.payment.payerPhoneHint,
+    pending,
+  };
+}
+
 /**
  * The payment of an order that goes through the gateway (test and live):
  * one clear next step for each stage, so the shopper always knows whether
- * they have paid. Sandbox and hand-confirmed transfers keep the page's own
- * instructions.
+ * they have paid. Sandbox and hand-confirmed transfers use PaymentInstructions.
  */
-export function PaymentPanel({ payment }: { payment: OrderPayment }) {
+export function PaymentPanel({
+  payment,
+  words,
+  locale,
+}: {
+  payment: OrderPayment;
+  words: Words;
+  locale: Locale;
+}) {
+  const w = words.payment;
   const amount = formatPrice(payment.amount_minor);
-  const until = `Guardamos sus productos hasta el ${formatDateTime(payment.expires_at)}; si no recibimos el pago, el pedido se cancela solo y no se le cobra nada.`;
+  const until = w.until(formatDay(payment.expires_at, { form: "long", time: true, locale }));
   const card = payment.method === "card";
   const attempt = payment.attempt;
-
-  const frame = (tone: "pay" | "wait" | "problem", body: React.ReactNode) => (
-    <section
-      aria-labelledby="pago"
-      className={`rounded-lg border p-5 ${tone === "problem" ? "border-danger bg-surface" : "border-maiz-300 bg-maiz-50"}`}
-    >
-      {body}
-    </section>
-  );
-
-  const start = card ? (
-    <>
-      <p className="mt-2 text-sm">
-        Pague con su tarjeta de crédito o débito en la página segura de ONVO, nuestro procesador de
-        pagos. Su banco puede pedirle una confirmación adicional. Nosotros nunca vemos los datos de
-        su tarjeta.
-      </p>
-      <div className="mt-4">
-        <StartCardPaymentForm
-          orderId={payment.order_id}
-          orderNumber={payment.order_number}
-          label={`Pagar ${amount} con tarjeta`}
-        />
-      </div>
-    </>
-  ) : (
-    <>
-      <p className="mt-2 text-sm">
-        Le pedimos la identificación y el celular de quien paga: ONVO, nuestro procesador de pagos,
-        acepta solo una transferencia que salga de esa cuenta y por el monto exacto. Así su pago se
-        confirma solo, sin que nadie tenga que revisarlo.
-      </p>
-      <div className="mt-4">
-        <StartSinpeForm
-          orderId={payment.order_id}
-          orderNumber={payment.order_number}
-          submit="Ver los datos para transferir"
-        />
-      </div>
-    </>
-  );
+  const refresh = { running: w.autoRefresh, stopped: w.autoRefreshStopped };
+  const muted = <p className={TYPE.small}>{until}</p>;
 
   switch (payment.stage) {
     case "start":
-      return frame(
-        "pay",
-        <>
-          <h2 id="pago" className="text-lg font-bold">
-            Falta el pago de {amount}
-          </h2>
-          {start}
-          <p className="mt-3 text-sm text-ink-muted">{until}</p>
-        </>,
+      return (
+        <PaymentFrame tone="pay" title={w.due(amount)} testId="payment-due">
+          <p>{card ? w.cardIntro : w.sinpeIntro}</p>
+          {card ? (
+            <StartCardPaymentForm
+              orderId={payment.order_id}
+              orderNumber={payment.order_number}
+              label={w.payByCard(amount)}
+              pendingLabel={w.opening}
+            />
+          ) : (
+            <StartSinpeForm
+              orderId={payment.order_id}
+              orderNumber={payment.order_number}
+              submit={w.sinpeShow}
+              words={sinpeWords(words, w.preparingTransfer)}
+            />
+          )}
+          {muted}
+        </PaymentFrame>
       );
 
     case "preparing":
-      return frame(
-        "wait",
-        <>
-          <h2 id="pago" className="text-lg font-bold">
-            Estamos preparando su pago
-          </h2>
-          <p className="mt-2 text-sm">Tarda unos segundos. Todavía no se le ha cobrado nada.</p>
-          <div className="mt-2">
-            <AutoRefresh seconds={2} forMinutes={2} />
-          </div>
-        </>,
+      return (
+        <PaymentFrame tone="pay" title={w.preparingTitle}>
+          <p>{w.preparingBody}</p>
+          <AutoRefresh seconds={2} forMinutes={2} words={refresh} />
+        </PaymentFrame>
       );
 
     case "pay":
-      return frame(
-        "pay",
-        <>
-          <h2 id="pago" className="text-lg font-bold">
-            Falta el pago de {amount}
-          </h2>
-          <p className="mt-2 text-sm">
-            Su página de pago está lista. Allí escribe los datos de la tarjeta; su banco puede
-            pedirle una confirmación adicional.
-          </p>
+      return (
+        <PaymentFrame tone="pay" title={w.due(amount)} testId="payment-due">
+          <p>{w.payReady}</p>
           {attempt?.checkout_url ? (
-            <a
-              href={attempt.checkout_url as Route}
-              className={buttonClass({ size: "lg", className: "mt-4" })}
-              data-testid="go-to-gateway"
-            >
-              Ir a pagar {amount}
-            </a>
+            <div>
+              <a
+                href={attempt.checkout_url}
+                className={carretaButtonClass({ kind: "primary" })}
+                data-testid="go-to-gateway"
+              >
+                {w.goPay(amount)}
+              </a>
+            </div>
           ) : null}
-          <p className="mt-3 text-sm text-ink-muted">{until}</p>
-        </>,
+          {muted}
+        </PaymentFrame>
       );
 
     case "confirming":
-      return frame(
-        "wait",
-        <>
-          <h2 id="pago" className="text-lg font-bold">
-            Estamos confirmando su pago
-          </h2>
-          <p className="mt-2 text-sm">
-            Volvió de la página de pago y estamos esperando la confirmación del procesador. Suele
-            tardar unos segundos. <strong>No vuelva a pagar.</strong>
+      return (
+        <PaymentFrame tone="pay" title={w.confirmingTitle}>
+          <p>
+            {w.confirmingBody} <strong>{w.doNotPayAgain}</strong>
           </p>
-          <div className="mt-2">
-            <AutoRefresh seconds={2} forMinutes={5} />
-          </div>
+          <AutoRefresh seconds={2} forMinutes={5} words={refresh} />
           {card && attempt?.checkout_url ? (
-            <p className="mt-3 text-sm">
-              ¿Cerró la página antes de terminar?{" "}
-              <a href={attempt.checkout_url as Route} className="text-link underline">
-                Volver a la página de pago
+            <p>
+              {w.closedEarly}{" "}
+              <a
+                href={attempt.checkout_url}
+                className="inline-flex min-h-(--yt-target) items-center font-semibold underline underline-offset-3"
+              >
+                {w.backToGateway}
               </a>
             </p>
           ) : null}
-        </>,
+        </PaymentFrame>
       );
 
     case "transfer":
-      return frame(
-        "wait",
-        <>
-          <h2 id="pago" className="text-lg font-bold">
-            Haga la transferencia por SINPE Móvil
-          </h2>
-          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm">
-            <li>Abra la aplicación de su banco, desde la cuenta del celular que nos indicó.</li>
+      return (
+        <PaymentFrame tone="pay" title={w.transferTitle}>
+          <ol className="flex list-decimal flex-col gap-2 pl-6">
+            <li>{w.transferSteps.open}</li>
             <li>
-              Envíe exactamente <strong data-testid="sinpe-amount">{amount}</strong> por SINPE Móvil
-              al número{" "}
-              <strong className="tabular-nums" data-testid="sinpe-number">
+              {w.transferSteps.sendLead}{" "}
+              <strong className="whitespace-nowrap" data-testid="sinpe-amount">
+                {amount}
+              </strong>{" "}
+              {w.transferSteps.sendMiddle}{" "}
+              <strong className="whitespace-nowrap tabular-nums" data-testid="sinpe-number">
                 {localPhone(attempt?.sinpe_destination)}
               </strong>
-              .
+              {w.transferSteps.sendEnd}
             </li>
-            <li>
-              Su banco mostrará como destinatario a <strong>ONVO</strong>, nuestro procesador de
-              pagos, no a Yuntera. Es correcto.
-            </li>
-            <li>
-              En el detalle puede escribir «{attempt?.suggested_description}». No es obligatorio.
-            </li>
+            <li>{w.transferSteps.payee}</li>
+            <li>{w.transferSteps.detail(attempt?.suggested_description ?? "")}</li>
           </ol>
-          <p className="mt-3 text-sm">
-            Cuando llegue, el pedido se confirma solo y le avisamos. Si el monto no es exacto o sale
-            de otra cuenta, el banco rechaza la transferencia y el dinero no sale de su cuenta.
-          </p>
-          <div className="mt-2">
-            <AutoRefresh seconds={3} forMinutes={30} />
-          </div>
-          <p className="mt-2 text-sm text-ink-muted">{until}</p>
-        </>,
+          <p>{w.transferAfter}</p>
+          <AutoRefresh seconds={3} forMinutes={30} words={refresh} />
+          {muted}
+        </PaymentFrame>
       );
 
     case "failed":
-    case "error":
-      return frame(
-        "problem",
-        <>
-          <h2 id="pago" className="text-lg font-bold">
-            {payment.stage === "failed" ? "El pago no se completó" : "No pudimos preparar el pago"}
-          </h2>
-          <Alert tone="danger" className="mt-3">
-            {payment.stage === "failed"
-              ? `${DECLINE[attempt?.failure_code ?? ""] ?? "El pago no se aprobó."} No se le cobró nada.`
-              : "Hubo un problema al conectar con el procesador de pagos. No se le cobró nada."}
-          </Alert>
+    case "error": {
+      const declined =
+        w.decline[(attempt?.failure_code ?? "other") as keyof typeof w.decline] ?? w.decline.other;
+      return (
+        <PaymentFrame
+          tone="problem"
+          title={payment.stage === "failed" ? w.failedTitle : w.errorTitle}
+        >
+          <p>{payment.stage === "failed" ? `${declined} ${w.notCharged}` : w.gatewayProblem}</p>
           {payment.can_start ? (
             <>
-              <p className="mt-3 text-sm">
-                Puede intentarlo de nuevo{card ? " con la misma u otra tarjeta" : ""}.{" "}
-                {payment.attempts_left === 1
-                  ? "Le queda 1 intento."
-                  : `Le quedan ${payment.attempts_left} intentos.`}
+              <p>
+                {w.retry(card)} {w.attemptsLeft(payment.attempts_left)}
               </p>
-              <div className="mt-3">
-                {card ? (
-                  <StartCardPaymentForm
-                    orderId={payment.order_id}
-                    orderNumber={payment.order_number}
-                    label={`Intentar de nuevo: pagar ${amount}`}
-                  />
-                ) : (
-                  <StartSinpeForm
-                    orderId={payment.order_id}
-                    orderNumber={payment.order_number}
-                    submit="Intentar de nuevo"
-                  />
-                )}
-              </div>
+              {card ? (
+                <StartCardPaymentForm
+                  orderId={payment.order_id}
+                  orderNumber={payment.order_number}
+                  label={w.retryCard(amount)}
+                  pendingLabel={w.opening}
+                />
+              ) : (
+                <StartSinpeForm
+                  orderId={payment.order_id}
+                  orderNumber={payment.order_number}
+                  submit={w.retrySinpe}
+                  words={sinpeWords(words, w.preparingTransfer)}
+                />
+              )}
             </>
           ) : (
-            <p className="mt-3 text-sm">
-              Ya no se puede reintentar en este pedido. Si quiere sus productos, haga el pedido de
-              nuevo con otro medio de pago.
-            </p>
+            <p>{w.noMoreTries}</p>
           )}
-          <p className="mt-3 text-sm text-ink-muted">{until}</p>
-        </>,
+          {muted}
+        </PaymentFrame>
       );
+    }
 
     case "review":
-      return <MoneyInReview payment={payment} />;
+      return <MoneyInReview payment={payment} words={words} />;
 
     default:
       return null;
   }
 }
 
+/**
+ * The sandbox and hand-confirmed orders' payment: what is due and how to pay
+ * it, the simulation button while the site has no gateway.
+ */
+export function PaymentInstructions({
+  order,
+  payment,
+  words,
+}: {
+  order: OrderDetailWithRecall;
+  payment: OrderPayment;
+  words: Words;
+}) {
+  const w = words.payment;
+  // The simulation only while the site is in sandbox mode, whatever mode the order was placed in.
+  const sandbox = payment.stage === "simulated";
+  if (order.payment_method === "card" && !sandbox) {
+    // A card order no gateway can take any more (placed before the payments set-up changed).
+    return (
+      <PaymentFrame tone="pay" title={w.cannotPayOnlineTitle}>
+        <p>{w.cannotPayOnlineBody}</p>
+      </PaymentFrame>
+    );
+  }
+  const amount = formatPrice(order.total_minor);
+  return (
+    <PaymentFrame tone="pay" title={w.due(amount)} testId="payment-due">
+      {order.payment_method === "sinpe_movil" ? (
+        <ol className="flex list-decimal flex-col gap-1 pl-6">
+          <li>{w.sinpeOpen}</li>
+          <li>{w.sinpeSend(amount)}</li>
+          <li>{w.sinpeCode(order.payment?.sinpe_reference ?? "")}</li>
+        </ol>
+      ) : (
+        <p>{w.cardElsewhere}</p>
+      )}
+      <p className={TYPE.small}>{w.hold}</p>
+      {sandbox ? (
+        <div className="flex flex-col gap-3 border-t-2 border-(--yt-on-warning) pt-4">
+          <p>
+            <strong>{w.sandboxLead}</strong> {w.sandbox}
+          </p>
+          <SimulatePaymentForm
+            orderId={order.id}
+            orderNumber={order.order_number}
+            label={w.simulate}
+            pendingLabel={w.simulating}
+          />
+        </div>
+      ) : null}
+    </PaymentFrame>
+  );
+}
+
 /** What happened to money the gateway took that was not applied as the order's payment. */
-export function moneyInReviewText(payment: OrderPayment): { title: string; text: string } {
+export function moneyInReviewText(
+  payment: OrderPayment,
+  words: Words,
+): { title: string; text: string } {
   const review = payment.money_in_review;
   const amount = formatPrice(review?.amount_minor ?? payment.amount_minor);
   if (review?.status === "refunding") {
-    return {
-      title: `Le estamos devolviendo ${amount}`,
-      text: "Va de vuelta al mismo medio con el que pagó, o por transferencia si no se puede. Le avisamos cuando se complete; no tiene que hacer nada.",
-    };
+    return { title: words.money.refundingTitle(amount), text: words.money.refundingBody };
   }
   if (review?.status === "refunded") {
-    return {
-      title: `Le devolvimos ${amount}`,
-      text: "El reembolso se completó. Su banco puede tardar unos días en mostrarlo.",
-    };
+    return { title: words.money.refundedTitle(amount), text: words.money.refundedBody };
   }
-  const why =
-    review?.kind === "late"
-      ? `Recibimos su pago de ${amount} cuando el pedido ya se había cancelado, así que no lo aplicamos.`
-      : review?.kind === "paid_twice"
-        ? `Recibimos un segundo pago de ${amount} por este pedido, que ya estaba pagado.`
-        : review?.kind === "wrong_environment"
-          ? `Recibimos su pago de ${amount}, pero llegó justo cuando cambiamos nuestro sistema de pagos, así que no se aplicó solo.`
-          : `Recibimos un pago de ${amount} que no coincide con este pedido (por ejemplo, otro monto), así que no lo aplicamos.`;
   return {
-    title: "Recibimos un pago que estamos revisando",
-    text: `${why} Nuestro equipo de finanzas lo revisa y le escribirá: lo aplicará al pedido o se lo devolverá. No vuelva a pagar.`,
+    title: words.money.reviewTitle,
+    text: `${words.money.reviewWhy(review?.kind ?? "", amount)} ${words.money.reviewNext}`,
   };
 }
 
 /** Money that arrived and waits for finance, or goes back: shown whatever the order's status. */
-export function MoneyInReview({ payment }: { payment: OrderPayment }) {
-  const { title, text } = moneyInReviewText(payment);
+export function MoneyInReview({ payment, words }: { payment: OrderPayment; words: Words }) {
+  const { title, text } = moneyInReviewText(payment, words);
   return (
-    <section
-      aria-labelledby="pago-revision"
-      className="rounded-lg border border-maiz-300 bg-maiz-50 p-5"
-      data-testid="money-in-review"
-    >
-      <h2 id="pago-revision" className="text-lg font-bold">
-        {title}
-      </h2>
-      <p className="mt-2 text-sm">{text}</p>
-    </section>
+    <Notice kind="warn" title={title} announce="none" data-testid="money-in-review">
+      {text}
+    </Notice>
   );
 }
 
-const REFUND_STATE = {
-  done: { label: "Completado", tone: "success" }, // not a status word
-  onItsWay: { label: "En camino", tone: "info" },
-  problem: { label: "En revisión", tone: "warning" },
-} as const;
-
 /** Refunds of the order: on their way until the gateway (or finance) confirms each. */
-export function RefundList({ payment }: { payment: OrderPayment }) {
+export function RefundList({
+  payment,
+  words,
+  locale,
+}: {
+  payment: OrderPayment;
+  words: Words;
+  locale: Locale;
+}) {
   if (payment.refunds.length === 0) return null;
+  const moment = (at: string) => formatDay(at, { form: "long", time: true, locale });
   return (
-    <section
-      aria-labelledby="reembolsos"
-      className="rounded-lg border border-border bg-surface p-5"
-    >
-      <h2 id="reembolsos" className="text-lg font-bold">
-        Reembolsos
-      </h2>
-      <ul className="mt-3 flex flex-col gap-3 text-sm">
-        {payment.refunds.map((refund) => {
-          const state =
-            refund.status === "succeeded"
-              ? REFUND_STATE.done
-              : refund.status === "failed"
-                ? REFUND_STATE.problem
-                : REFUND_STATE.onItsWay;
-          return (
-            <li key={refund.id} className="flex flex-col gap-1" data-testid="refund">
-              <span className="flex flex-wrap items-center gap-2">
-                <strong className="tabular-nums">{formatPrice(refund.amount_minor)}</strong>
-                <Badge tone={state.tone}>{state.label}</Badge>
-              </span>
-              <span className="text-ink-muted">
-                {refund.status === "succeeded"
-                  ? `Completado el ${formatDateTime(refund.completed_at ?? refund.requested_at)}: ${
-                      refund.channel === "transfer"
-                        ? "se lo transferimos a la cuenta que nos indicó."
-                        : refund.channel === "gateway"
-                          ? "volvió al mismo medio con el que pagó; su banco puede tardar unos días en mostrarlo."
-                          : "en modo de prueba, sin dinero real."
-                    }`
-                  : refund.status === "failed"
-                    ? "Su banco no aceptó el reembolso por el medio original. Nuestro equipo de finanzas lo está resolviendo y le escribirá; no tiene que hacer nada."
-                    : refund.channel === "transfer"
-                      ? `Solicitado el ${formatDateTime(refund.requested_at)}: le haremos una transferencia y le escribiremos para pedirle la cuenta.`
-                      : `Solicitado el ${formatDateTime(refund.requested_at)}: va de vuelta al mismo medio con el que pagó; le avisamos cuando se complete.`}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <ul className="m-0 flex list-none flex-col p-0">
+      {payment.refunds.map((refund) => {
+        const done = refund.status === "succeeded";
+        const problem = refund.status === "failed";
+        return (
+          <li
+            key={refund.id}
+            className="flex flex-col gap-2 border-b border-(--yt-rule) py-3"
+            data-testid="refund"
+          >
+            <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <Tag tone={done ? "ok" : problem ? "warn" : "half"}>
+                {done
+                  ? words.money.refundDone
+                  : problem
+                    ? words.money.refundProblem
+                    : words.money.refundOnItsWay}
+              </Tag>
+              <CarretaPrice amountMinor={refund.amount_minor} locale={locale} />
+            </span>
+            <span className={cx(TYPE.small, "text-(--yt-ink-muted)")}>
+              {done
+                ? words.money.completed(
+                    moment(refund.completed_at ?? refund.requested_at),
+                    refund.channel === "transfer"
+                      ? "transfer"
+                      : refund.channel === "gateway"
+                        ? "gateway"
+                        : "other",
+                  )
+                : problem
+                  ? words.money.failed
+                  : words.money.requested(
+                      moment(refund.requested_at),
+                      refund.channel === "transfer",
+                    )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

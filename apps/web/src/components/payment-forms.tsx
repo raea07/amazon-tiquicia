@@ -1,11 +1,11 @@
 "use client";
 
 import type { ActionState } from "@yuntera/next-kit/client";
-import { SelectField, TextField } from "@yuntera/ui";
+import { cx, FieldInput, FieldSelect, TYPE } from "@yuntera/ui";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { startCardPayment, startSinpePayment } from "@/app/payment-actions";
-import { FormMessage, SubmitButton } from "@/components/shared/forms";
+import { FormResult, ShopSubmit } from "@/components/shared/forms";
 
 const initial: ActionState = {};
 
@@ -14,24 +14,36 @@ export function StartCardPaymentForm({
   orderId,
   orderNumber,
   label,
+  pendingLabel,
 }: {
   orderId: string;
   orderNumber: string;
   label: string;
+  pendingLabel: string;
 }) {
   const [state, action] = useActionState(startCardPayment, initial);
   return (
     <form action={action} className="flex flex-col gap-3">
+      <FormResult state={state} />
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="orderNumber" value={orderNumber} />
       <div>
-        <SubmitButton size="lg" pendingLabel="Abriendo la página de pago…">
-          {label}
-        </SubmitButton>
+        <ShopSubmit pendingLabel={pendingLabel}>{label}</ShopSubmit>
       </div>
-      <FormMessage state={state} />
     </form>
   );
+}
+
+/** The words of the SINPE Móvil form, from the page's messages. */
+export interface SinpeFormWords {
+  kind: string;
+  choose: string;
+  kinds: { national: string; resident: string; legal_entity: string };
+  number: string;
+  numberHint: string;
+  phone: string;
+  phoneHint: string;
+  pending: string;
 }
 
 /**
@@ -44,54 +56,60 @@ export function StartSinpeForm({
   orderId,
   orderNumber,
   submit,
+  words,
 }: {
   orderId: string;
   orderNumber: string;
   submit: string;
+  words: SinpeFormWords;
 }) {
   const [state, action] = useActionState(startSinpePayment, initial);
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex flex-col gap-4">
+      <FormResult state={state} />
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="orderNumber" value={orderNumber} />
       {/* Remounted with what was typed after a refusal: React resets the form after an action. */}
-      <div key={JSON.stringify(state.values ?? null)} className="grid gap-3 sm:grid-cols-2">
-        <SelectField
-          label="Identificación de quien paga"
+      <div
+        key={JSON.stringify(state.values ?? null)}
+        className="grid grid-cols-1 gap-4 desk:grid-cols-2"
+      >
+        <FieldSelect
+          id={`payer-kind-${orderId}`}
+          label={words.kind}
           name="kind"
           defaultValue={state.values?.kind ?? ""}
         >
           <option value="" disabled>
-            Elija…
+            {words.choose}
           </option>
-          <option value="national">Cédula de identidad</option>
-          <option value="resident">DIMEX (residente)</option>
-          <option value="legal_entity">Cédula jurídica (empresa)</option>
-        </SelectField>
-        <TextField
-          label="Número de identificación"
+          <option value="national">{words.kinds.national}</option>
+          <option value="resident">{words.kinds.resident}</option>
+          <option value="legal_entity">{words.kinds.legal_entity}</option>
+        </FieldSelect>
+        <FieldInput
+          id={`payer-number-${orderId}`}
+          label={words.number}
           name="number"
           inputMode="numeric"
           autoComplete="off"
           defaultValue={state.values?.number}
-          hint="Tal como lo tiene su banco. Ejemplo: 1-1393-1919."
+          hint={words.numberHint}
+        />
+        <FieldInput
+          id={`payer-phone-${orderId}`}
+          className="desk:col-span-2"
+          label={words.phone}
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          defaultValue={state.values?.phone}
+          hint={words.phoneHint}
         />
       </div>
-      <TextField
-        key={`phone-${JSON.stringify(state.values ?? null)}`}
-        label="Celular con SINPE Móvil desde el que paga"
-        name="phone"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel-national"
-        defaultValue={state.values?.phone}
-        hint="8 dígitos. Solo se acepta la transferencia que salga de esa cuenta."
-      />
-      <FormMessage state={state} />
       <div>
-        <SubmitButton size="lg" pendingLabel="Preparando la transferencia…">
-          {submit}
-        </SubmitButton>
+        <ShopSubmit pendingLabel={words.pending}>{submit}</ShopSubmit>
       </div>
     </form>
   );
@@ -105,9 +123,11 @@ export function StartSinpeForm({
 export function AutoRefresh({
   seconds = 3,
   forMinutes = 5,
+  words,
 }: {
   seconds?: number;
   forMinutes?: number;
+  words: { running: string; stopped: string };
 }) {
   const router = useRouter();
   const [stopped, setStopped] = useState(false);
@@ -124,10 +144,8 @@ export function AutoRefresh({
     return () => clearInterval(timer);
   }, [router, seconds, forMinutes]);
   return (
-    <p className="text-sm text-ink-muted" aria-live="polite">
-      {stopped
-        ? "Recargue la página para ver si ya llegó la confirmación."
-        : "Esta página se actualiza sola."}
+    <p className={cx(TYPE.small)} aria-live="polite">
+      {stopped ? words.stopped : words.running}
     </p>
   );
 }
