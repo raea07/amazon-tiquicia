@@ -243,11 +243,10 @@ const clock = (time: string, locale: "es" | "en") => {
   return formatClock(hour as number, minute as number, { locale });
 };
 
-/** «de 8 a. m. al mediodía», «de 8 a. m. a 5 p. m.» / «from 8 am to noon». */
+/** «de 8 a. m. al mediodía», «de 8 a. m. a 5 p. m.» / «8 am to noon», «8 am to 5 pm». */
 function span(opens: string, closes: string, locale: "es" | "en"): string {
   const noon = closes === "12:00";
-  if (locale === "en")
-    return `from ${clock(opens, locale)} to ${noon ? "noon" : clock(closes, locale)}`;
+  if (locale === "en") return `${clock(opens, locale)} to ${noon ? "noon" : clock(closes, locale)}`;
   return `de ${clock(opens, locale)} ${noon ? "al mediodía" : `a ${clock(closes, locale)}`}`;
 }
 
@@ -255,9 +254,9 @@ function span(opens: string, closes: string, locale: "es" | "en"): string {
  * «Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m.
  * al mediodía», from SERVICE_HOURS: days in a row with the same hours are
  * one range, a day alone is said in the plural («los sábados»). In English:
- * «We answer Monday to Friday from 8 am to 5 pm and Saturdays from 8 am to
- * noon.» Noon as a closing time is said in words (D58); every other time
- * keeps the clock form, with U+00A0 inside it (§3 rule 8).
+ * «We answer Monday to Friday 8 am to 5 pm and Saturdays 8 am to noon.» Noon
+ * as a closing time is said in words (D58); every other time keeps the clock
+ * form, with U+00A0 inside it (§3 rule 8).
  */
 export function serviceHoursText(
   hours: readonly ServiceDay[] = SERVICE_HOURS,

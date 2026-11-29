@@ -206,7 +206,7 @@ describe("service hours", () => {
   it("are said in plain English, noon in words", () => {
     const plain = (text: string) => text.replace(/\u00a0/g, " ");
     expect(plain(serviceHoursText(undefined, { locale: "en" }))).toBe(
-      "We answer Monday to Friday from 8 am to 5 pm and Saturdays from 8 am to noon.",
+      "We answer Monday to Friday 8 am to 5 pm and Saturdays 8 am to noon.",
     );
     expect(serviceDaysNote({ locale: "en" })).toMatch(/closed on Sundays and public holidays/);
     expect(serviceDaysNote()).toBe(SERVICE_DAYS_NOTE);
