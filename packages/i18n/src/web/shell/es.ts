@@ -150,6 +150,14 @@ export const es = {
       "Si pide para otra casa, abra ese lugar en Google Maps y copie el código Plus que aparece.",
     save: "Guardar dirección",
     saving: "Guardando…",
+    /** What saving the address says when a field is wrong (app/address-actions.ts). */
+    errors: {
+      recipient: "Escriba el nombre completo de quien recibe.",
+      district: "Elija la provincia, el cantón y el distrito.",
+      senas: "Agregue más detalle a las señas: referencias, color de la casa, portón.",
+      pin: "Marque la ubicación de entrega: use su ubicación actual o escriba su código Plus.",
+      phone: "Escriba un teléfono costarricense de 8 dígitos.",
+    },
   },
   /**
    * D7 A: a Spanish page offers English in one line (above the header), and

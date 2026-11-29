@@ -118,6 +118,13 @@ export const en: Messages<typeof es> = {
       "If you are ordering for another house, open that place in Google Maps and copy the Plus Code it shows.",
     save: "Save address",
     saving: "Saving…",
+    errors: {
+      recipient: "Write the full name of the person receiving it.",
+      district: "Choose the province, the canton and the district.",
+      senas: "Add more detail to the directions: landmarks, the color of the house, the gate.",
+      pin: "Mark the delivery location: use your current location or type your Plus Code.",
+      phone: "Write a Costa Rican phone number of 8 digits.",
+    },
   },
   language: {
     offerOther: "Ver esta página en español",
