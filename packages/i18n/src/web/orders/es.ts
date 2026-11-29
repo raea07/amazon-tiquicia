@@ -471,7 +471,7 @@ export const es = {
     title: "¿Cambió de opinión?",
     canCancel: "Puede cancelar mientras no hayamos empezado a prepararlo.",
     tooLate: (amount: string) =>
-      `Ya empezamos a prepararlo, así que no se puede cancelar. Si no lo quiere, puede devolverlo cuando lo reciba: tiene 8 días hábiles y le devolvemos ${amount}.`,
+      `Ya empezamos a prepararlo, así que no se puede cancelar. Si no lo quiere, puede devolverlo cuando lo reciba: tiene 8\u00a0días hábiles y le devolvemos ${amount}.`,
     howToReturn: "Cómo devolver un producto",
     open: (number: string) => `Cancelar el pedido ${number}`,
     question: (number: string) => `¿Cancelar el pedido ${number}?`,

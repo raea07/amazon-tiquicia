@@ -437,7 +437,7 @@ export const en: Messages<typeof es> = {
     title: "Changed your mind?",
     canCancel: "You can cancel as long as we have not started preparing it.",
     tooLate: (amount) =>
-      `We have already started preparing it, so it cannot be cancelled. If you do not want it, you can return it when you receive it: you have 8 working days and we refund ${amount}.`,
+      `We have already started preparing it, so it cannot be cancelled. If you do not want it, you can return it when you receive it: you have 8\u00a0working days and we refund ${amount}.`,
     howToReturn: "How to return a product",
     open: (number) => `Cancel order ${number}`,
     question: (number) => `Cancel order ${number}?`,
