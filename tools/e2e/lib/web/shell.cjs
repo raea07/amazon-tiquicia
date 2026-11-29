@@ -58,7 +58,7 @@ const localPath = (path) => localePath(LOCALE, path);
  * address ("/pagar"): "/en/pagar" → "/pagar" in an English run. An address in
  * the other language than the run's is returned marked, so it never matches.
  */
-function pagePath(url) {
+function plainPath(url) {
   const { pathname } = new URL(url);
   const { locale, path } = splitLocale(pathname);
   return locale === LOCALE ? path : `(${locale}) ${pathname}`;
@@ -82,14 +82,17 @@ const SPANISH_SHELL = (() => {
 
 /**
  * In an English run: the page is marked English (`<html lang="en">`), and its
- * frame (the language offer, the header and the footer) shows no Spanish word
+ * frame (the language offer when drawn, the header and the footer) shows no Spanish word
  * of the shell. Throws, naming what it found. Nothing in a Spanish run.
  */
 async function checkShellLanguage(page) {
   if (LOCALE !== "en") return;
   const lang = await page.locator("html").getAttribute("lang");
   const frame = [
-    await text(page.getByTestId("language-offer")).catch(() => ""),
+    // The offer above the header is drawn only for a browser that prefers the other language.
+    (await page.getByTestId("language-offer").count())
+      ? await text(page.getByTestId("language-offer"))
+      : "",
     await text(page.getByRole("banner")).catch(() => ""),
     await text(page.getByRole("contentinfo")).catch(() => ""),
   ].join(" ");
@@ -187,7 +190,7 @@ module.exports = {
   LOCALE,
   shellWords,
   localPath,
-  pagePath,
+  plainPath,
   checkShellLanguage,
   open,
   accountNav,

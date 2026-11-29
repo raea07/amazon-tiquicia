@@ -21,7 +21,7 @@ const {
   formError,
   hydrated,
 } = require("../kit.cjs");
-const { PASSWORD, open, openReady, pagePath } = require("./shell.cjs");
+const { PASSWORD, open, openReady, plainPath } = require("./shell.cjs");
 
 /** Signs in on the sign-in form the page shows now (the shop's own or after a redirect). */
 const fillSignInForm = (page, email, password = PASSWORD) => fillSignIn(page, email, password);
@@ -40,7 +40,7 @@ async function signInError(page) {
 async function signIn(page, email, { next, password = PASSWORD } = {}) {
   await open(page, `/ingresar${next ? `?siguiente=${encodeURIComponent(next)}` : ""}`);
   await fillSignIn(page, email, password);
-  await page.waitForURL((u) => pagePath(u) !== "/ingresar");
+  await page.waitForURL((u) => plainPath(u) !== "/ingresar");
   await page.waitForLoadState("networkidle");
 }
 
@@ -77,7 +77,7 @@ async function confirmEmail(page, code) {
 /** From the account page, opens «Eliminar mi cuenta» and waits for what it explains. */
 async function openDeletion(page) {
   await link(main(page), "Eliminar mi cuenta").click();
-  await page.waitForURL((u) => pagePath(u) === "/cuenta/eliminar");
+  await page.waitForURL((u) => plainPath(u) === "/cuenta/eliminar");
   await hydrated(page);
   await main(page).getByRole("heading", { name: "Qué borramos" }).first().waitFor();
 }
@@ -99,7 +99,7 @@ const passwordFields = (page) => field(main(page), "password").count();
 async function signInLandingOn(page, email, landsOn, password = PASSWORD) {
   await open(page, "/ingresar");
   await fillSignIn(page, email, password);
-  await page.waitForURL((u) => pagePath(u) === landsOn);
+  await page.waitForURL((u) => plainPath(u) === landsOn);
 }
 
 /** One sign-in attempt from the shop's sign-in page; the alert shown, or null when it signed in. */
