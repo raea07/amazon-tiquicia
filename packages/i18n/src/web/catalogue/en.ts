@@ -188,7 +188,7 @@ export const en: Messages<typeof es> = {
       illegal_product: "It is illegal to sell",
       counterfeit: "It is counterfeit",
       unsafe: "It is dangerous",
-      misleading: "The information is false or misleading",
+      misleading: "The information is misleading",
       intellectual_property: "It uses someone else's brand, photos or text",
       abuse: "It has offensive content",
       other: "Another problem",

@@ -234,7 +234,7 @@ export const es = {
       illegal_product: "Es ilegal venderlo",
       counterfeit: "Es falsificado",
       unsafe: "Es peligroso",
-      misleading: "La información es falsa o engañosa",
+      misleading: "La información es engañosa",
       intellectual_property: "Usa una marca, fotos o textos ajenos",
       abuse: "Tiene contenido ofensivo",
       other: "Otro problema",
