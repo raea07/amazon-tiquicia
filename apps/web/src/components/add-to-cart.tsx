@@ -1,9 +1,9 @@
 "use client";
 
-import type { ActionState } from "@yuntera/next-kit/client";
-import { carretaButtonClass, cx, FieldSelect, stepWithWeight, TYPE } from "@yuntera/ui";
+import { type ActionState, StickyBar } from "@yuntera/next-kit/client";
+import { carretaButtonClass, cx, FieldSelect, stepWithWeight } from "@yuntera/ui";
 import type { Route } from "next";
-import { useActionState, useEffect, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useState } from "react";
 import { addToCart } from "@/app/catalogue-actions";
 import { FormResult, ShopSubmit } from "@/components/shared/forms";
 import Link from "@/components/shell/link";
@@ -92,10 +92,13 @@ export function AddToCart({
 /**
  * The phone's buy bar (T3): once the buy box has scrolled up out of sight,
  * a bar fixed to the bottom shows the price and «Agregar al carrito», which
- * sends the buy box's own form (so the quantity chosen there counts). It
- * writes its height on the root as `--bar-h`, which the page's end and
- * `scroll-padding-bottom` read, so nothing focused hides under it (§2.3).
- * From 900 px the buy box stays beside the content and there is no bar.
+ * sends the buy box's own form (so the quantity chosen there counts). The
+ * bar is next-kit's StickyBar (a 1 px rule on top, its height measured into
+ * `--bar-h`, which `scroll-padding-bottom` reads). While it shows, the end
+ * of the document (after the footer) is padded by the same height, so the
+ * last link of the page can scroll clear of it and nothing focused hides
+ * under it (§2.3, WCAG 2.4.11). From 900 px the buy box stays beside the
+ * content and there is no bar.
  */
 export function StickyBuy({
   boxId,
@@ -106,8 +109,8 @@ export function StickyBuy({
 }: {
   boxId: string;
   formId: string;
-  /** The price as text (core's formatPrice, written by the server page). */
-  price: string;
+  /** The price as a figure, drawn by the server page (ShopPrice). */
+  price: ReactNode;
   /** The bar's accessible name. */
   label: string;
   button: string;
@@ -126,41 +129,35 @@ export function StickyBuy({
   }, [boxId]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (!shown) {
-      root.style.removeProperty("--bar-h");
-      return;
-    }
-    const bar = document.getElementById(`${boxId}-bar`);
-    const write = () => {
-      if (bar) root.style.setProperty("--bar-h", `${bar.offsetHeight}px`);
-    };
-    write();
-    const resize = new ResizeObserver(write);
-    if (bar) resize.observe(bar);
+    if (!shown) return;
+    // The page's real end (the body, after the footer) makes room for the bar.
+    const body = document.body;
+    body.style.setProperty("padding-bottom", "var(--bar-h, 0px)");
     return () => {
-      resize.disconnect();
-      root.style.removeProperty("--bar-h");
+      body.style.removeProperty("padding-bottom");
     };
-  }, [shown, boxId]);
+  }, [shown]);
 
   return (
     <section
       id={`${boxId}-bar`}
       aria-label={label}
       hidden={!shown}
-      className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-(--yt-ink) bg-(--yt-page) desk:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 bg-(--yt-page) desk:hidden"
     >
-      <div className="shell flex flex-wrap items-center justify-between gap-3 py-3">
-        <span className={cx(TYPE.price, "whitespace-nowrap")}>{price}</span>
-        <button
-          type="submit"
-          form={formId}
-          className={cx(carretaButtonClass({ kind: "primary" }), "flex-1")}
-        >
-          <span className={stepWithWeight("button", "font-semibold")}>{button}</span>
-        </button>
-      </div>
+      {/* Mounted only while shown, so it measures --bar-h then and clears it on hiding. */}
+      {shown ? (
+        <StickyBar className="shell justify-between">
+          <span className="shrink-0">{price}</span>
+          <button
+            type="submit"
+            form={formId}
+            className={cx(carretaButtonClass({ kind: "primary" }), "flex-1")}
+          >
+            <span className={stepWithWeight("button", "font-semibold")}>{button}</span>
+          </button>
+        </StickyBar>
+      ) : null}
     </section>
   );
 }

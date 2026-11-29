@@ -131,6 +131,14 @@ export const es = {
     /** «₡19 500 · llega el viernes 27». */
     variantSentence: (price: string, arrival: string | null) =>
       arrival ? `${price} · llega ${arrival}` : price,
+    /**
+     * The variant's arrival in core's short day form (§5.33): «el viernes 27»,
+     * or «mañana» as it is (`word`: the day is «hoy» or «mañana»).
+     */
+    variantOn: (day: string, word: boolean) => (word ? day : `el ${day}`),
+    /** «entre el viernes 27 y el sábado 28», «entre mañana y el viernes 27». */
+    variantBetween: (first: string, firstWord: boolean, last: string, lastWord: boolean) =>
+      `entre ${firstWord ? first : `el ${first}`} y ${lastWord ? last : `el ${last}`}`,
     variantSoldOut: "Agotado por ahora",
     about: "Sobre el producto",
     report: "Reportar un problema",
@@ -211,6 +219,21 @@ export const es = {
     saving: "Actualizando…",
     updating: "Actualizando la fecha de entrega y el envío para su zona…",
     invalid: "Elija la provincia, el cantón y el distrito.",
+    /** The three lists of the district picker (provincia → cantón → distrito). */
+    province: "Provincia",
+    canton: "Cantón",
+    district: "Distrito",
+    /** The empty first choice of each list. */
+    choose: "Elija…",
+    /** After a district that is not served yet, in its list. */
+    notServedMark: " (por ahora no entregamos)",
+    /**
+     * The hint under «Distrito» once one is chosen: «Código postal 10101. Sí
+     * entregamos aquí.» (plain strings: the picker is a client component).
+     */
+    postalCode: "Código postal",
+    served: "Sí entregamos aquí.",
+    notServed: "Por ahora no entregamos en esta zona. Elija otro distrito.",
   },
   /** T12: reporting a listing, a review or a shop. */
   report: {
@@ -258,6 +281,8 @@ export const es = {
     send: "Enviar el reporte",
     sending: "Enviando…",
     back: "Volver a la tienda",
+    /** The way back once sent, when the report came from a product page. */
+    backToProduct: "Volver al producto",
     /** The answers of the action. */
     chooseReason: "Elija qué problema tiene.",
     detailsTooLong: "Los detalles pueden tener hasta 2000 caracteres.",

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReportForm } from "@/components/report-form";
 import { EmptyState, LoadingBlocks } from "@/components/shared/states";
-import { getViewer } from "@/lib/session";
+import { getViewer, safeReturnPath } from "@/lib/session";
 import { getWords } from "@/lib/words";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -69,6 +69,13 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/reportar">, "sea
   }
   const viewer = await getViewer();
   const type = KINDS[entry];
+  // The product page's link names itself in `volver`; only a product page is
+  // taken (through safeReturnPath), otherwise the way back is the shop.
+  const volver = safeReturnPath(first(query.volver));
+  const back =
+    type === "product" && volver.startsWith("/p/")
+      ? { href: volver, label: words.backToProduct }
+      : { href: "/", label: words.back };
   return (
     <section aria-labelledby="reporte-que" className="flex flex-col gap-4">
       <h2 id="reporte-que" className={TYPE.section}>
@@ -80,6 +87,7 @@ async function Report({ searchParams }: Pick<PageProps<"/[lang]/reportar">, "sea
         signedIn={viewer !== null}
         words={words}
         optional={allWords.shared.form.optional}
+        back={back}
       />
     </section>
   );

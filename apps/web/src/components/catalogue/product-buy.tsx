@@ -4,6 +4,7 @@ import { type Locale, localePath, type WebMessages } from "@yuntera/i18n";
 import { ShopLogo } from "@yuntera/next-kit/shop-logo";
 import { ArrivalDate, cx, Notice, Rows, SellerBlock, stepWithWeight, Tag, TYPE } from "@yuntera/ui";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 import { AddToCart, type AddToCartWords, StickyBuy } from "@/components/add-to-cart";
 import { ShopPrice } from "@/components/shared/price";
 import { ZoneNotice } from "@/components/shared/zone-notice";
@@ -86,7 +87,7 @@ function discountOf(offer: ShopOffer, words: ProductWords, locale: Locale): stri
 /**
  * The buy box (T3, `producto.html`): on band, full width under the title on
  * a phone and a 340 px column from 900 px. Price, the arrival date in
- * achiote, the quantity and «Agregar al carrito» (the page's only primary
+ * achiote, the variant choice (§5.33), the quantity and «Agregar al carrito» (the page's only primary
  * button), the shipping sentence, the seller, then returns, warranty and
  * payment as rows. Its accessible name is «Comprar».
  */
@@ -97,6 +98,7 @@ export function BuyBox({
   words,
   shell,
   locale,
+  variants,
 }: {
   product: ShopProductPage;
   featured: ShopOffer | undefined;
@@ -104,6 +106,8 @@ export function BuyBox({
   words: ProductWords;
   shell: WebMessages["shell"];
   locale: Locale;
+  /** The variant choice (§5.33), drawn in the box above the quantity. */
+  variants?: ReactNode;
 }) {
   const zone = product.zone;
   const when = featured ? arrivalText(featured.promise, words, locale) : null;
@@ -118,13 +122,17 @@ export function BuyBox({
         <>
           <div className="flex flex-col gap-1">
             <div className="flex flex-col gap-2">
-              <ShopPrice
-                amountMinor={featured.price_minor}
-                regularMinor={featured.list_price_minor}
-                size="xl"
-                locale={locale}
-                words={shell}
-              />
+              {/* A block, not a flex item: in a column the xl price's 14em
+                  basis would become its height (a blank band under it). */}
+              <div className="min-w-0 [&>span]:block">
+                <ShopPrice
+                  amountMinor={featured.price_minor}
+                  regularMinor={featured.list_price_minor}
+                  size="xl"
+                  locale={locale}
+                  words={shell}
+                />
+              </div>
               {discount ? (
                 <Tag tone="discount" className="self-start">
                   {discount}
@@ -144,6 +152,8 @@ export function BuyBox({
           {zone && !zone.active ? (
             <ZoneNotice words={shell} returnTo={`/p/${product.slug}`} />
           ) : null}
+
+          {variants}
 
           {featured.available > 0 ? (
             <div className="flex flex-col gap-3">
@@ -192,16 +202,19 @@ export function BuyBox({
             <StickyBuy
               boxId="comprar"
               formId="comprar-formulario"
-              price={formatPrice(featured.price_minor)}
+              price={<ShopPrice amountMinor={featured.price_minor} locale={locale} words={shell} />}
               label={words.stickyLabel}
               button={words.addToCart}
             />
           ) : null}
         </>
       ) : (
-        <Notice kind="info" title={words.unavailableTitle}>
-          {words.unavailableBody}
-        </Notice>
+        <>
+          <Notice kind="info" title={words.unavailableTitle}>
+            {words.unavailableBody}
+          </Notice>
+          {variants}
+        </>
       )}
 
       <Rows

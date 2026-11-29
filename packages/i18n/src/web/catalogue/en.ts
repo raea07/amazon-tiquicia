@@ -64,7 +64,7 @@ export const en: Messages<typeof es> = {
     emptyBody: "We are adding sellers. Please come back soon.",
     seeAllProducts: "See all products",
     inStockEmptyTitle: "No products in stock with these filters",
-    inStockEmptyBody: "Remove «In stock only» to also see the ones that are sold out for now.",
+    inStockEmptyBody: "Remove “In stock only” to also see the ones that are sold out for now.",
   },
   product: {
     notFound: "Product not found",
@@ -104,6 +104,8 @@ export const en: Messages<typeof es> = {
     variantsSelect: "Option",
     showVariant: "See this option",
     variantSentence: (price, arrival) => (arrival ? `${price} · arrives ${arrival}` : price),
+    variantOn: (day, word) => (word ? day : `on ${day}`),
+    variantBetween: (first, _firstWord, last) => `between ${first} and ${last}`,
     variantSoldOut: "Sold out for now",
     about: "About the product",
     report: "Report a problem",
@@ -167,6 +169,14 @@ export const en: Messages<typeof es> = {
     saving: "Updating…",
     updating: "Updating the delivery date and shipping for your area…",
     invalid: "Choose the province, the canton and the district.",
+    province: "Province",
+    canton: "Canton",
+    district: "District",
+    choose: "Choose…",
+    notServedMark: " (we do not deliver here yet)",
+    postalCode: "Postal code",
+    served: "We deliver here.",
+    notServed: "We do not deliver to this area yet. Choose another district.",
   },
   report: {
     metaTitle: "Report a problem",
@@ -176,7 +186,7 @@ export const en: Messages<typeof es> = {
     loading: "Loading the form…",
     unknownTitle: "We do not know what you want to report",
     unknownBody:
-      "Use the «Report a problem» link on the product page. For anything else, write to us from the help page.",
+      "Use the “Report a problem” link on the product page. For anything else, write to us from the help page.",
     unknownAction: "Go to help",
     what: {
       product: "What is wrong with this listing",
@@ -204,7 +214,7 @@ export const en: Messages<typeof es> = {
     },
     details: "Tell us what is wrong",
     detailsHint:
-      "Whatever helps us review it: what you saw and where. Up to 2000 characters. Required if you chose «Another problem».",
+      "Whatever helps us review it: what you saw and where. Up to 2000 characters. Required if you chose “Another problem”.",
     email: "Your email",
     emailHintVisitor:
       "So we can write to you about this report if we need more details. We send you no automatic messages.",
@@ -213,9 +223,10 @@ export const en: Messages<typeof es> = {
     send: "Send the report",
     sending: "Sending…",
     back: "Back to the shop",
+    backToProduct: "Back to the product",
     chooseReason: "Choose what the problem is.",
     detailsTooLong: "The details can have up to 2000 characters.",
-    detailsRequired: "Tell us what is wrong: with «Another problem» we need it to review it.",
+    detailsRequired: "Tell us what is wrong: with “Another problem” we need it to review it.",
     unknownTarget:
       "We do not know what you want to report. Go back to the page and use the link again.",
     emailRequired: "Write your email so we can ask you for more details if needed.",

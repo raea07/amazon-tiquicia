@@ -92,7 +92,8 @@ async function Product({ params, searchParams }: PageProps<"/[lang]/p/[slug]">) 
   // The promise dates depend on today: a request-time fact, never baked into a
   // prerender, and the cached page is keyed by the hour they hold for.
   await connection();
-  const product = await getProductPage(slug, location.postalCode, promiseHour(new Date()));
+  const now = new Date();
+  const product = await getProductPage(slug, location.postalCode, promiseHour(now));
   if (!product) notFound();
 
   const requested = Array.isArray(query.v) ? query.v[0] : query.v;
@@ -121,6 +122,7 @@ async function Product({ params, searchParams }: PageProps<"/[lang]/p/[slug]">) 
         postalCode={location.postalCode}
         words={words}
         locale={locale}
+        now={now}
       />
       <StructuredData product={product} featured={featured} />
     </>

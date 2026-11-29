@@ -48,6 +48,7 @@ export function ProductView({
   postalCode,
   words,
   locale,
+  now,
 }: {
   product: ShopProductPage;
   sku: Sku | undefined;
@@ -58,6 +59,8 @@ export function ProductView({
   postalCode: string;
   words: WebMessages;
   locale: Locale;
+  /** The moment of the request, for the variants' short day form (§10.4). */
+  now: Date;
 }) {
   const p = words.catalogue.product;
   const nameOf = (c: { name_es: string; name_en: string }) =>
@@ -125,19 +128,19 @@ export function ProductView({
             updating={words.catalogue.zone.updating}
             className="col-span-2 row-start-2 min-w-0 max-narrow:col-span-1 max-narrow:row-start-3 desk:col-span-1 desk:col-start-3 desk:row-span-3 desk:row-start-1"
           >
-            <div className="flex flex-col gap-4">
-              {product.skus.length > 1 ? (
-                <Variants product={product} sku={sku} words={p} locale={locale} />
-              ) : null}
-              <BuyBox
-                product={product}
-                featured={featured}
-                chosenLocation={chosenLocation}
-                words={p}
-                shell={words.shell}
-                locale={locale}
-              />
-            </div>
+            <BuyBox
+              product={product}
+              featured={featured}
+              chosenLocation={chosenLocation}
+              words={p}
+              shell={words.shell}
+              locale={locale}
+              variants={
+                product.skus.length > 1 ? (
+                  <Variants product={product} sku={sku} words={p} locale={locale} now={now} />
+                ) : null
+              }
+            />
           </ZoneFreshness>
 
           <div className="col-span-2 row-start-3 flex min-w-0 flex-col gap-4 max-narrow:col-span-1 max-narrow:row-start-4 desk:col-span-1 desk:col-start-2 desk:row-start-2">
@@ -172,7 +175,9 @@ export function ProductView({
 
       <div>
         <Link
-          href={`/reportar?producto=${product.id}` as Route}
+          href={
+            `/reportar?producto=${product.id}&volver=${encodeURIComponent(`/p/${product.slug}`)}` as Route
+          }
           className={cx(
             TYPE.body,
             "inline-flex min-h-(--yt-target) items-center text-(--yt-link) underline underline-offset-3",
@@ -199,9 +204,6 @@ export function ProductView({
           />
         </section>
       ) : null}
-
-      {/* The page's end makes room for the phone's buy bar while it shows (--bar-h). */}
-      <div aria-hidden="true" className="h-(--bar-h) desk:hidden" />
     </div>
   );
 }
@@ -256,23 +258,25 @@ function Variants({
   sku,
   words,
   locale,
+  now,
 }: {
   product: ShopProductPage;
   sku: Sku | undefined;
   words: WebMessages["catalogue"]["product"];
   locale: Locale;
+  now: Date;
 }) {
   const options = product.skus.map((option) => {
     const offers = option.offers.filter((o) => o.available > 0);
     const best = [...offers].sort((a, b) => a.price_minor - b.price_minor)[0];
-    const when = best?.promise ? formatDay(best.promise.latest, { form: "long", locale }) : null;
+    const when = best?.promise ? variantArrival(best.promise, words, locale, now) : null;
     return {
       key: option.id,
       code: option.code,
       href: localePath(locale, `/p/${product.slug}?v=${encodeURIComponent(option.code)}`),
       name: option.variant_name,
       sentence: best
-        ? words.variantSentence(formatPrice(best.price_minor), when ? words.arrivesOn(when) : null)
+        ? words.variantSentence(formatPrice(best.price_minor), when)
         : words.variantSoldOut,
       current: option.id === sku?.id,
       unavailable: !best,
@@ -299,6 +303,26 @@ function Variants({
       </button>
     </form>
   );
+}
+
+/**
+ * When a variant arrives, in core's short day form as §5.33 writes it
+ * («llega el viernes 27», «llega mañana»), with both ends of a range the
+ * database promised («entre el viernes 27 y el sábado 28»).
+ */
+function variantArrival(
+  promise: NonNullable<ShopOffer["promise"]>,
+  words: WebMessages["catalogue"]["product"],
+  locale: Locale,
+  now: Date,
+): string {
+  const day = (date: string) => formatDay(date, { locale, now });
+  // The short form writes «hoy» or «mañana» instead of a weekday and a number.
+  const isWord = (text: string) => !/\d/.test(text);
+  const last = day(promise.latest);
+  if (promise.earliest === promise.latest) return words.variantOn(last, isWord(last));
+  const first = day(promise.earliest);
+  return words.variantBetween(first, isWord(first), last, isWord(last));
 }
 
 /** The product page while it is read (§11): the shapes of title, photo and buy box. */
