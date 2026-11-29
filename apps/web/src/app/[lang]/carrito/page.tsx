@@ -162,7 +162,10 @@ function CartView({
             />
           ))}
         </ul>
-        <p className={cx(TYPE.small, "pt-3 text-(--yt-ink-muted)")}>{cart.stepperHint}</p>
+        {/* Only lines that can be bought have the stepper. */}
+        {lines.some((line) => line.buyable) ? (
+          <p className={cx(TYPE.small, "pt-3 text-(--yt-ink-muted)")}>{cart.stepperHint}</p>
+        ) : null}
       </div>
       <CartSummary
         words={words}
