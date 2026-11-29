@@ -56,17 +56,33 @@ export function feeKeptLine(
 /** What the shopper reads once a return request waits for staff. */
 export function returnRequested(words: OrderWords, kind: string): string {
   const time = serviceTarget("return", kind).firstResponse;
-  return words.fromCore.returnRequested(returnRequestedText(kind), time.amount, time.unit);
+  return keepTogether(
+    words.fromCore.returnRequested(returnRequestedText(kind), time.amount, time.unit),
+  );
 }
 
 /** What the complaint form promises: the times of the acknowledgement and of the answer. */
 export function complaintPromise(words: OrderWords): string {
   const target = serviceTarget("complaint", "*");
-  return words.fromCore.complaintPromise(
-    COMPLAINT_PROMISE,
-    target.firstResponse.amount,
-    target.firstResponse.unit,
-    target.resolution.amount,
-    target.resolution.unit,
+  return keepTogether(
+    words.fromCore.complaintPromise(
+      COMPLAINT_PROMISE,
+      target.firstResponse.amount,
+      target.firstResponse.unit,
+      target.resolution.amount,
+      target.resolution.unit,
+    ),
   );
+}
+
+const TOGETHER =
+  /(\d) (?=(?:g|kg|mg|ml|L|cm|mm|m|km|W|V|%|d[ií]as?|horas?|unidad(?:es)?|days?|hours?|units?)(?![\p{L}\d]))/gu;
+
+/**
+ * §3 rule 8 for text the shop did not write itself (a product's name, a
+ * sentence of core's): a number and the unit or counted word right after it
+ * joined by U+00A0, so «1 kg» or «5 días» never splits at a line end.
+ */
+export function keepTogether(text: string): string {
+  return text.replace(TOGETHER, "$1 ");
 }

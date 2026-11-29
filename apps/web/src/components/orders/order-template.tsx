@@ -44,7 +44,7 @@ import { ReturnStatusList } from "@/components/return-status";
 import { ShopPrice } from "@/components/shared/price";
 import { LoadingBlocks } from "@/components/shared/states";
 import Link from "@/components/shell/link";
-import { awaitingLine, cancellation } from "./core-words";
+import { awaitingLine, cancellation, keepTogether } from "./core-words";
 import { OrderDisclosure } from "./disclosure";
 import type { OrderDetail, OrderView } from "./order-data";
 
@@ -289,10 +289,12 @@ function Tracking({ view, words, locale }: { view: OrderView; words: Words; loca
 
 /** What travels in a parcel: the titles of its lines. */
 function parcelContents(order: OrderDetail, shipment: OrderDetail["shipments"][number]): string {
-  return shipment.units
-    .map((unit) => order.items.find((item) => item.id === unit.order_item_id)?.title)
-    .filter(Boolean)
-    .join(", ");
+  return keepTogether(
+    shipment.units
+      .map((unit) => order.items.find((item) => item.id === unit.order_item_id)?.title)
+      .filter(Boolean)
+      .join(", "),
+  );
 }
 
 function ParcelStamp({
@@ -406,15 +408,15 @@ function Products({ view, words, locale }: { view: OrderView; words: Words; loca
                       href={`/p/${item.product_slug}` as Route}
                       className={cx(
                         stepWithWeight("body", "font-semibold"),
-                        "w-fit text-(--yt-ink) underline-offset-3 hover:underline",
+                        "inline-flex min-h-(--yt-target) w-fit items-center text-(--yt-ink) underline-offset-3 hover:underline",
                         KEEP.anywhere,
                       )}
                     >
-                      {item.title}
+                      {keepTogether(item.title)}
                     </Link>
                   ) : (
                     <p className={cx(stepWithWeight("body", "font-semibold"), KEEP.anywhere)}>
-                      {item.title}
+                      {keepTogether(item.title)}
                     </p>
                   )}
                   <p className={MUTED}>

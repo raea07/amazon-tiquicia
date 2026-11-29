@@ -11,7 +11,7 @@ import { ArrivalDate, cx, KEEP, PageHead, StatusTag, stepWithWeight, Tag, TYPE }
 import type { Metadata, Route } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { awaitingLine } from "@/components/orders/core-words";
+import { awaitingLine, keepTogether } from "@/components/orders/core-words";
 import { ShopBreadcrumb, ShopPager } from "@/components/shared/navigation";
 import { ShopPrice } from "@/components/shared/price";
 import { EmptyState, LoadingBlocks } from "@/components/shared/states";
@@ -170,7 +170,7 @@ function OrderRow({
             <>
               {" · "}
               <span className={KEEP.anywhere}>
-                {w.list.firstAndMore(order.first_title, order.item_count - 1)}
+                {keepTogether(w.list.firstAndMore(order.first_title, order.item_count - 1))}
               </span>
             </>
           ) : null}
