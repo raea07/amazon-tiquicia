@@ -28,9 +28,11 @@ import { lang } from "next/root-params";
  * Both read the root parameter (`next/root-params`), which is part of the
  * prepared shell, not of the request: they need no <Suspense> of their own.
  *
- * In a Server Action or a route handler, where root parameters cannot be
- * read, use `actionLocale()` / `actionWords()` (the proxy's header of the
- * page that posted), and `actionMessage(locale, error)` for a failure.
+ * In a Server Action, where root parameters cannot be read, use
+ * `actionLocale()` / `actionWords()` (the proxy's header of the page that
+ * posted), and `actionMessage(locale, error)` for a failure. A route handler
+ * under `[lang]` reads the language from its own params instead:
+ * `const { lang } = await params; const locale = isShopLocale(lang) ? lang : "es"`.
  *
  * Inside a `'use cache'` function, never call any of these: take the locale
  * as an argument and use `wordsFor(locale)`, so the cache is keyed by
@@ -61,9 +63,9 @@ export async function pagePath(path: string): Promise<string> {
 }
 
 /**
- * The language of the page a Server Action was sent from, or of a route
- * handler's address: the proxy writes it on every request (it never trusts
- * one the browser sends). Spanish when it is missing.
+ * The language of the page a Server Action was sent from: the proxy writes
+ * it on every request (it never trusts one the browser sends). Spanish when
+ * it is missing. Route handlers read their `lang` param instead.
  */
 export async function actionLocale(): Promise<Locale> {
   const value = (await headers()).get(LOCALE_HEADER);
