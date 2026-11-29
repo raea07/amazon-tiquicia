@@ -48,6 +48,20 @@ describe("the shop's words (apps/web)", () => {
     expect(shared.shell.skipToContent).toBe("Saltar al contenido");
   });
 
+  it("answers a wrong delivery address with the sentences the shop showed before, and in English", () => {
+    const es = webWords("es").shell.address.errors;
+    const en = webWords("en").shell.address.errors;
+    expect(es.phone).toBe("Escriba un teléfono costarricense de 8 dígitos.");
+    expect(es.pin).toBe(
+      "Marque la ubicación de entrega: use su ubicación actual o escriba su código Plus.",
+    );
+    expect(Object.keys(en)).toEqual(Object.keys(es));
+    for (const key of Object.keys(es) as (keyof typeof es)[]) {
+      expect(en[key], key).not.toBe(es[key]);
+      expect(en[key], key).toMatch(/^[A-Z][^¿¡áéíóúñ]*\.$/);
+    }
+  });
+
   it("joins a count and its noun with a no-break space (§3 rule 8)", () => {
     expect(webWords("es").shell.header.cartCount(1)).toBe("1 producto");
     expect(webWords("es").shell.card.ratingCount(2)).toBe("(2 reseñas)");
