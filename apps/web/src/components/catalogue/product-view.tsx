@@ -13,6 +13,7 @@ import {
   VariantChoice,
 } from "@yuntera/ui";
 import type { Route } from "next";
+import { BREADCRUMB_LINE } from "@/components/catalog-listing";
 import { type GalleryImage, type GalleryWords, ProductGallery } from "@/components/product-gallery";
 import { ShopBreadcrumb } from "@/components/shared/navigation";
 import { ProductGrid } from "@/components/shared/product-card";
@@ -73,6 +74,7 @@ export function ProductView({
             label: nameOf(crumb),
             href: `/c/${crumb.slug}`,
           }))}
+          className={BREADCRUMB_LINE}
         />
 
         <div className="grid grid-cols-[minmax(0,1fr)_--spacing(32)] gap-x-4 gap-y-6 max-narrow:grid-cols-1 desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_--spacing(85)] desk:gap-x-8">

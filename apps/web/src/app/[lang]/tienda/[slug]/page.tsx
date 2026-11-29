@@ -5,6 +5,7 @@ import { cx, KEEP, ShopFace, TYPE } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BREADCRUMB_LINE } from "@/components/catalog-listing";
 import { ShopBreadcrumb, ShopPager } from "@/components/shared/navigation";
 import { type CardProduct, ProductGrid } from "@/components/shared/product-card";
 import { EmptyState, LoadingBlocks } from "@/components/shared/states";
@@ -97,6 +98,7 @@ async function Shop({ params }: Pick<PageProps<"/[lang]/tienda/[slug]">, "params
           { key: "tiendas", label: words.trail },
           { key: shop.slug, label: shop.trade_name },
         ]}
+        className={BREADCRUMB_LINE}
       />
       <ShopFace
         name={shop.trade_name}

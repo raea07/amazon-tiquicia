@@ -23,6 +23,14 @@ import { getLocale, getWords, pagePath } from "@/lib/words";
 
 export const PAGE_SIZE = 24;
 
+/**
+ * The breadcrumb as one line of text: its 44 px links give back 10 px above
+ * and below, so the line stays 24 px tall while each link keeps its target
+ * (§5.21; the journeys measure both). Until packages/ui's Breadcrumbs does
+ * it itself (needsFromOthers), the catalogue pages pass it.
+ */
+export const BREADCRUMB_LINE = "[&_a]:-my-2.5";
+
 /** The orders a list can take, as their addresses write them (`?orden=`). */
 const SORTS = ["relevance", "price_asc", "price_desc", "rating", "newest"] as const;
 
@@ -155,7 +163,7 @@ export async function CatalogListing({
 
   return (
     <div className="flex flex-col gap-4">
-      <ShopBreadcrumb words={allWords.shell} trail={trail} />
+      <ShopBreadcrumb words={allWords.shell} trail={trail} className={BREADCRUMB_LINE} />
       <div className="flex flex-col gap-4 desk:grid desk:grid-cols-4 desk:items-start desk:gap-x-8">
         <div className="flex min-w-0 flex-col gap-1 desk:col-span-3 desk:col-start-2">
           <h1 className={cx(TYPE.title, KEEP.anywhere)}>{title}</h1>
@@ -187,20 +195,19 @@ export async function CatalogListing({
               <p className={cx(TYPE.label, "py-2")}>{words.subcategories}</p>
               <ul className="m-0 list-none p-0">
                 {subcategories.map((child) => (
-                  <li key={child.slug}>
+                  <li key={child.slug} className="flex items-center justify-between gap-2">
                     <Link
                       href={`/c/${child.slug}` as Route}
                       className={cx(
-                        "flex min-h-(--yt-target) items-center justify-between gap-2 text-(--yt-ink) underline underline-offset-3",
+                        "inline-flex min-h-(--yt-target) items-center text-(--yt-ink) underline underline-offset-3",
                         TYPE.body,
+                        KEEP.breakWord,
                         FOCUS_RING,
                       )}
                     >
-                      <span className={KEEP.breakWord}>{child.name}</span>
-                      <span className={cx(TYPE.small, "text-(--yt-ink-muted) no-underline")}>
-                        {child.count}
-                      </span>
+                      {child.name}
                     </Link>
+                    <span className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{child.count}</span>
                   </li>
                 ))}
               </ul>
