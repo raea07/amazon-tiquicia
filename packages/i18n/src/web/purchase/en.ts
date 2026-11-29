@@ -35,7 +35,8 @@ export const en: Messages<typeof es> = {
     removeLabel: (title) => `Remove ${title} from the cart`,
     removeUnnamed: "Remove this product from the cart",
     stepperHint: "The quantity changes as soon as you tap − or +.",
-    fewLeft: (left) =>
+    // `left` already says «1 unit» or «3 units»: English needs no other agreement.
+    fewLeft: (left, _count) =>
       `Only ${left} left. Lower the quantity with −: we cannot confirm your order with more units.`,
     removed: {
       named: (title) => `You removed “${title}” from the cart.`,
@@ -193,7 +194,7 @@ export const en: Messages<typeof es> = {
       ofShop: (seller) => ` from ${seller}`,
       noneLeft: (name, shop) => `${name}${shop} has no units left`,
       offSale: (name, shop) => `${name}${shop} is no longer on sale`,
-      fewLeft: (name, shop, left) => `${name}${shop} has only ${left} left`,
+      fewLeft: (name, shop, left, _count) => `${name}${shop} has only ${left} left`,
       gone: (list) =>
         `We could not confirm the order: ${list}. Go back to the cart: if another shop sells it, you can switch to that offer; if not, remove it.`,
       quantity: (list) =>
