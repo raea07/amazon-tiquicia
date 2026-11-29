@@ -2,12 +2,14 @@ import type { PublicShop } from "@yuntera/db";
 import { ShopLogo } from "@yuntera/next-kit/shop-logo";
 import { EmptyState, formatDate, Skeleton } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { type CardProduct, ProductGrid } from "@/components/shared/product-card";
+import Link from "@/components/shell/link";
 import { ShopStrip } from "@/components/shell/strip";
 import { getShopPage } from "@/lib/data";
+import { languageAlternates } from "@/lib/seo";
+import { getLocale } from "@/lib/words";
 
 /**
  * A shop's public page: its name, logo and description, and what it sells
@@ -16,18 +18,20 @@ import { getShopPage } from "@/lib/data";
  * shop has a page; the proxy answers 404 for any other (lib/shop-paths.ts).
  */
 
-export async function generateMetadata({ params }: PageProps<"/tienda/[slug]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/tienda/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const shop = await getShopPage(slug);
   if (!shop) return { title: "Tienda no encontrada" };
   return {
     title: shop.trade_name,
     description: (shop.description ?? `Productos de ${shop.trade_name} en Yuntera.`).slice(0, 160),
-    alternates: { canonical: `/tienda/${slug}` },
+    alternates: languageAlternates(await getLocale(), `/tienda/${slug}`),
   };
 }
 
-export default function ShopRoute(props: PageProps<"/tienda/[slug]">) {
+export default function ShopRoute(props: PageProps<"/[lang]/tienda/[slug]">) {
   return (
     <>
       <ShopStrip />
@@ -56,7 +60,7 @@ function toCard(product: PublicShop["products"][number]): CardProduct {
   };
 }
 
-async function Shop({ params }: Pick<PageProps<"/tienda/[slug]">, "params">) {
+async function Shop({ params }: Pick<PageProps<"/[lang]/tienda/[slug]">, "params">) {
   const { slug } = await params;
   const shop = await getShopPage(slug);
   if (!shop) notFound();

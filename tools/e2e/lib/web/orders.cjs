@@ -10,11 +10,11 @@
 
 const { settledText } = require("../settle.cjs");
 const { squash, text, main, field, button, link, testid, withValue } = require("../kit.cjs");
-const { open, timesSaid } = require("./shell.cjs");
+const { open, pagePath, timesSaid } = require("./shell.cjs");
 
 /** Waits for an order page after checkout and returns its heading. */
 async function waitForOrderPage(page) {
-  await page.waitForURL((u) => /^\/pedidos\/YT-/.test(new URL(u).pathname));
+  await page.waitForURL((u) => /^\/pedidos\/YT-/.test(pagePath(u)));
   const heading = page.getByRole("heading", { level: 1, name: "Pedido YT-" });
   await heading.waitFor();
   return heading.innerText();
@@ -321,7 +321,7 @@ const orderSummary = (page) => text(page.getByRole("complementary", { name: "Res
 /** From an order's page, «Presente un reclamo», and waits for the form. */
 async function startComplaintFromOrder(page) {
   await claimLink(page).click();
-  await page.waitForURL((u) => new URL(u).pathname === "/reclamo");
+  await page.waitForURL((u) => pagePath(u) === "/reclamo");
   await page.waitForLoadState("networkidle");
 }
 

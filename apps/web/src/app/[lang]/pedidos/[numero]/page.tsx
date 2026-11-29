@@ -38,7 +38,6 @@ import {
   touchLinkClass,
 } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -52,12 +51,13 @@ import {
 import { OrderInvoices } from "@/components/order-invoices";
 import { MoneyInReview, PaymentPanel, RefundList } from "@/components/payment-panel";
 import { ReturnStatusList } from "@/components/return-status";
+import Link from "@/components/shell/link";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Su pedido", robots: { index: false } };
 
-export default function OrderPage(props: PageProps<"/pedidos/[numero]">) {
+export default function OrderPage(props: PageProps<"/[lang]/pedidos/[numero]">) {
   return (
     <div className="shell py-8">
       <Suspense fallback={<Skeleton className="h-96" />}>
@@ -85,7 +85,7 @@ const PAYMENT_LABEL = {
   bank_transfer: "Transferencia",
 } as const;
 
-async function Order({ params, searchParams }: PageProps<"/pedidos/[numero]">) {
+async function Order({ params, searchParams }: PageProps<"/[lang]/pedidos/[numero]">) {
   const [{ numero }, query] = await Promise.all([params, searchParams]);
   await requireViewer(`/pedidos/${numero}`);
 

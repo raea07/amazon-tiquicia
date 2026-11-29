@@ -1,4 +1,5 @@
 import { ApiError } from "@yuntera/db";
+import { isShopLocale, localePath } from "@yuntera/i18n";
 import type { NextRequest } from "next/server";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
@@ -24,13 +25,15 @@ const goTo = (path: string) =>
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ numero: string }> },
+  { params }: { params: Promise<{ lang: string; numero: string }> },
 ) {
-  const { numero } = await params;
+  const { lang, numero } = await params;
+  // A route handler reads the language from its own address segment.
+  const locale = isShopLocale(lang) ? lang : "es";
   const base = new URL(request.url);
-  if (!/^YT-\d{4,12}$/.test(numero)) return goTo("/pedidos");
+  if (!/^YT-\d{4,12}$/.test(numero)) return goTo(localePath(locale, "/pedidos"));
   const orderPath = `/pedidos/${numero}`;
-  if (!(await getViewer())) return goTo(signInUrl(orderPath));
+  if (!(await getViewer())) return goTo(signInUrl(orderPath, locale));
 
   const cancelled = base.searchParams.get("cancelado") === "1";
   try {
@@ -41,5 +44,5 @@ export async function GET(
     if (!(error instanceof ApiError)) throw error;
     // Someone else's order, or one that no longer waits: the order page says why.
   }
-  return goTo(`${orderPath}?pago=${cancelled ? "cancelado" : "retorno"}`);
+  return goTo(localePath(locale, `${orderPath}?pago=${cancelled ? "cancelado" : "retorno"}`));
 }

@@ -8,6 +8,7 @@
  */
 
 import { parsePhone } from "@yuntera/core";
+import { localePath } from "@yuntera/i18n";
 import { type ActionState, GENERIC_ERROR, messageOf, typed } from "@yuntera/next-kit/server";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import { z } from "zod";
 import { writeLocation } from "@/lib/cart";
 import { getViewer, safeReturnPath, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const GENERIC = GENERIC_ERROR;
 
@@ -37,8 +39,12 @@ export async function saveAddress(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const returnTo = safeReturnPath(String(formData.get("siguiente") ?? "/cuenta"));
-  if (!(await getViewer())) redirect(signInUrl(returnTo));
+  const locale = await actionLocale();
+  const returnTo = localePath(
+    locale,
+    safeReturnPath(String(formData.get("siguiente") ?? "/cuenta")),
+  );
+  if (!(await getViewer())) redirect(signInUrl(returnTo, locale));
 
   const values = typed(formData, "recipientName", "phone", "senas");
   const parsed = addressSchema.safeParse(Object.fromEntries(formData));

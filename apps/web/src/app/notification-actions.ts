@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const settingsSchema = z.object({
   email: z.boolean(),
@@ -30,7 +31,7 @@ export async function saveNotificationSettings(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/cuenta/notificaciones"));
+  if (!(await getViewer())) redirect(signInUrl("/cuenta/notificaciones", await actionLocale()));
   const values = {
     phone: typed(formData, "phone").phone ?? "",
     email: formData.get("email") === "on" ? "on" : "",

@@ -1,10 +1,17 @@
 import { brand } from "@yuntera/brand";
 import { buttonClass } from "@yuntera/ui";
-import type { Route } from "next";
-import Link from "next/link";
+import type { Metadata, Route } from "next";
 import { ProductGrid } from "@/components/shared/product-card";
+import Link from "@/components/shell/link";
 import { ShopStrip } from "@/components/shell/strip";
 import { getMenuCategories, searchCatalog } from "@/lib/data";
+import { languageAlternates } from "@/lib/seo";
+import { getLocale } from "@/lib/words";
+
+/** The home page's canonical and language versions (D8). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { alternates: languageAlternates(await getLocale(), "/") };
+}
 
 /**
  * Home. Everything here is the same for every visitor, so it is read through

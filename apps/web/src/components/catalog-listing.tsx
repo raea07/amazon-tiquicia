@@ -1,8 +1,8 @@
 import type { CatalogSearchInput, ShopBrand } from "@yuntera/db";
 import { buttonClass, EmptyState } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
 import { ProductGrid } from "@/components/shared/product-card";
+import Link from "@/components/shell/link";
 import { getBrands, searchCatalog } from "@/lib/data";
 
 export const PAGE_SIZE = 24;

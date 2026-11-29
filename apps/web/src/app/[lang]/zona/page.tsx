@@ -8,7 +8,7 @@ import { safeReturnPath } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Su zona de entrega", robots: { index: false } };
 
-export default function ZonePage({ searchParams }: PageProps<"/zona">) {
+export default function ZonePage({ searchParams }: PageProps<"/[lang]/zona">) {
   return (
     <div className="shell max-w-3xl py-8">
       <h1 className="text-3xl font-bold">¿Dónde le entregamos?</h1>
@@ -25,7 +25,7 @@ export default function ZonePage({ searchParams }: PageProps<"/zona">) {
   );
 }
 
-async function Zone({ searchParams }: Pick<PageProps<"/zona">, "searchParams">) {
+async function Zone({ searchParams }: Pick<PageProps<"/[lang]/zona">, "searchParams">) {
   const [query, location, districts] = await Promise.all([
     searchParams,
     readLocation(),

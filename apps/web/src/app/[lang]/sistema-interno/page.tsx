@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default function StoriesPage({ searchParams }: PageProps<"/sistema-interno">) {
+export default function StoriesPage({ searchParams }: PageProps<"/[lang]/sistema-interno">) {
   if (process.env.YUNTERA_STORIES !== "1") notFound();
   return (
     <Suspense fallback={null}>
@@ -25,7 +25,9 @@ export default function StoriesPage({ searchParams }: PageProps<"/sistema-intern
   );
 }
 
-async function Stories({ searchParams }: Pick<PageProps<"/sistema-interno">, "searchParams">) {
+async function Stories({
+  searchParams,
+}: Pick<PageProps<"/[lang]/sistema-interno">, "searchParams">) {
   const { idioma } = await searchParams;
   const locale = isLocale(idioma) ? idioma : "es";
   return (

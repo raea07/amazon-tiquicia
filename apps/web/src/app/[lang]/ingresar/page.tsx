@@ -1,16 +1,18 @@
+import { localePath } from "@yuntera/i18n";
 import { endedSessionNotice } from "@yuntera/next-kit/server";
 import { Skeleton } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignInForm, SignUpForm } from "@/components/auth-forms";
 import { ClosedHeader } from "@/components/shell/closed-header";
+import Link from "@/components/shell/link";
 import { getViewer, safeReturnPath } from "@/lib/session";
+import { getLocale } from "@/lib/words";
 
 export const metadata: Metadata = { title: "Ingresar", robots: { index: false } };
 
-export default function SignInPage({ searchParams }: PageProps<"/ingresar">) {
+export default function SignInPage({ searchParams }: PageProps<"/[lang]/ingresar">) {
   return (
     <>
       <ClosedHeader back="shop" />
@@ -25,11 +27,11 @@ export default function SignInPage({ searchParams }: PageProps<"/ingresar">) {
   );
 }
 
-async function Access({ searchParams }: Pick<PageProps<"/ingresar">, "searchParams">) {
+async function Access({ searchParams }: Pick<PageProps<"/[lang]/ingresar">, "searchParams">) {
   const query = await searchParams;
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const returnTo = safeReturnPath(one(query.siguiente));
-  if (await getViewer()) redirect(returnTo as Route);
+  if (await getViewer()) redirect(localePath(await getLocale(), returnTo) as Route);
 
   const creating = one(query.modo) === "crear";
   const other = `/ingresar?${new URLSearchParams({

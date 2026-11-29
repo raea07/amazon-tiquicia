@@ -1,7 +1,7 @@
 import { carretaButtonClass, StateBlock } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/shell/link";
 
 /**
  * The shop's empty state (SISTEMA.md §11): what is true and the next step.

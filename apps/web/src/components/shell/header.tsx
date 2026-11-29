@@ -1,12 +1,13 @@
+import { localePath } from "@yuntera/i18n";
 import { CountBadge, cx, FOCUS_RING_INSET, Icon, Lockup, Skeleton, TYPE } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import Link from "@/components/shell/link";
 import { cartUnits, readCart } from "@/lib/cart";
 import { getMenuCategories } from "@/lib/data";
 import { getViewer } from "@/lib/session";
-import { getWords } from "@/lib/words";
+import { getLocale, getWords } from "@/lib/words";
 import { HeaderBehavior } from "./header-behavior";
 
 /** The header's id: the measuring island and the skip link's neighbours find it by it. */
@@ -51,7 +52,7 @@ const headerLink = cx(
  * rest is part of every page's prepared shell.
  */
 export async function Header() {
-  const words = await getWords();
+  const [words, locale] = await Promise.all([getWords(), getLocale()]);
   const { header } = words.shell;
   return (
     <header
@@ -65,14 +66,14 @@ export async function Header() {
           <Lockup
             wordmark={words.shared.lockup.wordmark}
             descriptor={null}
-            href="/"
+            href={localePath(locale, "/")}
             label={header.home}
             className="shrink-0"
           />
 
           {/* biome-ignore lint/a11y/useSemanticElements: role="search" on a form is announced by older screen readers that do not know the <search> element */}
           <form
-            action="/buscar"
+            action={localePath(locale, "/buscar")}
             role="search"
             data-header-part="open"
             className="order-last flex w-full min-w-0 flex-col gap-1 pb-1 desk:order-none desk:w-auto desk:max-w-155 desk:flex-1 desk:pb-0"
@@ -199,7 +200,7 @@ const barLink = cx(
 async function DepartmentBar() {
   // A hole in the shell, not part of it: staff can change the menu at any time.
   await connection();
-  const [all, words] = await Promise.all([getMenuCategories(), getWords()]);
+  const [all, words, locale] = await Promise.all([getMenuCategories(), getWords(), getLocale()]);
   const { header } = words.shell;
   const departments = all.filter((c) => !c.parent_slug && c.product_count > 0);
   const shown = departments.slice(0, BAR_DEPARTMENTS);
@@ -219,7 +220,7 @@ async function DepartmentBar() {
         {shown.map((category) => (
           <li key={category.slug}>
             <Link href={`/c/${category.slug}` as Route} className={barLink}>
-              {category.name_es}
+              {locale === "en" ? category.name_en : category.name_es}
             </Link>
           </li>
         ))}
@@ -239,7 +240,7 @@ async function DepartmentBar() {
                 {rest.map((category) => (
                   <li key={category.slug}>
                     <Link href={`/c/${category.slug}` as Route} className={cx(barLink, "w-full")}>
-                      {category.name_es}
+                      {locale === "en" ? category.name_en : category.name_es}
                     </Link>
                   </li>
                 ))}

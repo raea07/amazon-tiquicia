@@ -21,6 +21,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 export async function signIn(_previous: ActionState, formData: FormData): Promise<ActionState> {
   return passwordSignIn(formData);
@@ -49,7 +50,7 @@ export async function updateProfile(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/cuenta"));
+  if (!(await getViewer())) redirect(signInUrl("/cuenta", await actionLocale()));
   const values = typed(formData, "fullName", "phone");
   const fullName = String(formData.get("fullName") ?? "").trim();
   if (fullName.length < 3) return { error: "Escriba su nombre completo.", values };

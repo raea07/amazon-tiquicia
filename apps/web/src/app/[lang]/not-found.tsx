@@ -1,5 +1,5 @@
 import { carretaButtonClass, StateBlock } from "@yuntera/ui";
-import Link from "next/link";
+import Link from "@/components/shell/link";
 import { getLocale, getWords } from "@/lib/words";
 
 /**

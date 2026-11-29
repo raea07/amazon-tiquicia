@@ -2,7 +2,7 @@ import type { InvoiceRow, OrderInvoicing } from "@yuntera/db";
 import { INVOICE_KIND, InvoiceStatusBadge, invoiceTitle } from "@yuntera/next-kit/fiscal-document";
 import { formatDateTime, formatPrice } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
+import Link from "@/components/shell/link";
 import { sessionApi } from "@/lib/supabase";
 
 /**

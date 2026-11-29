@@ -21,7 +21,7 @@ const {
   mainText,
   hydrated,
 } = require("../kit.cjs");
-const { open } = require("./shell.cjs");
+const { open, pagePath } = require("./shell.cjs");
 
 /** What the home page shows first: its title, main heading and how many product cards. */
 async function homeSummary(page) {
@@ -113,14 +113,14 @@ const reportReason = (page) => field(main(page), "reason", "select").inputValue(
 /** From a product page, «Reportar un problema», and waits for the form. */
 async function openReport(page) {
   await link(main(page), "Reportar un problema").click();
-  await page.waitForURL((u) => new URL(u).pathname === "/reportar");
+  await page.waitForURL((u) => pagePath(u) === "/reportar");
   await field(main(page), "reason", "select").waitFor();
 }
 
 /** From a product page, the link to choose the delivery zone; waits for /zona. */
 async function openZoneChooser(page) {
   await main(page).locator('a[href^="/zona?siguiente="]').first().click();
-  await page.waitForURL((u) => new URL(u).pathname === "/zona");
+  await page.waitForURL((u) => pagePath(u) === "/zona");
   await hydrated(page);
 }
 
@@ -206,7 +206,7 @@ const offerLogos = (page, shop) =>
 /** Follows a shop's link from its offer and waits for the shop's page. */
 async function openShopFromOffer(page, shop, slug) {
   await link(withValue(otherOffers(page).getByRole("listitem"), shop).first(), shop).click();
-  await page.waitForURL((u) => new URL(u).pathname === `/tienda/${slug}`);
+  await page.waitForURL((u) => pagePath(u) === `/tienda/${slug}`);
 }
 
 const galleryOf = (page) => main(page).getByRole("region", { name: "Fotos de" }).first();

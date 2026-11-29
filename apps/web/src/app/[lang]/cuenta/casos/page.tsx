@@ -1,8 +1,8 @@
 import { EmptyState, Skeleton } from "@yuntera/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { CaseAnswers } from "@/components/case-answers";
+import Link from "@/components/shell/link";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 

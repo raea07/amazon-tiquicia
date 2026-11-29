@@ -21,6 +21,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const GENERIC = GENERIC_ERROR;
 
@@ -29,7 +30,7 @@ async function orderAction(
   orderNumber: string,
   run: (api: Awaited<ReturnType<typeof sessionApi>>) => Promise<string>,
 ): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${orderNumber}`));
+  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${orderNumber}`, await actionLocale()));
   try {
     const ok = await run(await sessionApi());
     refresh(); // the page behind the form shows the order: redraw it with the new state

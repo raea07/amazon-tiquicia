@@ -20,7 +20,7 @@ const {
   mainText,
   alertText,
 } = require("../kit.cjs");
-const { PASSWORD, open } = require("./shell.cjs");
+const { PASSWORD, open, pagePath } = require("./shell.cjs");
 const { addToCart } = require("./catalogue.cjs");
 const { waitForOrderPage, simulatePayment } = require("./orders.cjs");
 
@@ -85,7 +85,7 @@ async function checkoutSignedOut(page, slug, email, password = PASSWORD) {
   await continueToCheckout(page);
   await page.waitForURL(/ingresar/);
   await fillSignIn(page, email, password);
-  await page.waitForURL((u) => new URL(u).pathname === "/pagar");
+  await page.waitForURL((u) => pagePath(u) === "/pagar");
 }
 
 /** Chooses SINPE Móvil and confirms; returns the refusal checkout shows for too many unpaid orders. */
@@ -147,9 +147,9 @@ async function buy(page, slug, method) {
   await radio.waitFor();
   await radio.check();
   await confirmOrder(page);
-  await page.waitForURL((u) => /^\/pedidos\/YT-/.test(new URL(u).pathname));
+  await page.waitForURL((u) => /^\/pedidos\/YT-/.test(pagePath(u)));
   await page.getByRole("heading", { level: 1, name: "Pedido YT-" }).first().waitFor();
-  return new URL(page.url()).pathname.split("/")[2];
+  return pagePath(page.url()).split("/")[2];
 }
 
 /** The first line of the cart, as one line. */
@@ -183,7 +183,7 @@ async function checkoutSignedOutAndPay(page, email, method) {
   await continueToCheckout(page);
   await page.waitForURL(/ingresar/);
   await fillSignIn(page, email, PASSWORD);
-  await page.waitForURL((u) => new URL(u).pathname === "/pagar");
+  await page.waitForURL((u) => pagePath(u) === "/pagar");
   await choosePayment(page, method);
   await confirmOrder(page);
   await waitForOrderPage(page);

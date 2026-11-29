@@ -7,12 +7,17 @@ import {
   SERVICE_HOURS_TEXT,
 } from "@yuntera/core";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/shell/link";
+import { languageAlternates } from "@/lib/seo";
+import { getLocale } from "@/lib/words";
 
-export const metadata: Metadata = {
-  title: "Ayuda",
-  description: "Entregas, medios de pago, devoluciones, garantía y cómo presentar un reclamo.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: "Ayuda",
+    description: "Entregas, medios de pago, devoluciones, garantía y cómo presentar un reclamo.",
+    alternates: languageAlternates(await getLocale(), "/ayuda"),
+  };
+}
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
 

@@ -1,11 +1,11 @@
 import { AccountSecuritySection } from "@yuntera/next-kit/account";
 import { buttonClass, Skeleton } from "@yuntera/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { deleteAddress, signOut } from "@/app/account-actions";
 import { ProfileForm } from "@/components/auth-forms";
 import { AddressForm } from "@/components/shared/address-form";
+import Link from "@/components/shell/link";
 import { getDistricts } from "@/lib/data";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";

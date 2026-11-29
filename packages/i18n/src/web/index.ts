@@ -14,6 +14,9 @@
  */
 
 import type { Locale, Messages } from "../messages";
+
+export * from "./paths";
+
 import { en as sharedEn } from "../shared/en";
 import { es as sharedEs } from "../shared/es";
 import { en as accountEn } from "./account/en";

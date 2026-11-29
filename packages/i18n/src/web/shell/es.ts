@@ -151,10 +151,26 @@ export const es = {
     save: "Guardar dirección",
     saving: "Guardando…",
   },
-  /** D7 A: a Spanish page offers English in one line (the routing adds the link). */
+  /**
+   * D7 A: a Spanish page offers English in one line (above the header), and
+   * the account's language choice. Each language's name is written in that
+   * language, on Spanish and English pages alike.
+   */
   language: {
     /** Written in the language it offers. */
     offerOther: "Read this page in English",
     otherName: "English",
+    /** The language choice of the account page (components/shell/language-choice.tsx). */
+    choiceTitle: "Idioma",
+    choiceHint:
+      "La tienda se muestra en el idioma que elija. Los montos se escriben igual en los dos idiomas.",
+    spanish: "Español",
+    english: "English",
+    /** After the language in use. */
+    current: "(el que usa ahora)",
+  },
+  /** What a Server Action says when something failed that has no message of its own. */
+  actions: {
+    genericError: "Algo salió mal de nuestro lado. Inténtelo de nuevo en un momento.",
   },
 } as const;

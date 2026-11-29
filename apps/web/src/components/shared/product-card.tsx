@@ -1,5 +1,5 @@
 import { formatNumber } from "@yuntera/core";
-import type { Locale, WebMessages } from "@yuntera/i18n";
+import { type Locale, localePath, type WebMessages } from "@yuntera/i18n";
 import { ProductImage } from "@yuntera/next-kit/product-image";
 import { ProductCard as CarretaProductCard } from "@yuntera/ui";
 import { getLocale, getWords } from "@/lib/words";
@@ -48,7 +48,7 @@ export function ProductCard({
   const score = product.rating_count > 0 ? product.rating_sum / product.rating_count : null;
   return (
     <CarretaProductCard
-      href={`/p/${product.slug}`}
+      href={localePath(locale, `/p/${product.slug}`)}
       name={product.title}
       brand={product.brand_name ?? undefined}
       locale={locale}

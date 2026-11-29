@@ -23,7 +23,21 @@ import { es as storiesEs } from "./stories/es";
 
 export type { Locale, Messages } from "./messages";
 /** The shop's words (apps/web), one file pair per area: see src/web/index.ts. */
-export { type WebMessages, webWords } from "./web";
+export {
+  htmlLang,
+  isShopLocale,
+  LOCALE_COOKIE,
+  LOCALE_HEADER,
+  localePath,
+  otherLocale,
+  type ShopLocale,
+  SWITCH_PATH,
+  splitLocale,
+  switchedPath,
+  switchHref,
+  type WebMessages,
+  webWords,
+} from "./web";
 
 export const LOCALES: readonly Locale[] = ["es", "en"];
 

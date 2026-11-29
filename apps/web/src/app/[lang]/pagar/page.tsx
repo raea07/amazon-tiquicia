@@ -1,17 +1,18 @@
+import { localePath } from "@yuntera/i18n";
 import { Alert, buttonClass, formatDate, formatPrice, Skeleton } from "@yuntera/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CheckoutForm } from "@/components/checkout-form";
 import { AddressForm } from "@/components/shared/address-form";
 import { ClosedHeader } from "@/components/shell/closed-header";
+import Link from "@/components/shell/link";
 import { readCart, readLocation } from "@/lib/cart";
 import { getDistricts } from "@/lib/data";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
-import { getWords } from "@/lib/words";
+import { getLocale, getWords } from "@/lib/words";
 
 export const metadata: Metadata = { title: "Finalizar compra", robots: { index: false } };
 
@@ -35,7 +36,7 @@ async function Checkout() {
   const addressWords = (await getWords()).shell.address;
   const viewer = await requireViewer("/pagar");
   const items = await readCart();
-  if (items.length === 0) redirect("/carrito");
+  if (items.length === 0) redirect(localePath(await getLocale(), "/carrito"));
 
   const api = await sessionApi();
   const [addresses, districts, location] = await Promise.all([

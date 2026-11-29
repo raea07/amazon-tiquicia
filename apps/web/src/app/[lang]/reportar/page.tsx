@@ -1,8 +1,8 @@
 import { EmptyState, Skeleton } from "@yuntera/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { ReportForm } from "@/components/report-form";
+import Link from "@/components/shell/link";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Reportar un problema", robots: { index: false } };
@@ -16,7 +16,7 @@ const KINDS = {
   tienda: { type: "seller", label: "esta tienda" },
 } as const;
 
-export default function ReportPage({ searchParams }: PageProps<"/reportar">) {
+export default function ReportPage({ searchParams }: PageProps<"/[lang]/reportar">) {
   return (
     <div className="shell max-w-2xl py-8">
       <h1 className="text-3xl font-bold">Reportar un problema</h1>
@@ -33,7 +33,7 @@ export default function ReportPage({ searchParams }: PageProps<"/reportar">) {
   );
 }
 
-async function Report({ searchParams }: Pick<PageProps<"/reportar">, "searchParams">) {
+async function Report({ searchParams }: Pick<PageProps<"/[lang]/reportar">, "searchParams">) {
   const query = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const entry = (Object.keys(KINDS) as Array<keyof typeof KINDS>).find(

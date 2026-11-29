@@ -16,7 +16,7 @@ const ORDER_NUMBER = /^YT-\d{4,12}$/;
  * (?pedido=YT-…). Filing needs an account; a visitor is sent to sign in and
  * brought back here.
  */
-export default function ComplaintPage({ searchParams }: PageProps<"/reclamo">) {
+export default function ComplaintPage({ searchParams }: PageProps<"/[lang]/reclamo">) {
   return (
     <div className="shell max-w-2xl py-8">
       <h1 className="text-3xl font-bold">Presentar un reclamo</h1>
@@ -37,7 +37,7 @@ export default function ComplaintPage({ searchParams }: PageProps<"/reclamo">) {
   );
 }
 
-async function Complaint({ searchParams }: Pick<PageProps<"/reclamo">, "searchParams">) {
+async function Complaint({ searchParams }: Pick<PageProps<"/[lang]/reclamo">, "searchParams">) {
   const query = await searchParams;
   const raw = Array.isArray(query.pedido) ? query.pedido[0] : query.pedido;
   const orderNumber = raw && ORDER_NUMBER.test(raw) ? raw : null;

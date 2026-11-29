@@ -5,7 +5,7 @@ import { ClosedHeader } from "@/components/shell/closed-header";
 export const metadata: Metadata = { title: "Confirmar", robots: { index: false } };
 
 // Where the links in Yuntera's e-mails land; see ConfirmLinkPage.
-export default function Page({ searchParams }: PageProps<"/auth/confirm">) {
+export default function Page({ searchParams }: PageProps<"/[lang]/auth/confirm">) {
   return (
     <>
       <ClosedHeader back="shop" />

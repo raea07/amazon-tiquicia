@@ -5,7 +5,7 @@ import { ClosedHeader } from "@/components/shell/closed-header";
 
 export const metadata: Metadata = { title: "Verificación en dos pasos", robots: { index: false } };
 
-export default function Page({ searchParams }: PageProps<"/verificar">) {
+export default function Page({ searchParams }: PageProps<"/[lang]/verificar">) {
   return (
     <>
       <ClosedHeader back="shop" />

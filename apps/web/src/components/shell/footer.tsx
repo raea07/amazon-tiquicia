@@ -1,7 +1,7 @@
 import { brand } from "@yuntera/brand";
 import { cx, FOCUS_RING, TYPE } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
+import Link from "@/components/shell/link";
 import { getWords } from "@/lib/words";
 
 /** A footer link (§7): 44 px tall, ink, underlined on hover. */

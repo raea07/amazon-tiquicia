@@ -1,4 +1,5 @@
 import { promiseHour } from "@yuntera/core";
+import { localePath } from "@yuntera/i18n";
 import { DeliveryStrip } from "@yuntera/ui";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -55,7 +56,10 @@ async function StripContent() {
       ? { kind: "chosen", name: district.district }
       : { kind: "zone", name: strip.defaultPlace },
   });
-  const zoneLink = { href: "/zona", label: chosen ? strip.changeZone : strip.chooseZone };
+  const zoneLink = {
+    href: localePath(locale, "/zona"),
+    label: chosen ? strip.changeZone : strip.chooseZone,
+  };
 
   if (content.kind === "promise") {
     return (

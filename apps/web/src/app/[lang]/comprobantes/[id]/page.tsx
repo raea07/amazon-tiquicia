@@ -2,15 +2,15 @@ import { ApiError, type InvoiceDetail } from "@yuntera/db";
 import { FiscalDocumentView } from "@yuntera/next-kit/fiscal-document";
 import { Skeleton } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Link from "@/components/shell/link";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Comprobante electrónico", robots: { index: false } };
 
-export default function InvoicePage(props: PageProps<"/comprobantes/[id]">) {
+export default function InvoicePage(props: PageProps<"/[lang]/comprobantes/[id]">) {
   return (
     <div className="shell max-w-4xl py-8">
       <Suspense fallback={<Skeleton className="h-96" />}>
@@ -20,7 +20,7 @@ export default function InvoicePage(props: PageProps<"/comprobantes/[id]">) {
   );
 }
 
-async function Invoice({ params }: PageProps<"/comprobantes/[id]">) {
+async function Invoice({ params }: PageProps<"/[lang]/comprobantes/[id]">) {
   const { id } = await params;
   await requireViewer(`/comprobantes/${id}`);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

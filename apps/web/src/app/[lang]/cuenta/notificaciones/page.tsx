@@ -1,18 +1,21 @@
+import { localePath } from "@yuntera/i18n";
 import { BackLink } from "@yuntera/next-kit/back-link";
 import { NotificationSettingsForm } from "@yuntera/next-kit/client";
 import { Skeleton } from "@yuntera/ui";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import { Suspense } from "react";
 import { saveNotificationSettings } from "@/app/notification-actions";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { getLocale } from "@/lib/words";
 
 export const metadata: Metadata = { title: "Notificaciones", robots: { index: false } };
 
-export default function NotificationsPage() {
+export default async function NotificationsPage() {
+  const locale = await getLocale();
   return (
     <div className="shell py-8">
-      <BackLink href="/cuenta">Su cuenta</BackLink>
+      <BackLink href={localePath(locale, "/cuenta") as Route}>Su cuenta</BackLink>
       <h1 className="mt-3 text-3xl font-bold">Notificaciones</h1>
       <p className="mt-1 max-w-2xl text-ink-muted">
         Elija por dónde quiere que le avisemos de sus pedidos. Nunca le enviaremos su código de

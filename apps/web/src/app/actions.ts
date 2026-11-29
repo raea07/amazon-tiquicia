@@ -13,6 +13,7 @@
  */
 
 import { ApiError } from "@yuntera/db";
+import { localePath } from "@yuntera/i18n";
 import { tagsForOffers } from "@yuntera/next-kit/cache-tags";
 import { type ActionState, GENERIC_ERROR, messageOf } from "@yuntera/next-kit/server";
 import type { Route } from "next";
@@ -23,6 +24,7 @@ import { MAX_UNITS_PER_LINE, readCart, writeCart } from "@/lib/cart";
 import { describeCartProblem } from "@/lib/cart-problems";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const GENERIC = GENERIC_ERROR;
 
@@ -52,7 +54,8 @@ const orderSchema = z.object({
 });
 
 export async function placeOrder(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/pagar"));
+  const locale = await actionLocale();
+  if (!(await getViewer())) redirect(signInUrl("/pagar", locale));
 
   const parsed = orderSchema.safeParse({
     addressId: formData.get("addressId"),
@@ -86,5 +89,5 @@ export async function placeOrder(_previous: ActionState, formData: FormData): Pr
   // Stock changed for the offers bought: those product pages, nothing else
   // (WEB-3: an action any shopper can repeat must not empty the whole cache).
   for (const tag of tagsForOffers(cart.map((line) => line.offerId))) updateTag(tag);
-  redirect(`/pedidos/${orderNumber}?nuevo=1` as Route);
+  redirect(localePath(locale, `/pedidos/${orderNumber}?nuevo=1`) as Route);
 }

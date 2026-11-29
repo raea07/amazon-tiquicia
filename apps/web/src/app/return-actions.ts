@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const input = z.object({
   returnId: z.uuid(),
@@ -28,7 +29,8 @@ export async function withdrawReturn(
     orderNumber: formData.get("orderNumber"),
   });
   if (!parsed.success) return { error: GENERIC_ERROR };
-  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${parsed.data.orderNumber}`));
+  if (!(await getViewer()))
+    redirect(signInUrl(`/pedidos/${parsed.data.orderNumber}`, await actionLocale()));
   try {
     await (await sessionApi()).withdrawReturnRequest(parsed.data.returnId);
   } catch (error) {

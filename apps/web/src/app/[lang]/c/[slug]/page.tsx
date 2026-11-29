@@ -1,25 +1,29 @@
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ListingSkeleton } from "@/app/buscar/page";
+import { ListingSkeleton } from "@/app/[lang]/buscar/page";
 import { CatalogListing, parseListingParams } from "@/components/catalog-listing";
+import Link from "@/components/shell/link";
 import { ShopStrip } from "@/components/shell/strip";
 import { getCategories } from "@/lib/data";
+import { languageAlternates } from "@/lib/seo";
+import { getLocale } from "@/lib/words";
 
-export async function generateMetadata({ params }: PageProps<"/c/[slug]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/c/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const category = (await getCategories()).find((c) => c.slug === slug);
   return category
     ? {
         title: category.name_es,
         description: `${category.name_es} de vendedores costarricenses, con entrega propia.`,
-        alternates: { canonical: `/c/${slug}` },
+        alternates: languageAlternates(await getLocale(), `/c/${slug}`),
       }
     : { title: "Categoría no encontrada" };
 }
 
-export default function CategoryPage({ params, searchParams }: PageProps<"/c/[slug]">) {
+export default function CategoryPage({ params, searchParams }: PageProps<"/[lang]/c/[slug]">) {
   return (
     <>
       <ShopStrip />
@@ -32,7 +36,7 @@ export default function CategoryPage({ params, searchParams }: PageProps<"/c/[sl
   );
 }
 
-async function Category({ params, searchParams }: PageProps<"/c/[slug]">) {
+async function Category({ params, searchParams }: PageProps<"/[lang]/c/[slug]">) {
   const { slug } = await params;
   const categories = await getCategories();
   const category = categories.find((c) => c.slug === slug);

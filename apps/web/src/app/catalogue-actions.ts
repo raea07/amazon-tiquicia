@@ -7,6 +7,7 @@
  * its input and answers with text safe to show.
  */
 
+import { localePath } from "@yuntera/i18n";
 import type { ActionState } from "@yuntera/next-kit/server";
 import type { Route } from "next";
 import { redirect } from "next/navigation";
@@ -20,6 +21,7 @@ import {
   writeLocation,
 } from "@/lib/cart";
 import { safeReturnPath } from "@/lib/session";
+import { actionLocale } from "@/lib/words";
 
 const addSchema = z.object({
   offerId: z.uuid(),
@@ -44,7 +46,8 @@ export async function addToCart(_previous: ActionState, formData: FormData): Pro
     : [...cart, { offerId: parsed.data.offerId, quantity }];
   await writeCart(next);
 
-  if (formData.get("intent") === "buy") redirect("/pagar");
+  if (formData.get("intent") === "buy")
+    redirect(localePath(await actionLocale(), "/pagar") as Route);
   return { ok: "Agregado al carrito." };
 }
 
@@ -56,5 +59,10 @@ export async function setLocation(
   if (!/^[1-7]\d{4}$/.test(postalCode))
     return { error: "Elija la provincia, el cantón y el distrito." };
   await writeLocation(postalCode);
-  redirect(safeReturnPath(String(formData.get("siguiente") ?? "/")) as Route);
+  redirect(
+    localePath(
+      await actionLocale(),
+      safeReturnPath(String(formData.get("siguiente") ?? "/")),
+    ) as Route,
+  );
 }

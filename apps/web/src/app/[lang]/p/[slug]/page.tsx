@@ -9,26 +9,30 @@ import { pictureAddress } from "@yuntera/next-kit/product-image";
 import { ShopLogo } from "@yuntera/next-kit/shop-logo";
 import { Alert, Badge, formatDate, formatPrice, Price, Skeleton, Stars } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductGrid } from "@/components/shared/product-card";
+import Link from "@/components/shell/link";
 import { ShopStrip } from "@/components/shell/strip";
 import { ZoneFreshness } from "@/components/zone-freshness";
 import { readLocation } from "@/lib/cart";
 import { getProductPage } from "@/lib/data";
+import { languageAlternates } from "@/lib/seo";
+import { getLocale } from "@/lib/words";
 
-export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/p/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductPage(slug, null);
   if (!product) return { title: "Producto no encontrado" };
   return {
     title: product.title,
     description: (product.description ?? product.bullet_points.join(". ")).slice(0, 160),
-    alternates: { canonical: `/p/${slug}` },
+    alternates: languageAlternates(await getLocale(), `/p/${slug}`),
     openGraph: {
       title: product.title,
       images: pictures(product)
@@ -47,7 +51,7 @@ function pictures(product: ProductPage) {
   return photos.length > 0 ? photos : product.images;
 }
 
-export default function ProductRoute(props: PageProps<"/p/[slug]">) {
+export default function ProductRoute(props: PageProps<"/[lang]/p/[slug]">) {
   return (
     <>
       <ShopStrip />
@@ -74,7 +78,7 @@ function toCandidate(offer: ProductOffer): OfferCandidate {
   };
 }
 
-async function Product({ params, searchParams }: PageProps<"/p/[slug]">) {
+async function Product({ params, searchParams }: PageProps<"/[lang]/p/[slug]">) {
   const [{ slug }, query, location] = await Promise.all([params, searchParams, readLocation()]);
   // The promise dates depend on today: a request-time fact, never baked into a
   // prerender, and the cached page is keyed by the hour they hold for.

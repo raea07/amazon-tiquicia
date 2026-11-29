@@ -23,6 +23,7 @@ import { z } from "zod";
 import { placeOrder } from "@/app/actions";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const FIELDS = [
   // Kept so a refused try comes back with the address and payment method chosen.
@@ -76,7 +77,7 @@ export async function placeOrderWithInvoice(
   previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/pagar"));
+  if (!(await getViewer())) redirect(signInUrl("/pagar", await actionLocale()));
   const values = typed(formData, ...FIELDS);
   const key = z.string().min(8).max(80).safeParse(formData.get("idempotencyKey"));
   if (!key.success) return { error: GENERIC_ERROR, values };

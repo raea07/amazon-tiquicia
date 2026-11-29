@@ -10,8 +10,8 @@ import {
   Skeleton,
 } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
+import Link from "@/components/shell/link";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 

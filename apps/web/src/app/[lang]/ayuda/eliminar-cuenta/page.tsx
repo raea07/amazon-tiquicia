@@ -2,7 +2,7 @@ import { brand } from "@yuntera/brand";
 import { DeletionTerms } from "@yuntera/next-kit/account";
 import { buttonClass } from "@yuntera/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/shell/link";
 
 export const metadata: Metadata = {
   title: "Eliminar su cuenta",

@@ -17,6 +17,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 export async function fileComplaint(
   _previous: ActionState,
@@ -33,6 +34,7 @@ export async function fileComplaint(
     redirect(
       signInUrl(
         checked.input.orderNumber ? `/reclamo?pedido=${checked.input.orderNumber}` : "/reclamo",
+        await actionLocale(),
       ),
     );
   }

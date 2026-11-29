@@ -26,14 +26,100 @@ const BASE = process.env.WEB_URL || "http://127.0.0.1:3000";
 
 const PASSWORD = process.env.SEED_PASSWORD || "yuntera-local-dev";
 
-const open = (page, path, waitUntil = "networkidle") => page.goto(BASE + path, { waitUntil });
+// The language a run of the shop's journeys reads the shop in (SISTEMA.md
+// §19.5): Spanish by default, at today's addresses; with E2E_LOCALE=en every
+// page is opened at its English address (/en in front, owner decision D8) and
+// every word of the shell is read from packages/i18n in English:
+//
+//   E2E_LOCALE=en tools/dev/stack.sh e2e <lane> web
+//
+// Pages whose group has not moved its words to packages/i18n still show
+// Spanish under /en; their helpers keep reading those words as they are.
+const LOCALE = process.env.E2E_LOCALE === "en" ? "en" : "es";
+const I18N = `${__dirname}/../../../../packages/i18n/src`;
+// No run-time import in these files, so plain Node loads them as they are (it strips the types).
+const { localePath, splitLocale } = require(`${I18N}/web/paths.ts`);
+const SHELL_WORDS = {
+  es: require(`${I18N}/web/shell/es.ts`).es,
+  en: require(`${I18N}/web/shell/en.ts`).en,
+};
+const SHARED_WORDS = {
+  es: require(`${I18N}/shared/es.ts`).es,
+  en: require(`${I18N}/shared/en.ts`).en,
+};
+/** The shell's words in the run's language: `shellWords.header.cart`. */
+const shellWords = SHELL_WORDS[LOCALE];
+
+/** A shop address in the run's language: `localPath("/pagar")` → "/en/pagar" in English. */
+const localPath = (path) => localePath(LOCALE, path);
+
+/**
+ * The page's address without its language, for comparing with a Spanish
+ * address ("/pagar"): "/en/pagar" → "/pagar" in an English run. An address in
+ * the other language than the run's is returned marked, so it never matches.
+ */
+function pagePath(url) {
+  const { pathname } = new URL(url);
+  const { locale, path } = splitLocale(pathname);
+  return locale === LOCALE ? path : `(${locale}) ${pathname}`;
+}
+
+/** Every plain string of a message object. */
+const strings = (value) =>
+  typeof value === "string"
+    ? [value]
+    : typeof value === "object" && value !== null
+      ? Object.values(value).flatMap(strings)
+      : [];
+
+/** The Spanish words of the shell and the shared pieces that English does not share. */
+const SPANISH_SHELL = (() => {
+  const english = new Set([...strings(SHELL_WORDS.en), ...strings(SHARED_WORDS.en)]);
+  return [...new Set([...strings(SHELL_WORDS.es), ...strings(SHARED_WORDS.es)])].filter(
+    (word) => word.length >= 4 && !english.has(word),
+  );
+})();
+
+/**
+ * In an English run: the page is marked English (`<html lang="en">`), and its
+ * frame (the language offer, the header and the footer) shows no Spanish word
+ * of the shell. Throws, naming what it found. Nothing in a Spanish run.
+ */
+async function checkShellLanguage(page) {
+  if (LOCALE !== "en") return;
+  const lang = await page.locator("html").getAttribute("lang");
+  const frame = [
+    await text(page.getByTestId("language-offer")).catch(() => ""),
+    await text(page.getByRole("banner")).catch(() => ""),
+    await text(page.getByRole("contentinfo")).catch(() => ""),
+  ].join(" ");
+  const spanish = SPANISH_SHELL.filter((word) => frame.includes(word));
+  if (lang !== "en" || spanish.length > 0) {
+    throw new Error(
+      `${new URL(page.url()).pathname}: lang="${lang}", Spanish shell words: ${spanish.join(" | ")}`,
+    );
+  }
+}
+
+/** Opens a shop page at its address in the run's language. */
+async function open(page, path, waitUntil = "networkidle") {
+  const response = await page.goto(BASE + localPath(path), { waitUntil });
+  await checkShellLanguage(page);
+  return response;
+}
 
 /** The header's account links (cart, orders, account) as one line. */
-const accountNav = async (page) => text(page.getByRole("navigation", { name: "Su cuenta" }));
+const accountNav = async (page) =>
+  text(page.getByRole("navigation", { name: shellWords.header.accountNav }));
 
 /** The cart link in the header, as one line («Carrito 2»). */
 const cartBadge = async (page) =>
-  text(link(page.getByRole("navigation", { name: "Su cuenta" }), "Carrito"));
+  text(
+    link(
+      page.getByRole("navigation", { name: shellWords.header.accountNav }),
+      shellWords.header.cart,
+    ),
+  );
 
 /** Types in the header's search box and presses Enter; waits for the results. */
 async function search(page, words) {
@@ -52,15 +138,16 @@ const firstHeading = (page) => main(page).getByRole("heading").first().innerText
 
 /** Opens a page and waits until React has taken over its forms. */
 async function openReady(page, path) {
-  await page.goto(BASE + path, { waitUntil: "load" });
+  await page.goto(BASE + localPath(path), { waitUntil: "load" });
   await hydrated(page);
+  await checkShellLanguage(page);
 }
 
 /** The departments of the header's category menu. */
 const categoryMenu = (page) =>
   page
     .getByRole("banner")
-    .getByRole("navigation", { name: "Categorías" })
+    .getByRole("navigation", { name: shellWords.header.departments })
     // The departments past the fifth sit under «Más (N)», closed until opened:
     // they are read by their text, which a closed disclosure does not draw.
     .getByRole("link", { includeHidden: true })
@@ -92,11 +179,16 @@ const timesSaid = async (page, words) => (await pageText(page)).split(words).len
 
 /** Where the footer's «Presentar un reclamo» leads. */
 const footerComplaintHref = (page) =>
-  link(page.getByRole("contentinfo"), "Presentar un reclamo").getAttribute("href");
+  link(page.getByRole("contentinfo"), shellWords.footer.help.complaint).getAttribute("href");
 
 module.exports = {
   BASE,
   PASSWORD,
+  LOCALE,
+  shellWords,
+  localPath,
+  pagePath,
+  checkShellLanguage,
   open,
   accountNav,
   cartBadge,

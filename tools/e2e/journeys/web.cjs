@@ -80,7 +80,7 @@ const log = (...a) => console.log(...a);
   log("email kept after the error:", refused.email);
   log("password cleared after the error:", refused.passwordCleared);
   await web.fillSignInForm(page, "comprador@yuntera.example", PASSWORD);
-  await page.waitForURL((u) => new URL(u).pathname === "/pagar");
+  await page.waitForURL((u) => web.pagePath(u) === "/pagar");
   const checkout = await web.checkoutSummary(page);
   log("checkout summary:", checkout.summary.slice(0, 330));
   log("payment methods preselected:", checkout.preselected);

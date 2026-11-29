@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
+export default function SearchPage({ searchParams }: PageProps<"/[lang]/buscar">) {
   return (
     <>
       <ShopStrip />
@@ -24,7 +24,7 @@ export default function SearchPage({ searchParams }: PageProps<"/buscar">) {
   );
 }
 
-async function Results({ searchParams }: Pick<PageProps<"/buscar">, "searchParams">) {
+async function Results({ searchParams }: Pick<PageProps<"/[lang]/buscar">, "searchParams">) {
   const query = parseListingParams(await searchParams);
   return (
     <>

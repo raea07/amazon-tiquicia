@@ -122,5 +122,14 @@ export const en: Messages<typeof es> = {
   language: {
     offerOther: "Ver esta página en español",
     otherName: "Español",
+    choiceTitle: "Language",
+    choiceHint:
+      "The shop shows in the language you choose. Amounts are written the same in both languages.",
+    spanish: "Español",
+    english: "English",
+    current: "(the one you are using)",
+  },
+  actions: {
+    genericError: "Something went wrong on our side. Please try again in a moment.",
   },
 };

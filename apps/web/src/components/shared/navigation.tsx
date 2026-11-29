@@ -1,12 +1,14 @@
-import type { WebMessages } from "@yuntera/i18n";
+import { localePath, type WebMessages } from "@yuntera/i18n";
 import { Breadcrumbs, Pager } from "@yuntera/ui";
+import { getLocale } from "@/lib/words";
 
 /**
  * The breadcrumb of a shop page (SISTEMA.md §5.21): «Inicio», then each
  * level as a 44 px link, the current page as text with `aria-current`.
  * Named by the shell's words («Ruta», the name the journeys find it by).
+ * Write each level's `href` in its Spanish form: it gets the page's language here.
  */
-export function ShopBreadcrumb({
+export async function ShopBreadcrumb({
   words,
   trail,
   className,
@@ -16,13 +18,11 @@ export function ShopBreadcrumb({
   trail: readonly { key: string; label: string; href?: string }[];
   className?: string;
 }) {
-  return (
-    <Breadcrumbs
-      label={words.breadcrumb.label}
-      items={[{ key: "inicio", label: words.breadcrumb.home, href: "/" }, ...trail]}
-      className={className}
-    />
+  const locale = await getLocale();
+  const items = [{ key: "inicio", label: words.breadcrumb.home, href: "/" }, ...trail].map(
+    (item) => (item.href ? { ...item, href: localePath(locale, item.href) } : item),
   );
+  return <Breadcrumbs label={words.breadcrumb.label} items={items} className={className} />;
 }
 
 /**
@@ -30,9 +30,10 @@ export function ShopBreadcrumb({
  * «Siguiente» as 44 px outline buttons (Anterior disabled on page 1). When
  * everything fits on one page it says so in one sentence, without buttons.
  * `href(page)` writes the address of a page (the list's own search
- * parameters); `noun` is the plural of what is listed («productos»).
+ * parameters), in its Spanish form: it gets the page's language here;
+ * `noun` is the plural of what is listed («productos»).
  */
-export function ShopPager({
+export async function ShopPager({
   shared,
   label,
   page,
@@ -50,6 +51,8 @@ export function ShopPager({
   noun: string;
   href: (page: number) => string;
 }) {
+  const locale = await getLocale();
+  const pageHref = (n: number) => localePath(locale, href(n));
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages === 1) {
     return <Pager label={label} summary={shared.pager.single(total, noun)} />;
@@ -60,8 +63,8 @@ export function ShopPager({
     <Pager
       label={label}
       summary={shared.pager.summary(from, to, total, noun, page, pages)}
-      previous={{ href: page > 1 ? href(page - 1) : null, label: shared.pager.previous }}
-      next={{ href: page < pages ? href(page + 1) : null, label: shared.pager.next }}
+      previous={{ href: page > 1 ? pageHref(page - 1) : null, label: shared.pager.previous }}
+      next={{ href: page < pages ? pageHref(page + 1) : null, label: shared.pager.next }}
     />
   );
 }

@@ -1,7 +1,7 @@
 import type { WebMessages } from "@yuntera/i18n";
 import { carretaButtonClass, Notice } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
+import Link from "@/components/shell/link";
 
 /**
  * The zone notice (SISTEMA.md §5.4): a page that cannot deliver to the
