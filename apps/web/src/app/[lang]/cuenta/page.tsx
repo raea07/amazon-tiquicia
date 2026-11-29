@@ -40,7 +40,7 @@ export default async function AccountPage() {
   const words = await getWords();
   return (
     <div className="shell pt-6 pb-16 desk:pt-8">
-      <div className="flex max-w-3xl flex-col gap-8">
+      <div className="flex max-w-180 flex-col gap-8">
         <Suspense
           fallback={
             <>

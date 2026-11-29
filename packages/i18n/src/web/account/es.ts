@@ -168,7 +168,7 @@ export const es = {
   notifications: {
     metaTitle: "Avisos",
     /** The page's H1. The journeys find the page by it. */
-    title: "Notificaciones",
+    title: "Avisos",
     intro:
       "Elija por dónde quiere que le avisemos de sus pedidos. Nunca le enviaremos su código de entrega, su dirección ni datos de pago: para eso, abra la página del pedido.",
     back: "Su cuenta",
@@ -212,6 +212,9 @@ export const es = {
     metaTitle: "Eliminar su cuenta",
     title: "¿Eliminar su cuenta?",
     intro: "Esto borra sus datos personales. No se puede deshacer.",
+    /** The §11 error state when the check before deleting fails. */
+    checkFailedTitle: "No pudimos revisar si su cuenta se puede eliminar",
+    checkFailedBody: "No es culpa suya y su cuenta sigue igual. Intente de nuevo en un momento.",
     erasedTitle: "Qué borramos",
     erased: [
       "Su nombre, teléfono y correo, y la contraseña: ya no podrá ingresar.",

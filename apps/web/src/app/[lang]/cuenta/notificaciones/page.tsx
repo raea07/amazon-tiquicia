@@ -1,6 +1,6 @@
 import { localePath } from "@yuntera/i18n";
 import { BackLink } from "@yuntera/next-kit/back-link";
-import { cx, TYPE } from "@yuntera/ui";
+import { cx, KEEP, TYPE } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
 import { Suspense } from "react";
 import { NotificationForm } from "@/components/auth-forms";
@@ -27,11 +27,11 @@ export default async function NotificationsPage() {
   const t = account.notifications;
   return (
     <div className="shell pt-6 pb-16 desk:pt-8">
-      <div className="flex max-w-3xl flex-col gap-6">
+      <div className="flex max-w-180 flex-col gap-6">
         <BackLink href={localePath(locale, "/cuenta") as Route}>{t.back}</BackLink>
         <div className="flex flex-col gap-2">
-          <h1 className={cx(TYPE.title, "text-(--yt-ink)")}>{t.title}</h1>
-          <p className={cx(TYPE.body, "text-(--yt-ink-muted)")}>{t.intro}</p>
+          <h1 className={cx(TYPE.title, "text-(--yt-ink)", KEEP.anywhere)}>{t.title}</h1>
+          <p className={cx(TYPE.body, "text-(--yt-ink-muted)", KEEP.breakWord)}>{t.intro}</p>
         </div>
         <div className="border-t-2 border-(--yt-ink) pt-6">
           <Suspense fallback={<LoadingBlocks lines={6} />}>

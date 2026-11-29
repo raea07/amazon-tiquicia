@@ -8,7 +8,7 @@
 import type { Messages } from "../../messages";
 import type { es } from "./es";
 
-/** «3 orders»: a count with its noun, joined by U+00A0 (§3 rule 8). */
+/** “3 orders”: a count with its noun, joined by U+00A0 (§3 rule 8). */
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const en: Messages<typeof es> = {
@@ -70,7 +70,7 @@ export const en: Messages<typeof es> = {
       `We sent an email to ${email} with a link and a 6-digit code to confirm the account.`,
     sentTo: (email: string) => `We sent it to ${email}.`,
     tooManySignIns: (wait: string) =>
-      `There were too many sign-in attempts. For your security, wait ${wait} and try again. If you do not remember the password, you can reset it with «I forgot my password».`,
+      `There were too many sign-in attempts. For your security, wait ${wait} and try again. If you do not remember the password, you can reset it with “I forgot my password.”`,
     tooManySignUps: (wait: string) =>
       `There were too many attempts to create an account. For your security, wait ${wait} and try again.`,
     wait: (n: number, unit: "second" | "minute") =>
@@ -150,7 +150,7 @@ export const en: Messages<typeof es> = {
   },
   notifications: {
     metaTitle: "Notices",
-    title: "Notifications",
+    title: "Notices",
     intro:
       "Choose how you want us to tell you about your orders. We will never send you your delivery code, your address or payment details: for those, open the order's page.",
     back: "Your account",
@@ -190,6 +190,9 @@ export const en: Messages<typeof es> = {
     metaTitle: "Delete your account",
     title: "Delete your account?",
     intro: "This erases your personal data. It cannot be undone.",
+    checkFailedTitle: "We could not check whether your account can be deleted",
+    checkFailedBody:
+      "It is not your fault, and your account has not changed. Please try again in a moment.",
     erasedTitle: "What we erase",
     erased: [
       "Your name, phone and email address, and the password: you will no longer be able to sign in.",
@@ -197,7 +200,7 @@ export const en: Messages<typeof es> = {
       "Your consents and communication preferences.",
       "On your past orders, the name, the phone and the delivery directions; the location stays only approximate (about one kilometer).",
       "Your two-step verification and all your open sessions.",
-      "Your name on the reviews you wrote: they stay published as «Customer».",
+      "Your name on the reviews you wrote: they stay published as “Customer.”",
     ],
     keptTitle: "What we keep and why",
     kept: "Orders, their payments, the electronic tax documents and the accounting records are kept for the period tax law requires (five years for electronic tax documents), because Yuntera and the sellers must be able to prove every sale to Hacienda. They are left without your name or your contact details: they can no longer be linked to you. We also keep the fact that an account was deleted, with the date, without data about who it was.",
@@ -231,7 +234,7 @@ export const en: Messages<typeof es> = {
     howTitle: "How to do it",
     steps: [
       "Sign in to your account, on the web or in the app.",
-      "Open «Your account» and, at the end, «Delete my account».",
+      "Open “Your account” and, at the end, “Delete my account.”",
       "Read what is erased, type your password and confirm.",
     ],
     immediate:
@@ -317,7 +320,7 @@ export const en: Messages<typeof es> = {
         `How fast it arrives (${speed}) and how good its price is (${price}).`,
       down: "Products that are out of stock or have many returns move down.",
       offers: (brand: string) =>
-        `When several shops sell the same product, we first show the new offer that has stock and the lowest price for you. If two cost the same, the one published first goes first. Nothing else counts: not the size of the shop, not what it pays ${brand}. The other offers are always shown below, each with the shop that sells it, and you can buy the one you prefer. Paid results, when there are any, will carry the label «Sponsored».`,
+        `When several shops sell the same product, we first show the new offer that has stock and the lowest price for you. If two cost the same, the one published first goes first. Nothing else counts: not the size of the shop, not what it pays ${brand}. The other offers are always shown below, each with the shop that sells it, and you can buy the one you prefer. Paid results, when there are any, will carry the label “Sponsored.”`,
     },
     draft: "Working draft, pending legal review before launch.",
     draftTitle: "Draft",

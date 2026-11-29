@@ -4,7 +4,7 @@ import { carretaButtonClass, cx, Notice, StateBlock, TYPE } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DeletionTerms } from "@/components/auth-forms";
-import { LoadingBlocks } from "@/components/shared/states";
+import { ErrorState, LoadingBlocks } from "@/components/shared/states";
 import Link from "@/components/shell/link";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
@@ -29,7 +29,7 @@ export default async function DeleteAccountPage() {
   const t = account.deletion;
   return (
     <div className="shell pt-6 pb-16 desk:pt-8">
-      <div className="flex max-w-2xl flex-col gap-8">
+      <div className="flex max-w-160 flex-col gap-8">
         <StateBlock picture="error" title={t.title} headingLevel={1}>
           {t.intro}
         </StateBlock>
@@ -60,7 +60,22 @@ async function Confirm() {
   await requireViewer("/cuenta/eliminar");
   const [locale, { account }] = await Promise.all([getLocale(), getWords()]);
   const t = account.deletion;
-  const check = await (await sessionApi()).accountDeletionCheck();
+  let check: Awaited<ReturnType<Awaited<ReturnType<typeof sessionApi>>["accountDeletionCheck"]>>;
+  try {
+    check = await (await sessionApi()).accountDeletionCheck();
+  } catch (error) {
+    // The check decides whether the form may show at all: without it, say so
+    // and offer to try again (§11 error), never the confirmation.
+    console.error(error);
+    return (
+      <ErrorState
+        title={t.checkFailedTitle}
+        action={{ href: "/cuenta/eliminar", label: account.account.retry }}
+      >
+        {t.checkFailedBody}
+      </ErrorState>
+    );
+  }
   if (check.blockers.length > 0) {
     return (
       <Notice kind="warn" title={t.blockedTitle} data-testid="deletion-blocked">

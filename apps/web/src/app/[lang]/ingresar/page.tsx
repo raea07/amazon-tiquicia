@@ -24,9 +24,20 @@ import { getLocale, getWords } from "@/lib/words";
 type Query = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { account } = await getWords();
-  return { title: account.signIn.metaTitle, robots: { index: false } };
+/**
+ * The tab names the form the page shows: «Crear su cuenta» with `modo=crear`.
+ * Reading the query is runtime data; the page's own query read inside
+ * <Suspense> already makes it partly dynamic, so the title streams in.
+ */
+export async function generateMetadata({
+  searchParams,
+}: PageProps<"/[lang]/ingresar">): Promise<Metadata> {
+  const [{ account }, query] = await Promise.all([getWords(), searchParams]);
+  const creating = one(query.modo) === "crear";
+  return {
+    title: creating ? account.signUp.metaTitle : account.signIn.metaTitle,
+    robots: { index: false },
+  };
 }
 
 export default async function SignInPage({ searchParams }: PageProps<"/[lang]/ingresar">) {

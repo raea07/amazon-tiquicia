@@ -19,7 +19,7 @@ export default async function AccountDeletedPage() {
   const t = account.deleted;
   return (
     <div className="shell pt-6 pb-16 desk:pt-8">
-      <div className="flex max-w-2xl flex-col gap-6">
+      <div className="flex max-w-160 flex-col gap-6">
         <h1 className={cx(TYPE.title, "text-(--yt-ink)")}>{t.title}</h1>
         <Notice kind="ok" announce="none">
           {t.body}
