@@ -89,9 +89,13 @@ async function openDeletion(page) {
 
 /** Deletes the account with this password (ticks «entiendo» first). */
 async function deleteAccount(page, password) {
-  await field(main(page), "password").fill(password);
-  await field(main(page), "entiendo").check();
-  await button(main(page), "Eliminar mi cuenta para siempre").click();
+  // The deletion form is the one with the «entiendo» box: the account page
+  // the link came from (which also has a password field, to change it) can
+  // stay in the document, hidden, after the move.
+  const form = main(page).locator('form:has([name="entiendo"])').first();
+  await field(form, "password").fill(password);
+  await field(form, "entiendo").check();
+  await button(form, "Eliminar mi cuenta para siempre").click();
 }
 
 /** Whether the deletion form's «entiendo» box is ticked. */
