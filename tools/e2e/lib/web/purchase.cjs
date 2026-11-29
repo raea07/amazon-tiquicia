@@ -20,23 +20,29 @@ const {
   mainText,
   alertText,
 } = require("../kit.cjs");
-const { PASSWORD, open, plainPath } = require("./shell.cjs");
+const { PASSWORD, LOCALE, open, plainPath } = require("./shell.cjs");
 const { addToCart } = require("./catalogue.cjs");
 const { waitForOrderPage, simulatePayment } = require("./orders.cjs");
+
+// The purchase pages' words in the run's language, from the module the shop
+// uses (packages/i18n/src/web/purchase; no run-time import, so plain Node
+// loads it as it is).
+const PURCHASE = `${__dirname}/../../../../packages/i18n/src/web/purchase`;
+const words = LOCALE === "en" ? require(`${PURCHASE}/en.ts`).en : require(`${PURCHASE}/es.ts`).es;
 
 /** How many lines the cart has and what its summary says. */
 async function cartSummary(page) {
   return {
     lines: await main(page).locator("ul > li").count(),
-    summary: await text(page.getByRole("complementary", { name: "Resumen" })),
+    summary: await text(page.getByRole("complementary", { name: words.cart.summary.title })),
   };
 }
 
 /** «Continuar con la compra» from the cart. */
-const continueToCheckout = (page) => link(main(page), "Continuar con la compra").click();
+const continueToCheckout = (page) => link(main(page), words.cart.summary.continue).click();
 
 const checkoutSummaryBox = (page) =>
-  page.getByRole("complementary", { name: "Resumen del pedido" });
+  page.getByRole("complementary", { name: words.checkout.summary.title });
 
 /** The checkout page once it shows its summary: the summary and how many payment methods start chosen. */
 async function checkoutSummary(page) {
@@ -51,10 +57,11 @@ async function checkoutSummary(page) {
 const choosePayment = (page, method) =>
   page.locator(`input[name="paymentMethod"][value="${method}"]`).check();
 
-/** «Confirmar pedido». */
-const confirmOrder = (page) => button(page, "Confirmar pedido").click();
+/** «Confirmar pedido por ₡…». */
+const confirmOrder = (page) => testid(page, "checkout-confirm").click();
 
-const cartSummaryBox = (page) => page.getByRole("complementary", { name: "Resumen" });
+const cartSummaryBox = (page) =>
+  page.getByRole("complementary", { name: words.cart.summary.title });
 
 /** The cart's summary once it says there is nothing to buy, as one line. */
 async function cartNothingToBuy(page, timeout = 30_000) {
@@ -161,10 +168,10 @@ const cartAlternativeArrival = (page) =>
 
 /** In the cart, swaps to the other shop's offer and waits for the line to name it. */
 async function swapToOffer(page, shop) {
-  await button(main(page), `Cambiar a la oferta de ${shop}`).click();
+  await button(main(page), words.cart.unavailable.swap(shop)).click();
   await settledText(
     main(page).locator("ul > li").first(),
-    (t) => t.includes(`Vendido por ${shop}`),
+    (t) => t.includes(words.cart.soldBy(shop)),
     {
       what: "the cart line",
     },
@@ -173,7 +180,7 @@ async function swapToOffer(page, shop) {
 
 /** How many «Continuar con la compra» links the cart offers. */
 const checkoutLinks = (page) =>
-  main(page).getByRole("link", { name: "Continuar con la compra" }).count();
+  main(page).getByRole("link", { name: words.cart.summary.continue }).count();
 
 /**
  * From the cart: «Continuar con la compra», signs in, pays by this method,

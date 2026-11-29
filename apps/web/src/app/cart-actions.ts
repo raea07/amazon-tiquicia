@@ -9,6 +9,7 @@
  * placed, so the swap cannot change what anything costs.
  */
 
+import { refresh } from "next/cache";
 import { z } from "zod";
 import { MAX_UNITS_PER_LINE, readCart, writeCart } from "@/lib/cart";
 
@@ -34,4 +35,6 @@ export async function swapCartOffer(formData: FormData): Promise<void> {
         )
     : cart.map((item) => (item.offerId === from ? { ...item, offerId: to } : item));
   await writeCart(next);
+  // The cart page behind the form names the new shop, price and date.
+  refresh();
 }

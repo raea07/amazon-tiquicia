@@ -9,24 +9,23 @@
  * Each action re-reads the session itself rather than trusting the page that
  * rendered the form, validates its input, and calls the API. Authorization
  * proper happens in the database; these checks exist to give a good message
- * and a sensible redirect. Errors come back as text safe to show the user.
+ * and a sensible redirect. Errors come back as text safe to show the user,
+ * in the language of the page that sent the form.
  */
 
 import { ApiError } from "@yuntera/db";
 import { localePath } from "@yuntera/i18n";
 import { tagsForOffers } from "@yuntera/next-kit/cache-tags";
-import { type ActionState, GENERIC_ERROR, messageOf } from "@yuntera/next-kit/server";
+import type { ActionState } from "@yuntera/next-kit/server";
 import type { Route } from "next";
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MAX_UNITS_PER_LINE, readCart, writeCart } from "@/lib/cart";
 import { describeCartProblem } from "@/lib/cart-problems";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
-import { actionLocale } from "@/lib/words";
-
-const GENERIC = GENERIC_ERROR;
+import { actionLocale, actionMessage, wordsFor } from "@/lib/words";
 
 export async function updateCartLine(formData: FormData): Promise<void> {
   const parsed = z
@@ -42,11 +41,15 @@ export async function updateCartLine(formData: FormData): Promise<void> {
           line.offerId === parsed.data.offerId ? { ...line, quantity: parsed.data.quantity } : line,
         ),
   );
+  // The cart page behind the form shows the new quantity, total and date.
+  refresh();
 }
 
+// Each field's failure is mapped to a word of the page's language in
+// placeOrder; zod's own messages are never shown.
 const orderSchema = z.object({
-  addressId: z.uuid("Elija la dirección de entrega."),
-  paymentMethod: z.enum(["sinpe_movil", "card", "cash_on_delivery"], "Elija cómo desea pagar."),
+  addressId: z.uuid(),
+  paymentMethod: z.enum(["sinpe_movil", "card", "cash_on_delivery"]),
   // Generated when the checkout page was rendered: a double click or a retry
   // after a timeout resends the same key and gets the same order back.
   idempotencyKey: z.string().min(8).max(80),
@@ -56,6 +59,7 @@ const orderSchema = z.object({
 export async function placeOrder(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const locale = await actionLocale();
   if (!(await getViewer())) redirect(signInUrl("/pagar", locale));
+  const words = wordsFor(locale).purchase.actions;
 
   const parsed = orderSchema.safeParse({
     addressId: formData.get("addressId"),
@@ -63,10 +67,20 @@ export async function placeOrder(_previous: ActionState, formData: FormData): Pr
     idempotencyKey: formData.get("idempotencyKey"),
     expectedTotalMinor: formData.get("expectedTotalMinor"),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC };
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return {
+      error:
+        field === "addressId"
+          ? words.chooseAddress
+          : field === "paymentMethod"
+            ? words.choosePayment
+            : words.pageExpired,
+    };
+  }
 
   const cart = await readCart();
-  if (cart.length === 0) return { error: "Su carrito está vacío." };
+  if (cart.length === 0) return { error: words.cartEmpty };
 
   let orderNumber: string;
   try {
@@ -79,10 +93,10 @@ export async function placeOrder(_previous: ActionState, formData: FormData): Pr
       error instanceof ApiError &&
       (error.code === "insufficient_stock" || error.code === "offer_unavailable")
     ) {
-      const named = await describeCartProblem(cart);
+      const named = await describeCartProblem(cart, locale);
       if (named) return { error: named };
     }
-    return { error: messageOf(error) };
+    return { error: actionMessage(locale, error) };
   }
 
   await writeCart([]);

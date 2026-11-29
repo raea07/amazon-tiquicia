@@ -1,81 +1,92 @@
 "use client";
 
-import { SelectField, TextField } from "@yuntera/ui";
+import type { WebMessages } from "@yuntera/i18n";
+import { Check, cx, FieldInput, FieldSelect, KEEP, TYPE } from "@yuntera/ui";
 import { useEffect, useState } from "react";
+
+/** The words of the factura request, from the purchase messages, plus the shared «(opcional)». */
+export type InvoiceWords = Omit<
+  WebMessages["purchase"]["checkout"]["invoice"],
+  "freeLegend" | "freeBody"
+> & { optional: string };
 
 /**
  * The optional request for a factura in the shopper's name, for the delivery
  * fee Yuntera charges. Starts unticked: without it the shopper gets a
  * tiquete, which needs no identification. Ticked, it asks for what Hacienda
- * requires of a factura's receiver.
+ * requires of a factura's receiver. «Cédula física/jurídica», DIMEX, NITE
+ * and Hacienda stay Spanish in English (§19.3).
  */
-export function InvoiceRequestFields({ values }: { values?: Record<string, string> }) {
+export function InvoiceRequestFields({
+  words,
+  values,
+}: {
+  words: InvoiceWords;
+  values?: Record<string, string>;
+}) {
   const [wanted, setWanted] = useState(values?.factura === "on");
   // After a refused try, the form comes back with what was typed.
   useEffect(() => {
     setWanted(values?.factura === "on");
   }, [values]);
+  // A new box and new fields whenever the form comes back, so they show what
+  // was chosen (the browser resets the form once its action finishes).
+  const stamp = JSON.stringify(values ?? {});
 
   return (
-    <fieldset>
-      <legend className="font-display text-xl font-bold">3. ¿Necesita factura electrónica?</legend>
-      <p className="mt-1 text-sm text-ink-muted">
-        Por la entrega a domicilio le enviamos un tiquete electrónico. Si necesita una factura a su
-        nombre o al de su empresa (por ejemplo, para deducir el gasto), márquelo aquí. Los productos
-        los factura cada vendedor.
-      </p>
-      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface p-4 has-checked:border-brand has-checked:bg-brand-soft">
-        <input
-          // A new box whenever the form comes back, so it shows what was chosen
-          // (the browser resets the form once its action finishes).
-          key={JSON.stringify(values ?? {})}
-          type="checkbox"
-          name="factura"
-          id="factura"
-          defaultChecked={values?.factura === "on"}
-          onChange={(event) => setWanted(event.target.checked)}
-          className="size-5 accent-(--color-brand)"
-        />
-        <span className="text-sm font-semibold">Quiero factura electrónica a mi nombre</span>
-      </label>
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+      <legend className={cx(TYPE.section, KEEP.breakWord, "mb-2 p-0")}>{words.legend}</legend>
+      <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{words.body}</p>
+      <Check
+        key={`factura-${stamp}`}
+        id="factura"
+        name="factura"
+        label={words.want}
+        defaultChecked={values?.factura === "on"}
+        onChange={(event) => setWanted(event.target.checked)}
+      />
       {wanted ? (
-        <div className="mt-3 grid gap-4 sm:grid-cols-2" key={JSON.stringify(values ?? {})}>
-          <SelectField
-            label="Tipo de identificación"
+        <div className="grid gap-4 desk:grid-cols-2" key={`campos-${stamp}`}>
+          <FieldSelect
+            id="facturaTipo"
             name="facturaTipo"
+            label={words.kind}
             defaultValue={values?.facturaTipo || "fisica"}
           >
-            <option value="fisica">Cédula física</option>
-            <option value="juridica">Cédula jurídica</option>
-            <option value="dimex">DIMEX</option>
-            <option value="nite">NITE</option>
-          </SelectField>
-          <TextField
-            label="Número de identificación"
+            <option value="fisica">{words.kinds.fisica}</option>
+            <option value="juridica">{words.kinds.juridica}</option>
+            <option value="dimex">{words.kinds.dimex}</option>
+            <option value="nite">{words.kinds.nite}</option>
+          </FieldSelect>
+          <FieldInput
+            id="facturaNumero"
             name="facturaNumero"
+            label={words.number}
+            hint={words.numberHint}
             inputMode="numeric"
             autoComplete="off"
-            hint="Sin guiones o con ellos, como prefiera."
             defaultValue={values?.facturaNumero}
           />
-          <TextField
-            label="Nombre o razón social"
+          <FieldInput
+            id="facturaNombre"
             name="facturaNombre"
+            label={words.name}
+            hint={words.nameHint}
             autoComplete="name"
-            hint="Tal como está inscrito en Hacienda."
             defaultValue={values?.facturaNombre}
-            className="sm:col-span-2"
+            className="desk:col-span-2"
           />
-          <TextField
-            label="Correo para la factura"
+          <FieldInput
+            id="facturaCorreo"
             name="facturaCorreo"
             type="email"
+            label={words.email}
+            hint={words.emailHint}
+            optionalMark={words.optional}
             inputMode="email"
             autoComplete="email"
-            optional
-            hint="Si lo deja vacío, la factura queda disponible en su pedido."
             defaultValue={values?.facturaCorreo}
-            className="sm:col-span-2"
+            className="desk:col-span-2"
           />
         </div>
       ) : null}
