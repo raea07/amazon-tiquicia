@@ -1,14 +1,21 @@
+import { localePath } from "@yuntera/i18n";
 import { NewPasswordPage } from "@yuntera/next-kit/account";
 import type { Metadata } from "next";
 import { ClosedHeader } from "@/components/shell/closed-header";
+import { getLocale, getWords } from "@/lib/words";
 
-export const metadata: Metadata = { title: "Contraseña nueva", robots: { index: false } };
+/** The last step of a reset (T13). The page and its form are next-kit's, still Spanish only. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { account } = await getWords();
+  return { title: account.recovery.newMetaTitle, robots: { index: false } };
+}
 
-export default function Page() {
+export default async function Page() {
+  const home = localePath(await getLocale(), "/");
   return (
     <>
       <ClosedHeader back="shop" />
-      <NewPasswordPage home="/" />
+      <NewPasswordPage home={home} />
     </>
   );
 }

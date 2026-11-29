@@ -1,63 +1,109 @@
 import { localePath } from "@yuntera/i18n";
+import { endedSessionMessage } from "@yuntera/next-kit/guard";
 import { endedSessionNotice } from "@yuntera/next-kit/server";
-import { Skeleton } from "@yuntera/ui";
+import { carretaButtonClass, cx, TYPE } from "@yuntera/ui";
 import type { Metadata, Route } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignInForm, SignUpForm } from "@/components/auth-forms";
+import { LoadingBlocks } from "@/components/shared/states";
 import { ClosedHeader } from "@/components/shell/closed-header";
 import Link from "@/components/shell/link";
 import { getViewer, safeReturnPath } from "@/lib/session";
-import { getLocale } from "@/lib/words";
+import { getLocale, getWords } from "@/lib/words";
 
-export const metadata: Metadata = { title: "Ingresar", robots: { index: false } };
+/**
+ * Sign-in and sign-up (SISTEMA.md T13, ingresar.html): the closed header; the
+ * form in the first column (440 px from 900 px) and, under a 2 px ink rule,
+ * the other way in: «¿Primera vez en Yuntera?» with «Crear una cuenta», or
+ * «¿Ya tiene cuenta?» with «Ingresar». The address keeps `siguiente` (where to
+ * go afterwards, made safe) and `modo=crear` for the sign-up.
+ */
 
-export default function SignInPage({ searchParams }: PageProps<"/[lang]/ingresar">) {
+type Query = Record<string, string | string[] | undefined>;
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { account } = await getWords();
+  return { title: account.signIn.metaTitle, robots: { index: false } };
+}
+
+export default async function SignInPage({ searchParams }: PageProps<"/[lang]/ingresar">) {
+  const { account } = await getWords();
   return (
     <>
       <ClosedHeader back="shop" />
-      <div className="shell flex justify-center py-10">
-        <div className="w-full max-w-md">
-          <Suspense fallback={<Skeleton className="h-96" />}>
-            <Access searchParams={searchParams} />
-          </Suspense>
-        </div>
+      <div className="shell pt-8 pb-16 desk:pt-12">
+        <Suspense
+          fallback={
+            <div className="max-w-md" role="status">
+              <span className="sr-only">{account.signIn.loading}</span>
+              <LoadingBlocks lines={4} />
+            </div>
+          }
+        >
+          <Access searchParams={searchParams} />
+        </Suspense>
       </div>
     </>
   );
 }
 
-async function Access({ searchParams }: Pick<PageProps<"/[lang]/ingresar">, "searchParams">) {
-  const query = await searchParams;
-  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+async function Access({ searchParams }: { searchParams: Promise<Query> }) {
+  const [query, locale, words] = await Promise.all([searchParams, getLocale(), getWords()]);
   const returnTo = safeReturnPath(one(query.siguiente));
-  if (await getViewer()) redirect(localePath(await getLocale(), returnTo) as Route);
+  if (await getViewer()) redirect(localePath(locale, returnTo) as Route);
 
   const creating = one(query.modo) === "crear";
   const other = `/ingresar?${new URLSearchParams({
     ...(creating ? {} : { modo: "crear" }),
     siguiente: returnTo,
-  })}` as Route;
+  })}`;
+  const t = words.account;
+  const humanCheck = words.shared.humanCheck.legend;
+  const ended = await endedSessionNotice();
+  // next-kit says why the session ended in Spanish; the page says it in its own words.
+  const notice = ended
+    ? ended === endedSessionMessage("idle")
+      ? t.signIn.endedIdle
+      : t.signIn.endedExpired
+    : null;
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-      <h1 className="text-2xl font-bold">{creating ? "Crear su cuenta" : "Ingresar"}</h1>
-      <p className="mt-1 mb-5 text-sm text-ink-muted">
-        {creating
-          ? "Para comprar y seguir sus pedidos."
-          : "Con el correo y la contraseña de su cuenta."}
-      </p>
-      {creating ? (
-        <SignUpForm returnTo={returnTo} />
-      ) : (
-        <SignInForm returnTo={returnTo} notice={await endedSessionNotice()} />
-      )}
-      <p className="mt-5 border-t border-border pt-4 text-sm">
-        {creating ? "¿Ya tiene cuenta? " : "¿Es su primera vez? "}
-        <Link href={other} className="font-semibold text-link underline">
-          {creating ? "Ingresar" : "Crear una cuenta"}
+    <div className="grid gap-12 desk:grid-cols-2 desk:gap-16">
+      <section aria-labelledby="ingresar-titulo" className="flex max-w-md flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 id="ingresar-titulo" className={cx(TYPE.title, "text-(--yt-ink)")}>
+            {creating ? t.signUp.title : t.signIn.title}
+          </h1>
+          {creating ? (
+            <p className={cx(TYPE.body, "text-(--yt-ink-muted)")}>{t.signUp.intro}</p>
+          ) : null}
+        </div>
+        {creating ? (
+          <SignUpForm returnTo={returnTo} words={t} humanCheck={humanCheck} />
+        ) : (
+          <SignInForm returnTo={returnTo} notice={notice} words={t} humanCheck={humanCheck} />
+        )}
+      </section>
+      <section
+        aria-labelledby="otra-via"
+        className="flex flex-col gap-4 self-start border-t-2 border-(--yt-ink) pt-6"
+      >
+        <h2 id="otra-via" className={cx(TYPE.section, "text-(--yt-ink)")}>
+          {creating ? t.signUp.haveAccountTitle : t.signIn.firstTimeTitle}
+        </h2>
+        <p className={cx(TYPE.body, "text-(--yt-ink)")}>
+          {creating ? t.signUp.haveAccountBody : t.signIn.firstTimeBody}
+        </p>
+        <Link
+          href={other as Route}
+          className={carretaButtonClass({ kind: "outline", block: true })}
+          data-testid="sign-in-switch"
+        >
+          {creating ? t.signUp.signIn : t.signIn.createAccount}
         </Link>
-      </p>
+      </section>
     </div>
   );
 }
