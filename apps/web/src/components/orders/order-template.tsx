@@ -515,6 +515,8 @@ function Money({ view, words, locale }: { view: OrderView; words: Words; locale:
     payment.money_in_review && !(facts.awaitingPayment && payment.stage === "review");
   // The cancellation notice carries the fee sentence when it is shown.
   const feeLine = facts.feeKept && !facts.back && !facts.why ? facts.feeKept : null;
+  // An amount inside a sentence: plain text from core (§5.12), never the figure component.
+  const refundedText = formatPrice(facts.refundedSoFar);
   if (payment.refunds.length === 0 && !inReview && !feeLine) return null;
   return (
     <Section id="dinero" title={w.title}>
@@ -527,8 +529,7 @@ function Money({ view, words, locale }: { view: OrderView; words: Words; locale:
       ) : null}
       {payment.refunds.length > 1 ? (
         <p className={TYPE.body} data-testid="refund-total">
-          {w.totalLead}{" "}
-          <strong className="whitespace-nowrap">{formatPrice(facts.refundedSoFar)}</strong>
+          {w.totalLead} <strong className="whitespace-nowrap">{refundedText}</strong>
           {facts.refundedSoFar === order.total_minor && order.shipping_minor > 0
             ? w.totalAll
             : w.totalEnd}
