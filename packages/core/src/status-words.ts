@@ -553,6 +553,11 @@ export interface StatusWordOptions {
    * For the shopper, `closed` with `answered: false` (no written answer) reads «Cerrado».
    */
   answered?: boolean;
+  /**
+   * cases: the shopper withdrew the return the case follows (withdraw_return_request
+   * closes it with its fixed note); for the shopper, `closed` reads «Retirada».
+   */
+  withdrawn?: boolean;
   /** cases: the case's clock; `open` with `due_soon` reads «Vence pronto», with `overdue` «Atrasado». */
   clock?: string;
 }
@@ -576,6 +581,9 @@ const DERIVED = {
   // A shopper's case closed without a written answer (only the shopper's
   // viewer, with `answered: false`): «Respondido» would not be true.
   caseClosed: e("ended", "Cerrado", "Closed"),
+  // A shopper's return case they withdrew themselves: neither «Respondido»
+  // (nobody at Yuntera answered) nor «Cerrado» (they ended it).
+  caseWithdrawn: e("ended", "Retirada", "Withdrawn"),
 } as const;
 
 /** Every word a stamp can show for a derived case, for tests and journeys. */
@@ -617,6 +625,10 @@ function entryFor(kind: StatusKind, value: string, opts: StatusWordOptions): Ent
     if (opts.clock === "overdue") return DERIVED.caseOverdue;
     if (opts.clock === "due_soon") return DERIVED.caseDueSoon;
     if (opts.answered === true) return DERIVED.caseAnswered;
+  }
+  // A shopper's return they withdrew themselves is not «Respondido».
+  if (kind === "cases" && value === "closed" && opts.viewer === "shopper" && opts.withdrawn) {
+    return DERIVED.caseWithdrawn;
   }
   // A shopper's case closed with no written answer is not «Respondido».
   if (

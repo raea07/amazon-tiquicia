@@ -345,7 +345,7 @@ describe("statusWord", () => {
     expect(
       statusWord("payment_status", "pending", { viewer: "staff", paymentMethod: "card" }).word,
     ).toBe("Esperando el pago");
-    expect(Object.keys(DERIVED_STATUS_WORDS)).toHaveLength(12);
+    expect(Object.keys(DERIVED_STATUS_WORDS)).toHaveLength(13);
   });
 
   it("the shopper reads their own words for a case and a return (support desk's outside check)", () => {
@@ -364,10 +364,24 @@ describe("statusWord", () => {
     expect(statusWord("cases", "closed", shopper).word).toBe("Respondido");
     expect(statusWord("cases", "closed", { ...shopper, answered: false }).word).toBe("Cerrado");
     expect(statusWord("cases", "closed", { ...shopper, answered: false }).tone).toBe("ended");
+    // A return the shopper withdrew: «Retirada», never «Respondido».
+    expect(statusWord("cases", "closed", { ...shopper, answered: true, withdrawn: true })).toEqual({
+      sign: "ended",
+      tone: "ended",
+      glyph: "–",
+      word: "Retirada",
+    });
+    expect(statusWord("cases", "closed", { ...shopper, withdrawn: true, locale: "en" }).word).toBe(
+      "Withdrawn",
+    );
+    expect(statusWord("cases", "open", { ...shopper, withdrawn: true }).word).toBe(
+      "Esperando nuestra respuesta",
+    );
     // Every other viewer keeps the words of §4.3.
     for (const viewer of ["staff", "seller", "driver", "warehouse"] as const) {
       expect(statusWord("cases", "open", { viewer }).word).toBe("Por responder");
       expect(statusWord("cases", "closed", { viewer, answered: false }).word).toBe("Respondido");
+      expect(statusWord("cases", "closed", { viewer, withdrawn: true }).word).toBe("Respondido");
       expect(statusWord("return_requests", "approved", { viewer }).word).toBe(
         "Aprobada: por recibir",
       );

@@ -8,11 +8,14 @@ import {
   checkComplaint,
   complaintCategories,
   complaintFiledText,
+  MY_CASE_WITHDRAWN_NOTE,
+  myCaseAnswers,
   myCaseDueText,
   myCaseKind,
   myCaseNoAnswerText,
   myCaseResponded,
   myCaseStatusWord,
+  myCaseWithdrawn,
 } from "./complaints";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
@@ -227,5 +230,55 @@ describe("myCaseNoAnswerText", () => {
     ]) {
       expect(text).not.toMatch(/le avisamos|let you know/);
     }
+  });
+});
+
+describe("a return the shopper withdrew", () => {
+  const withdrawn = {
+    kind: "return",
+    status: "closed",
+    responded_at: "2026-11-28T04:15:00Z",
+    decision: { status: "rejected" },
+    answers: [
+      { body: MY_CASE_WITHDRAWN_NOTE, author: "María", created_at: "2026-11-28T04:15:00Z" },
+    ],
+  };
+
+  it("matches the note the database writes when the shopper withdraws", () => {
+    let body = "";
+    for (const file of readdirSync(MIGRATIONS).sort()) {
+      const sql = readFileSync(`${MIGRATIONS}${file}`, "utf8");
+      const match =
+        /create or replace function public\.withdraw_return_request\([\s\S]*?\n\$\$;/.exec(sql);
+      if (match) body = match[0];
+    }
+    expect(body).toContain(`resolution_note = '${MY_CASE_WITHDRAWN_NOTE}'`);
+  });
+
+  it("reads «Retirada», shows no answer of its own and says when", () => {
+    expect(myCaseWithdrawn(withdrawn)).toBe(true);
+    expect(myCaseStatusWord(withdrawn)).toBe("Retirada");
+    expect(myCaseStatusWord(withdrawn, "en")).toBe("Withdrawn");
+    expect(myCaseAnswers(withdrawn)).toEqual([]);
+    expect(myCaseNoAnswerText(withdrawn, "28 de noviembre")).toBe(
+      "Usted retiró esta solicitud el 28 de noviembre.",
+    );
+    expect(myCaseNoAnswerText(withdrawn, "Saturday 28 November", "en")).toBe(
+      "You withdrew this request on Saturday 28 November.",
+    );
+  });
+
+  it("keeps a written answer staff added, and reads a decided return as before", () => {
+    const answered = {
+      ...withdrawn,
+      answers: [...withdrawn.answers, { body: "Le escribimos por correo.", author: "Ana" }],
+    };
+    expect(myCaseAnswers(answered)).toEqual([answered.answers[1]]);
+    expect(myCaseStatusWord(answered)).toBe("Retirada");
+    const rejected = { ...withdrawn, answers: [{ body: "No aplica la garantía." }] };
+    expect(myCaseWithdrawn(rejected)).toBe(false);
+    expect(myCaseStatusWord(rejected)).toBe("Respondido");
+    // The note on another kind of case is not a withdrawal.
+    expect(myCaseWithdrawn({ ...withdrawn, kind: "complaint" })).toBe(false);
   });
 });

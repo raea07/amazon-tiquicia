@@ -179,25 +179,60 @@ export function myCaseResponded(item: {
 }
 
 /**
+ * The fixed note withdraw_return_request writes on the return (20261121083200_followups.sql),
+ * which reaches the shopper's case as an «answer» although nobody at Yuntera
+ * wrote it: the shopper withdrew the request themselves.
+ */
+export const MY_CASE_WITHDRAWN_NOTE = "Usted retiró esta solicitud.";
+
+function bodyOf(answer: unknown): string | null {
+  if (typeof answer !== "object" || answer === null || !("body" in answer)) return null;
+  const body = (answer as { body: unknown }).body;
+  return typeof body === "string" ? body.trim() : null;
+}
+
+/** Whether the case is a return the shopper withdrew (its fixed note is among the answers). */
+export function myCaseWithdrawn(item: { kind?: string; answers: readonly unknown[] }): boolean {
+  return (
+    item.kind === "return" &&
+    item.answers.some((answer) => bodyOf(answer) === MY_CASE_WITHDRAWN_NOTE)
+  );
+}
+
+/**
+ * The answers someone at Yuntera wrote: a withdrawn return's own fixed note is
+ * left out, so the card never says «Respuesta de …» for the shopper's own act.
+ */
+export function myCaseAnswers<T>(item: { kind?: string; answers: readonly T[] }): readonly T[] {
+  if (!myCaseWithdrawn(item)) return item.answers;
+  return item.answers.filter((answer) => bodyOf(answer) !== MY_CASE_WITHDRAWN_NOTE);
+}
+
+/**
  * Where a shopper's case stands, in words (never colour alone): the «cases»
  * words of status-words.ts for the shopper (decision 59): «Esperando nuestra
  * respuesta» while it waits for us, «En revisión» once someone has responded
- * (myCaseResponded), «Respondido» once closed with a written answer and
- * «Cerrado» when closed without one.
+ * (myCaseResponded), «Respondido» once closed with a written answer,
+ * «Cerrado» when closed without one and «Retirada» for a return the shopper
+ * withdrew (myCaseWithdrawn).
  */
 export function myCaseStatusWord(
   item: {
+    kind?: string;
     status: string;
     answers: readonly unknown[];
     responded_at?: string | null;
   },
   locale?: CoreLocaleInput,
 ): string {
-  const answered = item.status === "closed" ? item.answers.length > 0 : myCaseResponded(item);
+  const withdrawn = myCaseWithdrawn(item);
+  const answered =
+    item.status === "closed" ? myCaseAnswers(item).length > 0 : myCaseResponded(item);
   return (
     statusWordOf("cases", item.status, {
       viewer: "shopper",
       answered,
+      withdrawn,
       locale: coreLocale(locale),
     })?.word ?? item.status
   );
@@ -210,6 +245,8 @@ const NO_ANSWER = {
     noneClosed: "Cerramos el caso sin una respuesta escrita.",
     reviewed: "Ya revisamos su caso.",
     nothing: "Todavía no hay respuesta. Le avisamos cuando la haya.",
+    withdrawn: (day: string | null) =>
+      day ? `Usted retiró esta solicitud el ${day}.` : "Usted retiró esta solicitud.",
   },
   en: {
     since: (word: string, day: string) => `${word} (since ${day}).`,
@@ -217,6 +254,8 @@ const NO_ANSWER = {
     noneClosed: "We closed the case without a written answer.",
     reviewed: "We have already looked at your case.",
     nothing: "No answer yet. We will let you know when there is one.",
+    withdrawn: (day: string | null) =>
+      day ? `You withdrew this request on ${day}.` : "You withdrew this request.",
   },
 } as const;
 
@@ -226,7 +265,8 @@ const NO_ANSWER = {
  * shows the decision in the shopper's words of status-words.ts («Aprobada: le
  * contactaremos para recogerlo (desde el 27 de noviembre).»), so the card
  * agrees with the order's page. A closed case never promises an answer that
- * will not come («le avisamos si la hay» is left out).
+ * will not come («le avisamos si la hay» is left out). A return the shopper
+ * withdrew says so, on the day of the withdrawal, and nothing more.
  */
 export function myCaseNoAnswerText(
   item: {
@@ -242,6 +282,7 @@ export function myCaseNoAnswerText(
   const lang = coreLocale(locale);
   const words = NO_ANSWER[lang];
   const closed = item.status === "closed";
+  if (myCaseWithdrawn(item)) return words.withdrawn(decisionDay);
   const source =
     item.kind === "return" ? "return_requests" : item.kind === "report" ? "content_reports" : null;
   const word =
