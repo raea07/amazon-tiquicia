@@ -33,7 +33,16 @@ export default async function DeleteAccountPage() {
         <StateBlock picture="error" title={t.title} headingLevel={1}>
           {t.intro}
         </StateBlock>
-        <DeletionTerms words={t} />
+        <DeletionTerms
+          words={{
+            erasedTitle: t.erasedTitle,
+            erased: t.erased,
+            keptTitle: t.keptTitle,
+            kept: t.kept,
+            afterTitle: t.afterTitle,
+            after: t.after,
+          }}
+        />
         <Suspense fallback={<LoadingBlocks lines={3} />}>
           <Confirm />
         </Suspense>

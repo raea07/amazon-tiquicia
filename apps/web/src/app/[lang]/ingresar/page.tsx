@@ -1,4 +1,5 @@
 import { localePath } from "@yuntera/i18n";
+import { PASSWORD_MIN_LENGTH } from "@yuntera/next-kit/auth-rules";
 import { endedSessionMessage } from "@yuntera/next-kit/guard";
 import { endedSessionNotice } from "@yuntera/next-kit/server";
 import { carretaButtonClass, cx, TYPE } from "@yuntera/ui";
@@ -81,9 +82,19 @@ async function Access({ searchParams }: { searchParams: Promise<Query> }) {
           ) : null}
         </div>
         {creating ? (
-          <SignUpForm returnTo={returnTo} words={t} humanCheck={humanCheck} />
+          <SignUpForm
+            returnTo={returnTo}
+            words={{ ...t.signUp, ruleLength: t.signUp.ruleLength(PASSWORD_MIN_LENGTH) }}
+            humanCheck={humanCheck}
+          />
         ) : (
-          <SignInForm returnTo={returnTo} notice={notice} words={t} humanCheck={humanCheck} />
+          <SignInForm
+            returnTo={returnTo}
+            notice={notice}
+            words={t.signIn}
+            sentTo={t.authErrors.sentTo("{email}")}
+            humanCheck={humanCheck}
+          />
         )}
       </section>
       <section

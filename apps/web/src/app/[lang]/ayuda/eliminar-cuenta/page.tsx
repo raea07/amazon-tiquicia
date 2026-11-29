@@ -72,7 +72,16 @@ export default async function DeletionHelpPage() {
           aria-label={account.deletion.erasedTitle}
           className="border-t border-(--yt-rule) pt-8"
         >
-          <DeletionTerms words={account.deletion} />
+          <DeletionTerms
+            words={{
+              erasedTitle: account.deletion.erasedTitle,
+              erased: account.deletion.erased,
+              keptTitle: account.deletion.keptTitle,
+              kept: account.deletion.kept,
+              afterTitle: account.deletion.afterTitle,
+              after: account.deletion.after,
+            }}
+          />
         </section>
       </div>
     </div>

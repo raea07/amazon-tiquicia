@@ -64,7 +64,10 @@ async function Settings() {
   }
   return (
     <NotificationForm
-      words={account.notifications}
+      words={{
+        ...account.notifications,
+        commercialGranted: account.notifications.commercialGranted("{day}"),
+      }}
       settings={{
         ...settings,
         // Offer the profile's phone when it is a mobile; a landline cannot get WhatsApp.

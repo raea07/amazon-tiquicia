@@ -32,6 +32,26 @@ import { useLocale } from "@/components/shell/locale";
 
 type Words = WebMessages["account"];
 
+// Client components get plain words only (a function cannot cross from the
+// server): a sentence with a value in it comes as a template with a
+// «{name}» slot, filled here.
+const fill = (template: string, slot: string, value: string) =>
+  template.replace(`{${slot}}`, value);
+
+/** The sign-up words with the length rule already written. */
+export type SignUpWords = Omit<Words["signUp"], "ruleLength"> & { ruleLength: string };
+
+/** The notices words with the consent date as a «{day}» slot. */
+export type NotificationWords = Omit<Words["notifications"], "commercialGranted"> & {
+  commercialGranted: string;
+};
+
+/** The deletion terms' words. */
+export type DeletionTermsWords = Pick<
+  Words["deletion"],
+  "erasedTitle" | "erased" | "keptTitle" | "kept" | "afterTitle" | "after"
+>;
+
 const initial: ActionState = {};
 
 /** The minimum the sign-up rules show (next-kit auth-rules PASSWORD_MIN_LENGTH). */
@@ -44,23 +64,26 @@ export function SignInForm({
   returnTo,
   notice,
   words,
+  sentTo,
   humanCheck,
 }: {
   returnTo: string;
   /** Why the person is here again (their session ended), already in words. */
   notice?: string | null;
-  words: Pick<Words, "signIn" | "authErrors">;
+  words: Words["signIn"];
+  /** «Lo enviamos a {email}.» */
+  sentTo: string;
   humanCheck: string;
 }) {
   const [state, formAction] = useActionState(signIn, initial);
   const id = useId();
-  const t = words.signIn;
+  const t = words;
   if (state.step === "confirm-email" && state.values?.email) {
     return (
       <ConfirmEmailPanel
         email={state.values.email}
         tone="danger"
-        message={`${state.error ?? ""} ${words.authErrors.sentTo(state.values.email)}`}
+        message={`${state.error ?? ""} ${fill(sentTo, "email", state.values.email)}`}
       />
     );
   }
@@ -106,10 +129,10 @@ export function SignInForm({
 }
 
 /** The password rules, ticked off as the person types; each line says in words whether it is met. */
-function PasswordRules({ password, words }: { password: string; words: Words["signUp"] }) {
+function PasswordRules({ password, words }: { password: string; words: SignUpWords }) {
   const lengthOk = [...password].length >= PASSWORD_MIN;
   const rows = [
-    { text: words.ruleLength(PASSWORD_MIN), ok: lengthOk, checked: true },
+    { text: words.ruleLength, ok: lengthOk, checked: true },
     { text: words.ruleGuess, ok: true, checked: false },
   ];
   return (
@@ -149,13 +172,13 @@ export function SignUpForm({
   humanCheck,
 }: {
   returnTo: string;
-  words: Pick<Words, "signUp">;
+  words: SignUpWords;
   humanCheck: string;
 }) {
   const [state, formAction] = useActionState(signUp, initial);
   const [password, setPassword] = useState("");
   const id = useId();
-  const t = words.signUp;
+  const t = words;
   if (state.step === "confirm-email" && state.values?.email) {
     return <ConfirmEmailPanel email={state.values.email} tone="success" message={state.ok} />;
   }
@@ -291,7 +314,7 @@ export function NotificationForm({
   words,
 }: {
   settings: NotificationValues;
-  words: Words["notifications"];
+  words: NotificationWords;
 }) {
   const [state, formAction] = useActionState(saveNotificationSettings, initial);
   const locale = useLocale();
@@ -355,7 +378,11 @@ export function NotificationForm({
           label={words.commercial}
           description={
             granted
-              ? words.commercialGranted(formatDay(granted, { form: "long", year: true, locale }))
+              ? fill(
+                  words.commercialGranted,
+                  "day",
+                  formatDay(granted, { form: "long", year: true, locale }),
+                )
               : words.commercialNone
           }
           defaultChecked={on("commercial", settings.commercial.opt_in)}
@@ -374,7 +401,7 @@ export function NotificationForm({
  * same words as next-kit's DeletionTerms, which the other websites show).
  * On /cuenta/eliminar and on the public /ayuda/eliminar-cuenta.
  */
-export function DeletionTerms({ words }: { words: Words["deletion"] }) {
+export function DeletionTerms({ words }: { words: DeletionTermsWords }) {
   return (
     <div className="flex flex-col gap-6" data-testid="deletion-terms">
       <div className="flex flex-col gap-2">
