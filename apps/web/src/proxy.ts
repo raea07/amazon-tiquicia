@@ -20,8 +20,9 @@ import { categoryRedirect, shopPathExists, shopPathOf } from "@/lib/shop-paths";
  *    is remembered in a cookie, and read for the bare home page alone: a
  *    visitor who chose English and types the shop's address gets /en.
  *
- * 2. An address of a product or category that does not exist is answered with
- *    the not-found page and the status 404 (an old address of a renamed
+ * 2. An address no page answers, and the address of a product, category or
+ *    shop that does not exist, is answered with the not-found page in the
+ *    address's language and the status 404 (an old address of a renamed
  *    category is answered with a permanent redirect to its new one). It has to happen here: those pages
  *    start sending their prepared shell immediately, and once a response has
  *    started its status can no longer change (it would be a "200" page that
@@ -36,6 +37,11 @@ export async function proxy(request: NextRequest) {
 
   const { locale, path, explicit } = splitLocale(pathname);
   const reading = request.method === "GET" || request.method === "HEAD";
+
+  // This proxy's own read of the not-found page (notFoundPage below).
+  if (path === NOT_FOUND_PATH && request.headers.get(NOT_FOUND_READ) === "1") {
+    return NextResponse.next();
+  }
 
   if (reading && explicit) {
     const to = request.nextUrl.clone();
@@ -54,7 +60,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to, 307);
   }
 
-  let inside = `/${locale}${path === "/" ? "" : path}`;
+  const inside = `/${locale}${path === "/" ? "" : path}`;
+  let missing = false;
   if (reading) {
     const shopPath = shopPathOf(path);
     if (
@@ -70,12 +77,18 @@ export async function proxy(request: NextRequest) {
         to.pathname = localePath(locale, `/c/${target}`);
         return NextResponse.redirect(to, 308);
       }
-      inside = `/${locale}${NOT_FOUND_PATH}`;
-    } else if (shopPath === "malformed" || (shopPath && !(await shopPathExists(shopPath)))) {
-      // An address no route answers: the framework serves the not-found page
-      // ([lang]/not-found.tsx) with the status 404, at the address requested.
-      inside = `/${locale}${NOT_FOUND_PATH}`;
+      missing = true;
+    } else if (
+      shopPath === "malformed" ||
+      (shopPath && !(await shopPathExists(shopPath))) ||
+      !isPage(path)
+    ) {
+      // An address no page answers: the shop's not-found page
+      // ([lang]/[...missing]), in the address's language, with the
+      // status 404, at the address requested.
+      missing = true;
     }
+    if (missing) return notFoundPage(request, locale);
   }
 
   // The session is refreshed as before, for the address without its language
@@ -110,6 +123,38 @@ export async function proxy(request: NextRequest) {
   return NextResponse.rewrite(target, { headers: rewritten });
 }
 
+/**
+ * The shop's not-found page in a language, as the answer to the address that
+ * was asked for, with the status 404 (and `noindex`). A rewrite cannot do it:
+ * the page behind a rewrite answers with its own status, and the framework's
+ * own 404 has no layout above the language segment (see
+ * [lang]/[...missing]/page.tsx). So the proxy reads the prepared page from the
+ * shop itself, as the browser asked for it (an HTML page or a navigation's
+ * data), and hands it on with the status 404.
+ */
+async function notFoundPage(request: NextRequest, locale: string): Promise<NextResponse> {
+  const headers = new Headers(request.headers);
+  headers.set(NOT_FOUND_READ, "1");
+  headers.delete("accept-encoding");
+  const page = await fetch(new URL(`/${locale}${NOT_FOUND_PATH}`, request.url), {
+    method: request.method === "HEAD" ? "HEAD" : "GET",
+    headers,
+    redirect: "manual",
+    cache: "no-store",
+  });
+  const answer = new Headers({
+    "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate",
+  });
+  for (const name of ["content-type", "vary"]) {
+    const value = page.headers.get(name);
+    if (value) answer.set(name, value);
+  }
+  return new NextResponse(page.body, { status: 404, headers: answer });
+}
+
+/** The header of the proxy's own read of the not-found page. */
+const NOT_FOUND_READ = "x-yuntera-not-found-read";
+
 /** The same rule next-kit's proxy uses: a link prefetched in the background is not the person asking. */
 function isPrefetch(request: NextRequest): boolean {
   return (
@@ -119,8 +164,50 @@ function isPrefetch(request: NextRequest): boolean {
   );
 }
 
-/** Deliberately not a route. Underscore-prefixed folders are never routes in the App Router. */
+/** Where the shop's not-found page lives in each language ([lang]/[...missing], prepared ahead). */
 const NOT_FOUND_PATH = "/_no-existe";
+
+/**
+ * Every address a page or a page-level route of the shop answers, in its
+ * Spanish form (the folders of src/app/[lang]; `:x` is one dynamic part).
+ * Any other address is not found here, before a page starts, so it gets the
+ * shop's not-found page and the status 404. A new page adds its line here.
+ */
+const PAGES = [
+  "/",
+  "/auth/confirm",
+  "/auth/salir",
+  "/ayuda",
+  "/ayuda/eliminar-cuenta",
+  "/buscar",
+  "/c/:x",
+  "/carrito",
+  "/comprobantes/:x",
+  "/comprobantes/:x/:x",
+  "/cuenta",
+  "/cuenta/casos",
+  "/cuenta/eliminar",
+  "/cuenta/notificaciones",
+  "/cuenta-eliminada",
+  "/ingresar",
+  "/p/:x",
+  "/pagar",
+  "/pedidos",
+  "/pedidos/:x",
+  "/pedidos/:x/pago/retorno",
+  "/prueba-de-errores",
+  "/reclamo",
+  "/recuperar",
+  "/recuperar/nueva",
+  "/reportar",
+  "/sistema-interno",
+  "/tienda/:x",
+  "/verificar",
+  "/zona",
+].map((page) => new RegExp(`^${page.replaceAll(":x", "[^/]+")}/?$`));
+
+/** True when some page of the shop answers this (Spanish-form) path. */
+const isPage = (path: string) => PAGES.some((page) => page.test(path));
 
 export const config = {
   // Skip static assets: they never need a session.

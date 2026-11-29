@@ -1,5 +1,6 @@
 import { isShopLocale, LOCALE_COOKIE, switchedPath } from "@yuntera/i18n";
-import { type NextRequest, NextResponse } from "next/server";
+import { serializeCookie } from "@yuntera/next-kit/proxy";
+import type { NextRequest } from "next/server";
 import { rememberShopperLanguage } from "@/lib/language";
 import { safeReturnPath } from "@/lib/session";
 
@@ -12,9 +13,13 @@ const ONE_YEAR = 365 * 24 * 60 * 60;
  * remembers the choice in a cookie that holds only the language (and, for a
  * signed-in shopper, in their profile), then opens `volver` in the chosen
  * language. `volver` goes through safeReturnPath, so it never leaves the
- * shop; a language other than the two opens the Spanish home page.
+ * shop; a language other than the two opens the Spanish home page and
+ * remembers nothing.
  *
- * Outside the `[lang]` segment and left alone by the proxy: it is not a page.
+ * The answer's Location is relative, so the browser stays on the host it came
+ * from (the server may know itself by another name, and the cookie is the
+ * browser's host's). Outside the `[lang]` segment and left alone by the
+ * proxy: it is not a page.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -22,17 +27,19 @@ export async function GET(request: NextRequest) {
   const locale = isShopLocale(chosen) ? chosen : "es";
   const back = switchedPath(safeReturnPath(searchParams.get("volver")), locale);
 
-  const response = NextResponse.redirect(new URL(back, request.url), 303);
+  const headers = new Headers({ location: back, "cache-control": "private, no-store" });
   if (isShopLocale(chosen)) {
-    response.cookies.set(LOCALE_COOKIE, locale, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: ONE_YEAR,
-    });
+    headers.append(
+      "set-cookie",
+      serializeCookie(LOCALE_COOKIE, locale, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: ONE_YEAR,
+      }),
+    );
     await rememberShopperLanguage(locale);
   }
-  response.headers.set("cache-control", "private, no-store");
-  return response;
+  return new Response(null, { status: 303, headers });
 }
