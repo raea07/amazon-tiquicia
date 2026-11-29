@@ -1,5 +1,6 @@
 "use client";
 
+import { cx, stepWithWeight } from "@yuntera/ui";
 import { type ReactNode, useEffect, useState } from "react";
 
 /**
@@ -17,8 +18,6 @@ import { type ReactNode, useEffect, useState } from "react";
 export const PENDING_ZONE_KEY = "yt-zona-pendiente";
 /** After this long the page stops waiting and shows what it has. */
 const GIVE_UP_MS = 10_000;
-
-export const ZONE_UPDATING = "Actualizando la fecha de entrega y el envío para su zona…";
 
 /** Called by the zone form as it sends the new postal code. */
 export function markZonePending(postalCode: string): void {
@@ -41,13 +40,41 @@ function pendingZone(): string | null {
   }
 }
 
+/**
+ * The line that says an update is coming (SISTEMA.md §11, loading): the
+ * words on band, and a turning ring only when motion is welcome.
+ */
+export function ZoneUpdating({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p
+      role="status"
+      className={cx(
+        "flex items-center gap-2 bg-(--yt-band) px-3 py-2 text-(--yt-ink)",
+        stepWithWeight("small", "font-semibold"),
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="inline-block size-4 shrink-0 rounded-(--yt-radius-round) border-2 border-current border-t-transparent motion-safe:animate-spin"
+      />
+      {children}
+    </p>
+  );
+}
+
 export function ZoneFreshness({
   postalCode,
+  updating,
   children,
+  className,
 }: {
   /** The postal code this copy of the page was drawn for. */
   postalCode: string;
+  /** «Actualizando la fecha de entrega y el envío para su zona…», from the page's words. */
+  updating: string;
   children: ReactNode;
+  className?: string;
 }) {
   const [waiting, setWaiting] = useState(false);
 
@@ -68,20 +95,11 @@ export function ZoneFreshness({
   }, [postalCode]);
 
   return (
-    <div aria-busy={waiting || undefined}>
-      {waiting ? (
-        <p
-          role="status"
-          className="mb-3 flex items-center gap-2 rounded-md bg-brand-soft px-3 py-2 text-sm font-semibold text-ink"
-        >
-          <span
-            aria-hidden="true"
-            className="inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
-          {ZONE_UPDATING}
-        </p>
-      ) : null}
-      <div className={waiting ? "opacity-50 transition-opacity" : undefined}>{children}</div>
+    <div aria-busy={waiting || undefined} className={className}>
+      {waiting ? <ZoneUpdating className="mb-3">{updating}</ZoneUpdating> : null}
+      <div className={waiting ? "opacity-50 motion-safe:transition-opacity" : undefined}>
+        {children}
+      </div>
     </div>
   );
 }

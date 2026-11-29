@@ -21,7 +21,7 @@ import {
   writeLocation,
 } from "@/lib/cart";
 import { safeReturnPath } from "@/lib/session";
-import { actionLocale } from "@/lib/words";
+import { actionLocale, actionWords } from "@/lib/words";
 
 const addSchema = z.object({
   offerId: z.uuid(),
@@ -33,12 +33,13 @@ export async function addToCart(_previous: ActionState, formData: FormData): Pro
     offerId: formData.get("offerId"),
     quantity: formData.get("quantity") ?? 1,
   });
-  if (!parsed.success) return { error: "Elija una cantidad válida." };
+  const words = (await actionWords()).catalogue;
+  if (!parsed.success) return { error: words.actions.invalidQuantity };
 
   const cart = await readCart();
   const existing = cart.find((line) => line.offerId === parsed.data.offerId);
   if (!existing && cart.length >= MAX_LINES) {
-    return { error: "Su carrito está lleno. Complete este pedido antes de agregar más productos." };
+    return { error: words.actions.cartFull };
   }
   const quantity = Math.min((existing?.quantity ?? 0) + parsed.data.quantity, MAX_UNITS_PER_LINE);
   const next: CartItem[] = existing
@@ -48,7 +49,7 @@ export async function addToCart(_previous: ActionState, formData: FormData): Pro
 
   if (formData.get("intent") === "buy")
     redirect(localePath(await actionLocale(), "/pagar") as Route);
-  return { ok: "Agregado al carrito." };
+  return { ok: words.product.added };
 }
 
 export async function setLocation(
@@ -57,7 +58,7 @@ export async function setLocation(
 ): Promise<ActionState> {
   const postalCode = String(formData.get("postalCode") ?? "");
   if (!/^[1-7]\d{4}$/.test(postalCode))
-    return { error: "Elija la provincia, el cantón y el distrito." };
+    return { error: (await actionWords()).catalogue.zone.invalid };
   await writeLocation(postalCode);
   redirect(
     localePath(

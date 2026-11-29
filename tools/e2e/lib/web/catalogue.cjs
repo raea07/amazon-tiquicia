@@ -21,7 +21,21 @@ const {
   mainText,
   hydrated,
 } = require("../kit.cjs");
-const { open, plainPath } = require("./shell.cjs");
+const { open, plainPath, LOCALE, shellWords } = require("./shell.cjs");
+
+// The catalogue's words in the run's language (SISTEMA.md §19.5), read from
+// the same module the shop uses (packages/i18n/src/web/catalogue), by path as
+// shell.cjs reads the shell's (no run-time import in those files).
+const I18N = `${__dirname}/../../../../packages/i18n/src`;
+const CATALOGUE_WORDS = {
+  es: require(`${I18N}/web/catalogue/es.ts`).es,
+  en: require(`${I18N}/web/catalogue/en.ts`).en,
+};
+/** The catalogue's words in the run's language: `words.product.addToCart`. */
+const words = CATALOGUE_WORDS[LOCALE];
+
+/** A literal piece of text as a regular expression. */
+const literal = (value) => new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 
 /** What the home page shows first: its title, main heading and how many product cards. */
 async function homeSummary(page) {
@@ -36,7 +50,7 @@ async function homeSummary(page) {
 const cardTitles = (page) =>
   page.getByRole("article").getByRole("heading", { level: 3 }).allInnerTexts();
 
-const buyBox = (page) => page.getByRole("complementary", { name: "Comprar" });
+const buyBox = (page) => page.getByRole("complementary", { name: words.product.buy });
 
 /** The product page's heading, its buy box and how many other offers and reviews it lists. */
 async function productSummary(page) {
@@ -44,11 +58,11 @@ async function productSummary(page) {
     heading: await page.getByRole("heading", { level: 1 }).innerText(),
     buyBox: await text(buyBox(page)),
     otherOffers: await page
-      .getByRole("region", { name: "Otras ofertas de este producto" })
+      .getByRole("region", { name: words.product.offersTitle })
       .getByRole("listitem")
       .count(),
     reviews: await page
-      .getByRole("region", { name: "Reseñas de quienes lo compraron" })
+      .getByRole("region", { name: words.product.reviewsTitle })
       .getByRole("listitem")
       .count(),
   };
@@ -58,8 +72,10 @@ async function productSummary(page) {
 async function addToCart(page, { quantity } = {}) {
   const box = buyBox(page);
   if (quantity) await field(box, "quantity").selectOption(String(quantity));
-  await button(box, "Agregar al carrito").click();
-  await settledText(box.getByRole("status"), /Agregado al carrito/, { what: "the buy box" });
+  await button(box, words.product.addToCart, true).click();
+  await settledText(box.getByRole("status"), literal(words.product.added), {
+    what: "the buy box",
+  });
 }
 
 /** The arrival date the product page's buy box gives now (opens the page, waits for the date). */
@@ -75,15 +91,26 @@ const resultTitles = (page) =>
   main(page).getByRole("article").getByRole("heading", { level: 3 }).allInnerTexts();
 
 /** The links to sub-categories a category page lists. */
-const subCategories = (page) => main(page).locator('a[href^="/c/"]').allInnerTexts();
+const subCategories = (page) =>
+  main(page)
+    .getByRole("navigation", { name: words.list.subcategories })
+    .getByRole("link")
+    .allInnerTexts();
 
 /** The options of the brand filter. */
 const brandOptions = (page) => field(page, "marca").locator("option").allInnerTexts();
 
 /** Chooses a brand in the filter (by its label) and applies it. */
 async function filterByBrand(page, label) {
+  // Under 900 px the filters wait behind «Filtrar y ordenar»: open them first.
+  if (!(await field(page, "marca").isVisible())) {
+    await main(page)
+      .getByRole("link", { name: literal(words.list.openFilters(0)) })
+      .first()
+      .click();
+  }
   await field(page, "marca").selectOption({ label });
-  await button(page, "Filtrar por marca").click();
+  await button(main(page), words.list.apply).click();
 }
 
 /** The brand the filter has chosen (its value). */
@@ -94,32 +121,42 @@ const brandFilterSummary = (page) => text(testid(page, "brand-filter-summary").f
 
 /** The reviews section of the product page, as one line. */
 const reviewsSection = (page) =>
-  text(page.getByRole("region", { name: "Reseñas de quienes lo compraron" }));
+  text(page.getByRole("region", { name: words.product.reviewsTitle }));
 
 /** The first product card that shows `name` (a product name from the seed), as one line. */
 const resultCard = (page, name) => text(withValue(main(page).getByRole("article"), name).first());
 
 /** Fills the report form and sends it. */
 async function sendReport(page, { reason, details, email }) {
-  await field(main(page), "reason", "select").selectOption(reason);
+  await main(page).locator(`input[name="reason"][value="${reason}"]`).check();
   await field(main(page), "details", "textarea").fill(details);
   await field(main(page), "email").fill(email);
-  await button(main(page), "Enviar el reporte").click();
+  await button(main(page), words.report.send).click();
 }
 
-/** The report form's reason, as chosen. */
-const reportReason = (page) => field(main(page), "reason", "select").inputValue();
+/** The report form's reason, as chosen (the value of the chosen row, "" when none). */
+const reportReason = (page) =>
+  main(page)
+    .locator('input[name="reason"]:checked')
+    .first()
+    .inputValue()
+    .catch(() => "");
 
 /** From a product page, «Reportar un problema», and waits for the form. */
 async function openReport(page) {
-  await link(main(page), "Reportar un problema").click();
+  await link(main(page), words.product.report).click();
   await page.waitForURL((u) => plainPath(u) === "/reportar");
-  await field(main(page), "reason", "select").waitFor();
+  await field(main(page), "reason", "input").waitFor();
 }
 
 /** From a product page, the link to choose the delivery zone; waits for /zona. */
 async function openZoneChooser(page) {
-  await main(page).locator('a[href^="/zona?siguiente="]').first().click();
+  // The buy box's «Elija su zona para confirmar la fecha», or the zone notice's «Elegir otra zona».
+  await main(page)
+    .getByRole("link", { name: words.product.chooseZone })
+    .or(main(page).getByRole("link", { name: shellWords.zone.action }))
+    .first()
+    .click();
   await page.waitForURL((u) => plainPath(u) === "/zona");
   await hydrated(page);
 }
@@ -142,9 +179,9 @@ async function chooseOtherDistrict(page) {
 }
 
 /** «Usar esta zona». */
-const useZone = (page) => button(main(page), "Usar esta zona").click();
+const useZone = (page) => button(main(page), words.zone.save).click();
 
-const ZONE_UPDATING = "Actualizando la fecha de entrega y el envío para su zona";
+const ZONE_UPDATING = words.zone.updating.replace(/…$/, "");
 
 /** Waits for the notice that the date and price are being updated for the zone. */
 const waitForZoneUpdating = (page, timeout) =>
@@ -163,14 +200,17 @@ async function waitForZoneUpdated(page, timeout = 15000) {
 
 /** Waits until the product page shows its delivery price; tells whether it still asks for a zone. */
 async function zoneApplied(page) {
-  await settledText(main(page), /Envío ₡/, { what: "the product page" });
-  return !(await mainText(page)).includes("Elija su zona para confirmar la fecha");
+  // «Envío ₡» / «Shipping ₡»: the shipping sentence with its amount.
+  await settledText(main(page), literal(words.product.shipping("₡").replace(/\.$/, "")), {
+    what: "the product page",
+  });
+  return !(await mainText(page)).includes(words.product.chooseZone);
 }
 
 /** How many values the page marks as being updated. */
 const busyValues = (page) => main(page).locator('[aria-busy="true"]').count();
 
-const otherOffers = (page) => page.getByRole("region", { name: "Otras ofertas de este producto" });
+const otherOffers = (page) => page.getByRole("region", { name: words.product.offersTitle });
 
 /** The other offers of a product page, as one line. */
 const otherOffersText = (page) => text(otherOffers(page));
@@ -184,7 +224,7 @@ const shopOfferArrival = (page, shop) =>
     ).first(),
   );
 
-const aboutShop = (page) => page.getByRole("region", { name: "Sobre la tienda" });
+const aboutShop = (page) => page.getByRole("region", { name: words.shop.about });
 
 /** A shop's public page: its description, how many bold marks it renders, whether its logo loaded and what it sells. */
 async function shopPage(page) {
@@ -195,7 +235,7 @@ async function shopPage(page) {
       .locator("header img")
       .first()
       .evaluate((img) => img.complete && img.naturalWidth > 0),
-    products: await text(main(page).getByRole("region", { name: "Lo que vende" })),
+    products: await text(main(page).getByRole("region", { name: words.shop.products })),
   };
 }
 
@@ -209,7 +249,10 @@ async function openShopFromOffer(page, shop, slug) {
   await page.waitForURL((u) => plainPath(u) === `/tienda/${slug}`);
 }
 
-const galleryOf = (page) => main(page).getByRole("region", { name: "Fotos de" }).first();
+const galleryOf = (page) =>
+  main(page)
+    .getByRole("region", { name: words.product.gallery.label("").trim() })
+    .first();
 
 /** Alternative texts of the gallery's photos, in order, and whether each loaded. */
 const galleryPhotos = (page) =>
@@ -239,7 +282,8 @@ async function nextPhotoByKeyboard(page) {
 }
 
 /** Chooses a photo by its thumbnail («Ver foto n»). */
-const showPhoto = (page, n) => button(main(page), `Ver foto ${n}`).click();
+const showPhoto = (page, n) =>
+  button(main(page), words.product.gallery.show(n, "").replace(/:\s*$/, "")).click();
 
 /** The address of a search result's picture (the result by its title, data). */
 const resultPictureSrc = (page, title) =>
@@ -252,10 +296,11 @@ const resultPictureSrc = (page, title) =>
 /** Opens a category page. */
 const openCategory = (page, slug) => open(page, `/c/${slug}`);
 
-const breadcrumb = (page) => page.getByRole("navigation", { name: "Ruta" });
+const breadcrumb = (page) =>
+  page.getByRole("navigation", { name: shellWords.breadcrumb.label, exact: true });
 
 /** The breadcrumb's «Inicio» (for its size). */
-const breadcrumbHome = (page) => link(breadcrumb(page), "Inicio");
+const breadcrumbHome = (page) => link(breadcrumb(page), shellWords.breadcrumb.home);
 
 /** The breadcrumb's second link, the parent category (for its size). */
 const breadcrumbParent = (page) => breadcrumb(page).getByRole("link").nth(1);
@@ -264,6 +309,7 @@ const breadcrumbParent = (page) => breadcrumb(page).getByRole("link").nth(1);
 const breadcrumbLine = (page) => breadcrumb(page).getByRole("list").first();
 
 module.exports = {
+  catalogueWords: words,
   homeSummary,
   cardTitles,
   buyBox,
