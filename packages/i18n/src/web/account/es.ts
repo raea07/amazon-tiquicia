@@ -49,7 +49,7 @@ export const es = {
     email: "Correo electrónico",
     password: "Contraseña",
     rulesLabel: "Requisitos de la contraseña",
-    ruleLength: (min: number) => `Al menos ${min} caracteres.`,
+    ruleLength: (min: number) => `Al menos ${min}\u00a0caracteres.`,
     ruleGuess: "Que no sea su correo ni una palabra fácil de adivinar.",
     ruleMet: " Cumple.",
     ruleNotMet: " Todavía no cumple.",
@@ -158,7 +158,7 @@ export const es = {
     signingOut: "Saliendo…",
     deleteTitle: "Eliminar su cuenta",
     deleteBody:
-      "Borramos sus datos personales. Los comprobantes se guardan 5 años porque la ley lo pide.",
+      "Borramos sus datos personales. Los comprobantes se guardan 5\u00a0años porque la ley lo pide.",
     deleteLink: "Eliminar mi cuenta",
     failedTitle: "No pudimos abrir su cuenta",
     failedBody: "No es culpa suya. Intente de nuevo en un momento.",
@@ -262,7 +262,7 @@ export const es = {
     deleteLink: "Eliminar mi cuenta",
     forgotLink: "Olvidé mi contraseña",
     byEmail: (email: string) =>
-      `Si no puede ingresar ni recuperar el acceso a su correo, escríbanos a ${email} desde la dirección de su cuenta y lo hacemos por usted en un plazo de 10 días hábiles. No hay ningún costo.`,
+      `Si no puede ingresar ni recuperar el acceso a su correo, escríbanos a ${email} desde la dirección de su cuenta y lo hacemos por usted en un plazo de 10\u00a0días hábiles. No hay ningún costo.`,
     waitTitle: "Cuándo hay que esperar",
     waitIntro:
       "No podemos eliminar una cuenta mientras tenga algo pendiente que la necesita. La pantalla le dice cuál es y qué hacer:",
@@ -305,12 +305,12 @@ export const es = {
       title: "Devoluciones y garantía",
       withdrawalName: "Derecho de retracto:",
       withdrawal:
-        "tiene 8 días hábiles desde que recibe su compra para devolverla sin dar explicaciones. La ley cuenta ese plazo desde la compra; nosotros lo contamos desde la entrega, que nunca es menos.",
+        "tiene 8\u00a0días hábiles desde que recibe su compra para devolverla sin dar explicaciones. La ley cuenta ese plazo desde la compra; nosotros lo contamos desde la entrega, que nunca es menos.",
       refundName: "Reembolso:",
       refund: (time: string) => `en un máximo de ${time}, por el mismo medio con el que pagó.`,
       warrantyName: "Garantía:",
       warranty:
-        "todo producto tiene al menos 30 días hábiles de garantía por ley. Muchos vendedores ofrecen más; se indica en cada producto.",
+        "todo producto tiene al menos 30\u00a0días hábiles de garantía por ley. Muchos vendedores ofrecen más; se indica en cada producto.",
       exceptions:
         "No aplica el retracto a productos perecederos o de uso personal ya abiertos, ni a los hechos a la medida.",
       how: "Solicite la devolución desde la página de su pedido.",

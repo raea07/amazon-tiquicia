@@ -41,7 +41,7 @@ export const en: Messages<typeof es> = {
     email: "Email",
     password: "Password",
     rulesLabel: "Password requirements",
-    ruleLength: (min: number) => `At least ${min} characters.`,
+    ruleLength: (min: number) => `At least ${min}\u00a0characters.`,
     ruleGuess: "Not your email address and not a word that is easy to guess.",
     ruleMet: " Done.",
     ruleNotMet: " Not yet.",
@@ -142,7 +142,7 @@ export const en: Messages<typeof es> = {
     signingOut: "Signing out…",
     deleteTitle: "Delete your account",
     deleteBody:
-      "We erase your personal data. Tax documents are kept for 5 years because the law requires it.",
+      "We erase your personal data. Tax documents are kept for 5\u00a0years because the law requires it.",
     deleteLink: "Delete my account",
     failedTitle: "We could not open your account",
     failedBody: "It is not your fault. Please try again in a moment.",
@@ -239,7 +239,7 @@ export const en: Messages<typeof es> = {
     deleteLink: "Delete my account",
     forgotLink: "I forgot my password",
     byEmail: (email: string) =>
-      `If you cannot sign in or get back into your email, write to us at ${email} from your account's address and we will do it for you within 10 working days. There is no cost.`,
+      `If you cannot sign in or get back into your email, write to us at ${email} from your account's address and we will do it for you within 10\u00a0working days. There is no cost.`,
     waitTitle: "When you have to wait",
     waitIntro:
       "We cannot delete an account while something pending still needs it. The screen tells you what it is and what to do:",
@@ -279,12 +279,12 @@ export const en: Messages<typeof es> = {
       title: "Returns and warranty",
       withdrawalName: "Right of withdrawal:",
       withdrawal:
-        "you have 8 working days from when you receive your purchase to return it without giving reasons. The law counts that period from the purchase; we count it from the delivery, which is never less.",
+        "you have 8\u00a0working days from when you receive your purchase to return it without giving reasons. The law counts that period from the purchase; we count it from the delivery, which is never less.",
       refundName: "Refund:",
       refund: (time: string) => `within ${time} at most, by the same method you paid with.`,
       warrantyName: "Warranty:",
       warranty:
-        "every product has at least 30 working days of warranty by law. Many sellers offer more; it is stated on each product.",
+        "every product has at least 30\u00a0working days of warranty by law. Many sellers offer more; it is stated on each product.",
       exceptions:
         "Withdrawal does not apply to perishable products, personal-use products already opened, or made-to-measure ones.",
       how: "Ask for the return from your order's page.",
