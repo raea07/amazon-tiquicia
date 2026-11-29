@@ -176,8 +176,11 @@ async function CartLink() {
   const { header } = words.shell;
   return (
     <Link href="/carrito" className={headerLink}>
-      <Icon name="carrito" className="hidden desk:block" />
-      <span>{header.cart}</span>
+      {/* Under 360 px the word gives way to the cart's icon, so row 1 holds
+          the lockup, «Ingresar» and the cart in both languages (§6: the
+          header stays 2 rows). The word stays in the link's name. */}
+      <Icon name="carrito" className="hidden max-narrow:block desk:block" />
+      <span className="max-narrow:sr-only">{header.cart}</span>
       <CountBadge count={units} label={header.cartCount(units)} />
     </Link>
   );
