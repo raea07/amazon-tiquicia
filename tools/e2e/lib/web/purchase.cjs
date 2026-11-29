@@ -99,7 +99,11 @@ async function checkoutSignedOut(page, slug, email, password = PASSWORD) {
 async function confirmRefusedForUnpaid(page) {
   await choosePayment(page, "sinpe_movil");
   await confirmOrder(page);
-  await kit.waitForMessage(main(page), "varios pedidos esperando el pago", { roles: "alert" });
+  // packages/db's too_many_unpaid_orders message in the run's language (that
+  // module has run-time imports, so plain Node cannot load it here).
+  const unpaid =
+    LOCALE === "en" ? "several orders waiting for payment" : "varios pedidos esperando el pago";
+  await kit.waitForMessage(main(page), unpaid, { roles: "alert" });
   return alertText(page);
 }
 
