@@ -46,7 +46,7 @@
   "peerDependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -56,7 +56,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",
