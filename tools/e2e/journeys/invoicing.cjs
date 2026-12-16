@@ -26,9 +26,10 @@ const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 
 // The readable sheet shows every amount rounded to the céntimo (two decimals
 // only when there are céntimos), and its lines add up to its totals.
-const AMOUNT = "₡(-?[\\d\\u202f]+(?:,\\d+)?)";
+// Thousands are grouped by U+202F, which the page's text may read as a space.
+const AMOUNT = "₡(-?\\d{1,3}(?:[\\u202f ]\\d{3})*(?:,\\d+)?)";
 const centimos = (shown) => {
-  const [units, cents = ""] = shown.replace(/\u202f/g, "").split(",");
+  const [units, cents = ""] = shown.replace(/[\u202f ]/g, "").split(",");
   return Number(units) * 100 + Number(cents.padEnd(2, "0"));
 };
 const amountsAfter = (text, label) =>
