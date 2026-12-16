@@ -2,7 +2,7 @@
 
 **Stage 2 of the Carreta rebuild, first part, the shopper website, was
 built from 28 November to 16 December 2026 and joined on one branch on 16
-December 2026** (decisions 76 to 82). Every page of the shop (`apps/web`) is
+December 2026** (decisions 76 to 83). Every page of the shop (`apps/web`) is
 rebuilt in the Carreta look: the header (a closed header on checkout and
 sign-in), the achiote delivery strip, the footer, the home page, search and
 categories, the product page, the shop page, the zone and report pages, the
@@ -23,37 +23,48 @@ not-found page in their language. The service hours say «los sábados de 8
 a. m. al mediodía» on the shop, the phone app's Ayuda and the console report
 (D58). Migration `085100` is in: `update_profile` without a language keeps
 the stored one, `set_locale` sets it, and a shopper's code is masked anywhere
-inside a run of digits. Still Spanish on an English page: the sign-up
-confirmation and password-recovery steps drawn by `packages/next-kit` («Revise
-su correo», «Abra el enlace…»), next-kit's error page, the district picker's
-labels, the second-step and «session ended» addresses (they lead to Spanish
+inside a run of digits. The error page is the shop's own, in the page's
+language, with its title as the h1. Still Spanish on an English page: the
+account forms drawn by `packages/next-kit` (password recovery and the new
+password, e-mail links and codes after a sign-up, the password change on «Mi
+cuenta», the deletion confirmation and the second step); an English page
+says so in English above each and marks it Spanish (decision 83). Also still
+Spanish: the district picker's labels, the second-step and «session ended» addresses (they lead to Spanish
 pages), and the fiscal documents, Hacienda, SINPE Móvil and CABYS as the
 specification keeps them. Not built, because no database read exists: «Quién
 le vende» on the home page, «Reportar esta tienda», the reported item's row on
 the report form, the price and rating filters, and the strip's cut-off hour
-from the database (decision 81). Verified in lane 12 on 16 December 2026:
-lint (0 errors), typecheck (21 of 21), the 52 SQL suites, the database
-client's tests twice (45 files, 254 tests, including the store build
-3f251c3's own client against the new database), all 36 browser journeys in
-Spanish (the new journey `language` among them), 6 journeys in English (`E2E_LOCALE=en`: web,
-status-codes, language, product-photos, closure-single-day and listing-edit;
-console-catalogue passes all but one console check), the 7 phone journeys of the shopper app through its
-web export, the selector, word and touch-target guards, the web ratchet at 0
-for every pattern, and the compare page (35 of 35 pairs). Measured on 14
-pages in both languages: no sideways scroll at 390, 1280, and 320 px with
-200 % text (emulated by doubling each element's text size), one h1 on each;
-the header is 119 px tall at 320 and 390 px and 122 px at 1280 px; 25 Tab
-stops from the top of the home page at 390 px leave no focused control under
-the header. Not passing in English yet: web-followups, account-deletion,
-password-reset and notifications (the next-kit steps above, and a shared
-sign-in helper of the journeys that presses «Ingresar»), and the journeys
-that compare Spanish words of the console or of order histories. Not
-passing: four tests of the shopper phone app (`report`, `wording`,
-`brand-filter`, `cart-wording`) still read the website's old page files for
-Spanish words; they must read `packages/i18n` instead (that app is another
-job). Not checked: a real phone or tablet, a screen reader, a browser's own
-text-size setting, real payments, search engines, and the hosted preview,
-which still runs the web apps of `e7e8cd1` and does not have migration
+from the database (decision 81). Verified in lane 12 on 16 December 2026,
+after the fixes of the outside checks: lint (0 errors), typecheck (21 of
+21), the unit tests of every package but the shopper phone app (17 of 18
+tasks; `packages/i18n` 4 files, 36 tests, now refusing Spanish words in
+every area of the shop's English), all 36 browser journeys in Spanish (and
+`error-reports` again with the stand-in tracker), 6 of
+11 shop journeys in English (`E2E_LOCALE=en`: web, status-codes, language,
+product-photos, closure-single-day and listing-edit), the selector, word
+and touch-target guards, the web ratchet at 0 for every pattern, and the
+compare page (35 of 35 pairs). No SQL changed in that round; the 52 SQL
+suites, the database client's tests twice (45 files, 254 tests, including
+the store build 3f251c3's own client against the new database) and the 7
+phone journeys of the shopper app passed in the same lane earlier that
+day. Measured in both languages: no sideways scroll at 390 and 1280 px, nor
+at 320 px with the browser's own text size at 200 % on eight pages (home,
+two product pages, search, cart, sign-in, recovery, Ayuda; checked by the
+`language` journey); one h1 on each of 14 pages and on the error page; the
+header is 119 px tall at 320 and 390 px and 122 px at 1280 px; 25 Tab stops
+from the top of the home page at 390 px leave no focused control under the
+header. Not passing in English yet: web-followups, account-deletion,
+password-reset and notifications (the next-kit forms above, and a shared
+sign-in helper of the journeys that presses «Ingresar»), and
+console-catalogue (all but one console check: «the author is not told
+why»). Not passing: four tests of the shopper phone app (`report`,
+`wording`, `brand-filter`, `cart-wording`) still read the website's old
+page files for Spanish words, so `pnpm test` fails until that app's owner
+points them at `packages/i18n` (that app is another job). Not checked: a
+real phone or tablet, a screen reader, real payments, search engines, the
+frame-level error page (`global-error.tsx`, drawn only when the shop's
+frame itself fails), and the hosted preview, which still runs the web apps
+of `e7e8cd1` and does not have migration
 `085100`. The shopper phone app and the messages are still in the earlier
 look and in Spanish only; they are the next parts of stage 2.
 

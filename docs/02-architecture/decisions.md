@@ -2900,3 +2900,31 @@ stored name never changes.
 
 **Consequences.** The reference's price, rating and multi-brand filters are
 not built: the database search takes one brand and no price range.
+
+## 83. English pages mark what is still Spanish, and the shop draws its own error page
+
+**Context.** Two outside checks of the shop in English found Spanish on
+English pages: next-kit's account forms (recovery, new password, e-mail
+links and codes, password change, deletion, the second step) and next-kit's
+error screen, which also titled the page with an h2. next-kit's account
+actions are not exported, so the shop cannot redraw those forms without a
+change in that package.
+
+**Decision.** The shop draws its error pages itself (`error.tsx`,
+`global-error.tsx`, `components/shell/error-screen.tsx`) from its shell
+words, in the language of the address, with the title as the h1 (T14); it
+still reports through next-kit's `useReportError`. Until next-kit takes
+words, each of its account forms on an English page sits in `KeptSpanish`:
+an English note says the form is still Spanish only, and the form is marked
+`lang="es-CR"` (WCAG 3.1.2). The sign-up and unconfirmed sign-in step shows
+the shop's English answer on its own, above the marked Spanish panel. The
+legal line says «Yuntera (company being formed)» in English; «entidad en
+formación» is a description, not a name. A product card's target is the
+whole card, through its name link's stretched `::after` (§5.7); the name
+link's own box is one or two lines of text (43 px for two lines) and is not
+a separate target.
+
+**Consequences.** English is not complete until next-kit's account forms
+take words (STATUS.md). The product page shows the rating as words («3 de
+5») without the decorative stars of `producto.html` until `packages/ui`
+exports its star drawing (`RatingStars`).
