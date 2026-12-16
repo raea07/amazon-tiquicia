@@ -12,6 +12,8 @@
 #   tools/dev/stack.sh api [lane]             database + API only (enough for most tests)
 #   tools/dev/stack.sh env [lane]             print the lane's settings as `export` lines
 #   tools/dev/stack.sh e2e [lane] [journey…]  run browser journeys against the lane
+#                                             (E2E_LOCALE=en: the shop in English;
+#                                             screenshots in .lane/<n>/screenshots-en)
 #   tools/dev/stack.sh down [lane]            stop what `up`/`api` started
 #   tools/dev/stack.sh status [lane]
 #   tools/dev/stack.sh native [lane] [app…]          web export of the native apps, served
@@ -107,6 +109,10 @@ print_native_env() {
 }
 
 print_env() {
+  # An English run of the journeys (E2E_LOCALE=en) keeps its screenshots
+  # apart, so they never replace the Spanish ones compare.mjs reads.
+  local shots="$STATE/screenshots"
+  [ "${E2E_LOCALE:-}" = "en" ] && shots="$STATE/screenshots-en"
   cat <<ENV
 export PG_DB_NAME=$DB_NAME
 export DATABASE_URL=$DB_URL
@@ -115,7 +121,7 @@ export API_URL=$API_URL
 export API_KEY=$API_KEY
 export SHOP_REFRESH_KEY=$REFRESH_KEY
 export AUTH_GUARD_KEY=$GUARD_KEY
-export E2E_SHOTS=$STATE/screenshots
+export E2E_SHOTS=$shots
 export NATIVE_SHOTS=$STATE/native-screenshots
 export NEXT_PUBLIC_SUPABASE_URL=$API_URL
 export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$API_KEY
