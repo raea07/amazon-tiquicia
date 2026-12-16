@@ -1,10 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { formatPrice } from "@yuntera/core";
+import { webWords } from "@yuntera/i18n";
 import { describe, expect, it } from "vitest";
 import { arrivalText, unavailableFooter, unavailableNote } from "./cart-wording";
 
-/** The website's cart page, whose words the app's cart repeats. */
-const webCart = readFileSync(join(__dirname, "../../../web/src/app/carrito/page.tsx"), "utf8");
+/** The website's cart page, which draws the words the app's cart repeats. */
+const webCart = readFileSync(
+  join(__dirname, "../../../web/src/app/[lang]/carrito/page.tsx"),
+  "utf8",
+);
+/** The website's cart words (packages/i18n/src/web/purchase/es.ts). */
+const webCartWords = webWords("es").purchase.cart;
 const flat = (text: string) => text.replace(/\s+/g, " ");
 
 const alternative = {
@@ -54,19 +61,55 @@ describe("a cart line that can no longer be bought", () => {
   });
 
   it("uses the website's words", () => {
-    const web = flat(webCart);
-    for (const phrase of [
-      "y ninguna otra tienda lo vende ahora. Quítelo para continuar con su compra.",
-      "se agotó.",
-      "ya no está a la venta.",
-      "La oferta que eligió ya no está a la venta.",
-      "lo vende a",
-      "(le quedan",
-      "Cambiar a la oferta de",
-      unavailableFooter(true),
-      unavailableFooter(false),
+    const words = webCartWords.unavailable;
+    const price = formatPrice(alternative.price_minor);
+    const body = (...args: Parameters<typeof unavailableNote>) =>
+      flat(unavailableNote(...args).body);
+    // Sold out, another shop sells it: «… se agotó. TecnoCasa lo vende a ₡19 900.»
+    expect(body({ title: "A", seller_name: "Tienda Sendero", available: 0 }, alternative, 2)).toBe(
+      flat(`${words.soldOut("Tienda Sendero")} ${words.otherSells("TecnoCasa", price)}.`),
+    );
+    // Off sale, and fewer left than the cart holds.
+    expect(body({ title: "A", seller_name: "Tienda Sendero", available: 4 }, alternative, 11)).toBe(
+      flat(
+        `${words.offSale("Tienda Sendero")} ${words.otherSells("TecnoCasa", price)}${words.otherLeft(10)}.`,
+      ),
+    );
+    // No shop name on the line.
+    expect(body({ title: "A", seller_name: null, available: 0 }, alternative, 1)).toBe(
+      flat(`${words.offSaleUnnamed} ${words.otherSells("TecnoCasa", price)}.`),
+    );
+    // Nobody else sells it, with and without the shop's name.
+    expect(body({ title: "A", seller_name: "Tienda Sendero", available: 0 }, null, 1)).toBe(
+      words.nobodyElse(words.gone("Tienda Sendero")),
+    );
+    expect(body({ title: null, seller_name: null, available: 0 }, null, 1)).toBe(
+      words.nobodyElse(words.goneUnnamed),
+    );
+    expect(unavailableNote({ title: null, seller_name: null, available: 0 }, null, 1).title).toBe(
+      words.unnamed,
+    );
+    expect(
+      unavailableNote({ title: "A", seller_name: "X", available: 0 }, alternative, 1).swapLabel,
+    ).toBe(words.swap("TecnoCasa"));
+    expect(unavailableFooter(true)).toBe(webCartWords.unavailableFooter.withOther);
+    expect(unavailableFooter(false)).toBe(webCartWords.unavailableFooter.withoutOther);
+    // And the cart page draws these words, not words of its own.
+    const page = flat(webCart);
+    for (const key of [
+      "unavailable.gone(",
+      "unavailable.goneUnnamed",
+      "unavailable.nobodyElse(",
+      "unavailable.soldOut(",
+      "unavailable.offSale(",
+      "unavailable.offSaleUnnamed",
+      "unavailable.otherSells(",
+      "unavailable.otherLeft(",
+      "unavailable.swap(",
+      "unavailableFooter.withOther",
+      "unavailableFooter.withoutOther",
     ]) {
-      expect(web, phrase).toContain(phrase);
+      expect(page, key).toContain(key);
     }
   });
 });

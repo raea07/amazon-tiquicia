@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { webWords } from "@yuntera/i18n";
 import { describe, expect, it } from "vitest";
 import { NOT_FOUND } from "./wording";
 
@@ -20,16 +21,29 @@ function sources(dir: string): string {
 }
 
 const app = sources(join(__dirname, ".."));
-const web = `${sources(join(__dirname, "../../../web/src"))} ${sources(
-  join(__dirname, "../../../../packages/next-kit/src"),
-)}`;
+/** The website: its code, the shared web kit, and its Spanish words. */
+const web = [
+  sources(join(__dirname, "../../../web/src")),
+  sources(join(__dirname, "../../../../packages/next-kit/src")),
+  ...["shell", "catalogue", "purchase", "orders", "account"].map((area) =>
+    flat(readFileSync(join(__dirname, `../../../../packages/i18n/src/web/${area}/es.ts`), "utf8")),
+  ),
+  // The account page shows this one as a notice: its title, then its body.
+  `${webWords("es").account.account.notServedTitle}. ${webWords("es").account.account.notServedBody}`,
+].join(" ");
 
 describe("what the app says when something is not there", () => {
   it("is the website's not-found page, for a product taken down too", () => {
-    const page = flat(readFileSync(join(__dirname, "../../../web/src/app/not-found.tsx"), "utf8"));
-    expect(page).toContain(`title="${NOT_FOUND.title}"`);
-    expect(page).toContain(NOT_FOUND.body);
-    expect(page).toContain(NOT_FOUND.action);
+    const page = flat(
+      readFileSync(join(__dirname, "../../../web/src/app/[lang]/not-found.tsx"), "utf8"),
+    );
+    const states = webWords("es").shell.states;
+    expect(states.notFoundTitle).toBe(NOT_FOUND.title);
+    expect(states.notFoundBody).toBe(NOT_FOUND.body);
+    expect(states.goHome).toBe(NOT_FOUND.action);
+    expect(page).toContain("title={shell.states.notFoundTitle}");
+    expect(page).toContain("body={shell.states.notFoundBody}");
+    expect(page).toContain("action={shell.states.goHome}");
   });
 
   it("says about a district we do not serve only what the website says", () => {

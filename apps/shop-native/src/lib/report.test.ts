@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { webWords } from "@yuntera/i18n";
 import { describe, expect, it } from "vitest";
 import { checkReport, REPORT_REASONS, REPORT_SENT, reportTarget } from "./report";
+
+/** The website's report words (packages/i18n/src/web/catalogue/es.ts). */
+const words = webWords("es").catalogue.report;
 
 const web = (path: string) =>
   readFileSync(join(__dirname, "../../../web/src", path), "utf8").replace(/\s+/g, " ");
@@ -14,11 +18,17 @@ describe("reporting a listing", () => {
   it("offers the website's reasons, in its words and order", () => {
     const page = web("components/report-form.tsx");
     const actions = web("app/report-actions.ts");
+    // The form lists the reasons in this order and labels each with its word.
+    const order = REPORT_REASONS.map(([value]) => `"${value}"`).join(", ");
+    expect(page).toContain(`const REASONS = [ ${order}, ] as const;`);
+    expect(page).toContain("title={words.reasons[value]}");
     for (const [value, label] of REPORT_REASONS) {
-      expect(page).toContain(`["${value}", "${label}"]`);
+      expect(words.reasons[value]).toBe(label);
       expect(actions).toContain(`"${value}"`);
     }
-    expect(actions).toContain(REPORT_SENT);
+    expect(Object.keys(words.reasons)).toEqual(REPORT_REASONS.map(([value]) => value));
+    expect(words.sent).toBe(REPORT_SENT);
+    expect(actions).toContain("return { ok: words.sent };");
   });
 
   it("reads the target from the link, as the website's page does", () => {
@@ -50,10 +60,12 @@ describe("reporting a listing", () => {
       error: "Revise el correo: debe tener la forma nombre@dominio.com.",
     });
     const actions = web("app/report-actions.ts");
-    expect(actions).toContain(
+    expect(words.emailRequired).toBe(
       "Escriba su correo para que podamos pedirle más datos si hace falta.",
     );
-    expect(actions).toContain("Revise el correo: debe tener la forma nombre@dominio.com.");
+    expect(words.emailInvalid).toBe("Revise el correo: debe tener la forma nombre@dominio.com.");
+    expect(actions).toContain("return { error: words.emailRequired, values };");
+    expect(actions).toContain("return { error: words.emailInvalid, values };");
   });
 
   it("sends what the API takes: trimmed, lower-case, empty as null", () => {
