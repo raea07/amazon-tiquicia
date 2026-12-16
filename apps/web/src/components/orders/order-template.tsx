@@ -229,9 +229,7 @@ function trackingStations(view: OrderView, words: Words, locale: Locale): RouteS
   };
   return order_.map((status, index) => {
     const position = allDone || index < current ? "done" : index === current ? "now" : "todo";
-    // A station still to come has no time: the arrival line under the route says it
-    // (ui RouteLine keeps a station time on one line, which a long date at 200 %
-    // text on a 320 px phone would push past the screen).
+    // A station still to come has no time: the arrival line under the route says it.
     const time = position === "todo" ? undefined : when(status);
     return {
       key: status,

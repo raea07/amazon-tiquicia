@@ -244,7 +244,11 @@ export interface RouteStation {
   stepLabel: string;
   /** §4.5: the position word above the station («Hecho», «Ahora», «Falta»), in every form. */
   positionWord?: string;
-  /** §4.5: the station's time, from core `formatDay`/`formatTime`. */
+  /**
+   * §4.5: the station's time, from core `formatDay`/`formatTime`. It wraps
+   * between words (between the day and the time); the time itself holds
+   * together by the no-break spaces core writes into it (§3 rule 8).
+   */
   time?: string;
   /** A link to the station (a stop's page). */
   href?: string;
@@ -403,7 +407,9 @@ export function RouteLine({
               </span>
             )}
             {station.time ? (
-              <span className={cx("block text-(--yt-ink-muted)", KEEP.nowrap)}>{station.time}</span>
+              // §3 rule 8: only the time is unbreakable (core writes it with
+              // no-break spaces); the line may break between the day and the time.
+              <span className={cx("block text-(--yt-ink-muted)", KEEP.words)}>{station.time}</span>
             ) : null}
           </li>
         );

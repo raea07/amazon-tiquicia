@@ -312,6 +312,33 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       await page.context().close();
     }
 
+    // The same, signed in, on a delivered order's page: its route line writes
+    // the day and the time of each station, which may break between the day
+    // and the time but never inside the time (§3 rule 8).
+    {
+      const delivered = sql(`select o.order_number from public.orders o
+        join auth.users u on u.id = o.user_id
+        where u.email = '${SHOPPER}' and o.status in ('delivered', 'completed')
+          and o.delivered_at is not null
+        order by o.order_number limit 1`);
+      check(delivered !== "", `the shopper has a delivered order (${delivered})`);
+      const page = await pageFor("es-CR", 320);
+      await go(page, `/ingresar?siguiente=${encodeURIComponent(`/pedidos/${delivered}`)}`);
+      await kit.fillSignIn(page, SHOPPER, PASSWORD);
+      await page.waitForURL((u) => new URL(u).pathname === `/pedidos/${delivered}`);
+      await frame.largeText(page);
+      for (const prefix of ["", "/en"]) {
+        await go(page, `${prefix}/pedidos/${delivered}`);
+        const font = await frame.bodyFontPx(page);
+        const over = await kit.overflowPx(page);
+        check(
+          font === 32 && over <= 0,
+          `320 px, 200 % text (${prefix ? "en" : "es"}) /pedidos/${delivered}: ${over} px over (text ${font} px)`,
+        );
+      }
+      await page.context().close();
+    }
+
     // The account forms that are still Spanish only (next-kit) say so in
     // English on an English page and are marked Spanish; a Spanish page
     // draws them as they are.
