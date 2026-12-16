@@ -668,6 +668,11 @@ select pg_temp.remember('returnable', (
   join auth.users u on u.id = o.user_id
   where u.email = 'comprador@yuntera.example' and o.status = 'delivered'
   order by o.placed_at, i.id limit 1));
+-- Its withdrawal window open today, however long ago the seed was loaded (the
+-- seed's orders keep the deadline of the day it ran; on a database seeded
+-- weeks ago it has passed). What is tested here is the blockers, not the window.
+update public.orders o set withdrawal_deadline = greatest(o.withdrawal_deadline, private.cr_local(now())::date)
+from public.order_items i where i.id = current_setting('t.returnable')::uuid and o.id = i.order_id;
 select pg_temp.login('comprador@yuntera.example', 'aal1');
 do $$
 declare b jsonb;
