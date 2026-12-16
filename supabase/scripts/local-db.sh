@@ -4,6 +4,8 @@
 #   local-db.sh up      start the system PostgreSQL if it is not running (dev machines)
 #   local-db.sh reset   drop and recreate the database, apply shim + migrations + seed
 #   local-db.sh test    run every file in supabase/tests against the database
+#   local-db.sh aged N  reset, move the seed's dates N days back (age-local-data.sh)
+#                       and run every suite, as on a database seeded N days ago
 #   local-db.sh psql    open a shell on the database
 #
 # Connection settings come from the environment so CI can point at a service container:
@@ -113,13 +115,22 @@ case "${1:-}" in
     exit "$failed"
     ;;
 
+  aged)
+    # The hosted test database was seeded once and is never reloaded: its
+    # suites run against data weeks old. This runs them that way here.
+    [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || { echo "usage: $0 aged <days>" >&2; exit 2; }
+    bash "${BASH_SOURCE[0]}" reset
+    bash "$ROOT/scripts/age-local-data.sh" "$2"
+    bash "${BASH_SOURCE[0]}" test
+    ;;
+
   psql)
     shift
     psql "$DB_URL" "$@"
     ;;
 
   *)
-    echo "usage: $0 {up|reset|test|psql}" >&2
+    echo "usage: $0 {up|reset|test|aged <days>|psql}" >&2
     exit 2
     ;;
 esac

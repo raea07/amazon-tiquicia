@@ -333,6 +333,25 @@ production.
 Each SQL suite runs inside a transaction that is rolled back, so the suites do
 not affect each other or the seed data.
 
+**Suites on old data.** Locally the suites always run just after a fresh
+seed, whose dates are relative to the moment it ran. The hosted test database
+was seeded once and is never reloaded, so there they meet data weeks or months
+old: deliveries long out of their payout hold, return windows closed, no sale
+in the last 30 days. A suite must not depend on the age of the seed: it
+prepares, inside its own transaction, the state it needs (a delivery date, a
+deadline, a recent sale) and works its expectations out from the data. To
+check that, `supabase/scripts/age-local-data.sh <days>` moves every date and
+timestamp of a local database (lane databases and `yuntera_local` only) back
+by that many days, with triggers off, as if it had been seeded that long ago;
+its header lists what it does not reproduce. One command resets, ages and
+runs every suite, on the lane whose variables are loaded. Run it for 25, 45
+and 120 days after changing a suite that reads dates:
+
+```bash
+eval "$(tools/dev/stack.sh env 9)"
+bash supabase/scripts/local-db.sh aged 45
+```
+
 The local shim deliberately copies Supabase's permissive defaults — `anon` and
 `authenticated` are granted everything on new tables in `public` — so that the
 access tests prove the migrations' own revokes and policies are what protect
