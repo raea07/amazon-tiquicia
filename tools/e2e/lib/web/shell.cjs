@@ -188,7 +188,38 @@ const footerComplaintHref = (page) =>
 const titleHeadings = (page, title) =>
   page.getByRole("heading", { level: 1, name: title, exact: true }).count();
 
+/**
+ * A full-page screenshot of a shop page as it reads from the top. A capture
+ * of the whole page draws the sticky header where the page is scrolled to,
+ * not at the top (a scrolled order page showed its title above an empty
+ * header row), so this goes back to the top first and waits until the
+ * header sits in its place.
+ */
+async function shopShot(page, path) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page
+    .getByRole("banner")
+    .first()
+    .evaluate(
+      (header) =>
+        new Promise((resolve) => {
+          const started = performance.now();
+          const settled = () =>
+            !header.hasAttribute("data-hidden") &&
+            Math.abs(header.getBoundingClientRect().top - header.offsetTop) < 1;
+          const wait = () =>
+            settled() || performance.now() - started > 2000
+              ? requestAnimationFrame(() => resolve())
+              : requestAnimationFrame(wait);
+          wait();
+        }),
+    )
+    .catch(() => undefined);
+  await page.screenshot({ path, fullPage: true });
+}
+
 module.exports = {
+  shopShot,
   titleHeadings,
   BASE,
   PASSWORD,

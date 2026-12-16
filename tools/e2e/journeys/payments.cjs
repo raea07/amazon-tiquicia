@@ -210,13 +210,10 @@ async function until(what, fn, seconds = 40) {
     (await web.pageText(sinpePhone)).includes("ONVO"),
     "and the shopper is told the bank shows ONVO",
   );
-  await sinpePhone.screenshot({
-    path: `${SHOTS}/p06-sinpe-instructions-phone.png`,
-    fullPage: true,
-  });
+  await web.shopShot(sinpePhone, `${SHOTS}/p06-sinpe-instructions-phone.png`);
   await until("the transfer to be confirmed", () => web.deliveryCodeShown(sinpePhone), 30);
   log("ok: SINPE Móvil confirmed by the gateway, with no one at Yuntera involved", sinpe);
-  await sinpePhone.screenshot({ path: `${SHOTS}/p07-sinpe-paid-phone.png`, fullPage: true });
+  await web.shopShot(sinpePhone, `${SHOTS}/p07-sinpe-paid-phone.png`);
 
   // ── 4. A transfer from another account, attached by finance ──────────────
   const other = await buy(shop, "sinpe_movil");

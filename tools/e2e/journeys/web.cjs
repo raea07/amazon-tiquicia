@@ -129,18 +129,18 @@ function othersDocument() {
   log("order h1:", orderHeading);
   log("stale pages kept hidden:", await web.hiddenHeadings(page));
   log("payment box:", (await web.paymentDue(page)).slice(0, 200));
-  await page.screenshot({ path: SHOTS + "/06-order-pending.png", fullPage: true });
+  await web.shopShot(page, `${SHOTS}/06-order-pending.png`);
 
   // 10. Simulate payment
   await web.simulatePayment(page);
   log("after payment header:", (await web.orderHeading(page)).slice(0, 120));
   log("PIN shown:", /^\d{4}$/.test(await web.deliveryPin(page)));
-  await page.screenshot({ path: SHOTS + "/07-order-paid.png", fullPage: true });
+  await web.shopShot(page, `${SHOTS}/07-order-paid.png`);
 
   // 11. Cart is empty afterwards; orders list
   await web.open(page, "/pedidos");
   log("orders listed:", await web.orderCount(page));
-  await page.screenshot({ path: SHOTS + "/07b-orders.png", fullPage: true });
+  await web.shopShot(page, `${SHOTS}/07b-orders.png`);
   log("cart badge:", await web.cartBadge(page));
 
   // 12. Someone else's order or document -> the same answer as one that does
