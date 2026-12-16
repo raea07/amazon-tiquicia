@@ -2936,8 +2936,10 @@ whole card, through its name link's stretched `::after` (§5.7); the name
 link's own box is one or two lines of text (43 px for two lines) and is not
 a separate target.
 
-**Consequences.** English is not complete until next-kit's account forms
-take words (STATUS.md). The product page shows the rating as words («3 de
+**Consequences.** English was not complete until next-kit's account forms
+took words. That interim state ended on 16 December 2026 (decision 86):
+`KeptSpanish`, its note and its styles are gone, and the forms are English
+on English pages. The product page shows the rating as words («3 de
 5») with the decorative stars of `producto.html` beside them: `packages/ui`
 exports its star drawing (`RatingStars`), hidden from assistive technology
 and shown at every width there (the product card still hides it under
@@ -2975,3 +2977,65 @@ focused control whose centre is covered.
 
 **Consequences.** The header's slide still runs when the page scrolls; only
 a focus change skips it.
+
+## 86. Shared account pieces take the page's language and a path builder
+
+**Context.** The shop reads in Spanish and English (decisions 76 and 77), but
+the account pages, forms, actions and helpers of `packages/next-kit` were
+Spanish only and redirected to Spanish addresses, so an English shopper who
+reset a password or deleted an account landed on Spanish pages (decision
+83's interim note). The seller centre, the console and the field app share
+the same pieces and must not change.
+
+**Decision.** Every shared page, form, action and helper takes a language,
+`"es" | "en"`, validated: anything else means Spanish, the default of every
+piece. Where it links or redirects it also takes a path builder
+(`(href) => localePath(locale, href)` in the shop), so Spanish addresses stay
+without a prefix and English ones get `/en`; redirect targets from a request
+still go through `safeReturnPath`, before and after the builder. The words
+live in `packages/i18n/src/shared/kit` (one Spanish and one English file of
+the same shape); next-kit reads them by relative path, so its dependencies
+do not change. An action takes its language from the shop proxy's
+`x-yuntera-locale` header, trusted only in the shop (`YUNTERA_APP` is
+`web`), and uses it for its words, its `packages/db` error messages and,
+through the builder, its addresses, including the e-mail links it asks Auth
+for (`/en/auth/confirm`). The other three apps pass nothing. The fiscal
+document sheet stays Spanish on an English page (SISTEMA §19.3), marked
+`lang="es-CR"`, and adds «(company ID)» after «Cédula jurídica»; every
+amount on the sheet is rounded to the céntimo, half away from zero from
+its exact digits, with two decimals only when there are céntimos. Each
+amount is rounded on its own: if that ever made the lines differ by one
+céntimo from a total, the totals still show what the document says, and no
+line is adjusted. The XML and the stored numbers keep Hacienda's five
+decimals.
+
+**Consequences.** Two tests prove the Spanish is unchanged: next-kit's
+Spanish markup of every piece equals the markup recorded before the change
+(only the h1 class that breaks long titles, SISTEMA §3 rule 6, was added),
+and every replaced Spanish literal is one of the kit's Spanish sentences.
+The journeys read the words of the page they are on (`kit.wordsOn`), so the
+same helper steps run on Spanish and English pages; the seller, staff and
+field pages are Spanish by their address. The account e-mails themselves
+(Auth's templates) are still Spanish; they move with the messages, the third
+part of stage 2. The seller and staff fiscal sheets also show amounts
+rounded to the céntimo now, which is a visible change in Spanish.
+
+## 87. After a password sign-in the shop remembers the account's language
+
+**Context.** The shop keeps the chosen language in an HttpOnly cookie
+(`yt_idioma`, decision 79) and, for a signed-in shopper, in the profile
+(`set_locale`). A shopper who chose English on one browser and signed in on
+another found the bare home page in Spanish.
+
+**Decision.** `passwordSignIn` takes an `afterSignIn` hook that runs with the
+new session's API after a right password (and before the second step). The
+shop passes one that reads `my_profile.locale` and writes `yt_idioma` with
+the same options as the language switch: HttpOnly, SameSite Lax, Secure in
+production, a year. A failure of the hook is logged and does not stop the
+sign-in. The seller centre, the console and the field app pass no hook.
+
+**Consequences.** The cookie still decides only the bare home page; every
+other address keeps its own language. A new account's profile starts in
+Spanish, so signing in from an English page does not turn the cookie to
+English until the shopper chooses English (the `account-english` journey
+checks both).

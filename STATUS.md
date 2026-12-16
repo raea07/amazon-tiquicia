@@ -32,14 +32,21 @@ English offer is a labelled region, and a focused control is never under the
 sticky header or the product page's buy bar (decision 85). The footer's
 language link works without scripts (it returns to the same page through the
 browser's same-site referrer). The product page draws the decorative rating
-stars beside the words («4,5 de 5»). Still Spanish on an English page: the
-account forms drawn by `packages/next-kit` (password recovery and the new
-password, e-mail links and codes after a sign-up, the password change on «Mi
-cuenta», the deletion confirmation and the second step); an English page
-says so in English above each and marks it Spanish (decision 83). Also still
-Spanish: the district picker's labels, the second-step and «session ended» addresses (they lead to Spanish
-pages), and the fiscal documents, Hacienda, SINPE Móvil and CABYS as the
-specification keeps them. Not built, because no database read exists: «Quién
+stars beside the words («4,5 de 5»). The account forms drawn by
+`packages/next-kit` are in the page's language since 16 December 2026
+(decision 86): recovery and the new password, e-mail links and codes after a
+sign-up, the password change on «Mi cuenta», the deletion confirmation, the
+second step and the district picker, with their answers and addresses
+(`/en/cuenta-eliminada`, `/en/recuperar/nueva`, `/en/verificar`, the e-mail
+links at `/en/auth/confirm`); the temporary Spanish-only notice of decision
+83 is gone. After a password sign-in the shop remembers the account's
+language in its HttpOnly cookie (decision 87). Still Spanish on an English
+page: the fiscal document sheet, marked Spanish, with «(company ID)» after
+«Cédula jurídica» (§19.3), Hacienda, SINPE Móvil and CABYS as the
+specification keeps them, the error drill page, place names, and the account
+e-mails themselves (they move with the messages). The fiscal sheet shows
+every amount rounded to the céntimo in every app («₡17 256,64», not
+«₡17 256,63717»); the XML keeps Hacienda's five decimals. Not built, because no database read exists: «Quién
 le vende» on the home page, «Reportar esta tienda», the reported item's row on
 the report form, the price and rating filters, the strip's cut-off hour
 from the database (decision 81), and the product card's unit price («₡1 456
@@ -62,11 +69,27 @@ product pages, search, cart, sign-in, recovery, Ayuda and a delivered order's
 page; checked by the `language` journey); one h1 on each of 14 pages and on
 the error page; the header is 119 px tall at 320 and 390 px and 122 px at
 1280 px; two full Tab rounds at 390 px on the home page, a product page and
-search leave no focused control covered (the `language` journey). Not
-passing in English yet: web-followups, account-deletion, password-reset and
-notifications (the next-kit forms above, and a shared sign-in helper of the
-journeys that presses «Ingresar»), and console-catalogue (all but one
-console check: «the author is not told why»). Not checked: a
+search leave no focused control covered (the `language` journey). Verified
+in lane 8 on 16 December 2026, after the shared account pieces took a
+language: lint (0 errors), typecheck (21 of 21), unit tests (18 of 18
+tasks), the database tests (52 suites) and `@yuntera/db` against the lane's
+database (254 tests), all 37 browser journeys in Spanish (36 in one full run;
+`system-health` failed there at «the seed has a document Hacienda accepted»
+as before and passed alone; `invoicing` failed on a check of its own new
+amount reading, fixed and passed alone), the 11 shop journeys in English
+together with the new `account-english` journey, 25 of 37 journeys in a full
+English run (`E2E_LOCALE=en`), the selector, word and touch-target guards,
+the compare page (35 of 35 pairs), `error-reports` with the stand-in
+tracker, and the 7 phone journeys of the shopper app. The account pages
+(sign-in, sign-up, recovery, new password, e-mail link, account, deletion,
+deleted) measured in both languages at 390 px, 1280 px and 320 px with text
+at 200 %: no sideways scroll, one h1, every field labelled, every control at
+least 44 px (48 measurements). Still failing in an English run, each at a
+Spanish sentence or word of a shop page that its journey writes as a literal
+(not a fault of the page): cancel-reasons, console-operations, followups,
+integrity, invoicing, invoicing-escaping, invoicing-states, order-followups,
+payments, seller-listings and wave8-followups; and support-cases, at the
+console's case note field, not explained yet. Not checked: a
 real phone or tablet, a screen reader, real payments, search engines, the
 frame-level error page (`global-error.tsx`, drawn only when the shop's
 frame itself fails), and the hosted preview, which still runs the web apps
