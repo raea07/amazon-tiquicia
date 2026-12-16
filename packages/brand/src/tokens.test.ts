@@ -49,12 +49,18 @@ describe("contrast (WCAG 2.2 AA)", () => {
   });
 });
 
+/** An app's root layout: the shop's sits under its language segment (app/[lang]). */
+const layoutOf = (appsDir: string, app: string) =>
+  [`${appsDir}${app}/src/app/[lang]/layout.tsx`, `${appsDir}${app}/src/app/layout.tsx`].find(
+    (file) => existsSync(file),
+  ) ?? `${appsDir}${app}/src/app/layout.tsx`;
+
 describe("theme colour", () => {
   it("each app's theme colour is its appThemeColor token (§15)", () => {
     const appsDir = fileURLToPath(new URL("../../../apps/", import.meta.url));
     for (const [app, token] of Object.entries(appThemeColor)) {
       expect(light[token], app).toMatch(/^#[0-9A-F]{6}$/);
-      const layout = readFileSync(`${appsDir}${app}/src/app/layout.tsx`, "utf8");
+      const layout = readFileSync(layoutOf(appsDir, app), "utf8");
       expect(layout, `${app} layout.tsx`).toContain(`themeColor: light[appThemeColor.${app}]`);
       const manifest = `${appsDir}${app}/src/app/manifest.ts`;
       if (existsSync(manifest)) {
@@ -70,9 +76,7 @@ describe("theme colour", () => {
   it("is read from here by every app, never typed into a layout or manifest", () => {
     const appsDir = fileURLToPath(new URL("../../../apps/", import.meta.url));
     const files = readdirSync(appsDir)
-      .flatMap((app) =>
-        ["layout.tsx", "manifest.ts"].map((file) => `${appsDir}${app}/src/app/${file}`),
-      )
+      .flatMap((app) => [layoutOf(appsDir, app), `${appsDir}${app}/src/app/manifest.ts`])
       .filter((file) => existsSync(file));
     expect(files.length).toBeGreaterThanOrEqual(4);
     for (const file of files) {

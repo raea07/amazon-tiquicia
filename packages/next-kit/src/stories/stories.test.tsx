@@ -14,8 +14,12 @@ import { SystemStories, type SystemStoriesProps } from "./book";
 vi.mock("server-only", () => ({}));
 
 const APPS = ["web", "seller", "ops", "field"] as const;
+// The shop's pages sit under its language segment (apps/web/src/app/[lang]).
 const pagePath = (app: string) =>
-  new URL(`../../../../apps/${app}/src/app/sistema-interno/page.tsx`, import.meta.url);
+  new URL(
+    `../../../../apps/${app}/src/app/${app === "web" ? "[lang]/" : ""}sistema-interno/page.tsx`,
+    import.meta.url,
+  );
 
 const render = (app: SystemStoriesProps["app"], locale: "es" | "en") =>
   renderToStaticMarkup(

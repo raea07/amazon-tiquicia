@@ -520,7 +520,7 @@ describe("the websites never write values into error messages", () => {
       "apps/ops/src/app/clientes/[id]/page.tsx",
       "apps/ops/src/app/salud/page.tsx",
       "apps/web/src/app/complaint-actions.ts",
-      "apps/web/src/app/reclamo/page.tsx",
+      "apps/web/src/app/[lang]/reclamo/page.tsx",
       "packages/db/src/areas/support-cases.ts",
       "packages/db/src/areas/system-health.ts",
       "packages/next-kit/src/version.ts",
