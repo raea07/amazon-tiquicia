@@ -1,11 +1,8 @@
 import { isShopLocale, LOCALE_COOKIE, localePath, switchedPath } from "@yuntera/i18n";
 import { serializeCookie } from "@yuntera/next-kit/proxy";
 import type { NextRequest } from "next/server";
-import { rememberShopperLanguage } from "@/lib/language";
+import { languageCookieOptions, rememberShopperLanguage } from "@/lib/language";
 import { safeReturnPath } from "@/lib/session";
-
-/** How long the choice is remembered: a year. */
-const ONE_YEAR = 365 * 24 * 60 * 60;
 
 /**
  * The language switch (owner decision D7 A): `/idioma?a=en&volver=/en/carrito`.
@@ -41,13 +38,8 @@ export async function GET(request: NextRequest) {
   if (isShopLocale(chosen)) {
     headers.append(
       "set-cookie",
-      serializeCookie(LOCALE_COOKIE, locale, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: ONE_YEAR,
-      }),
+      // Remembered for a year, HttpOnly (lib/language.ts).
+      serializeCookie(LOCALE_COOKIE, locale, languageCookieOptions),
     );
     await rememberShopperLanguage(locale);
   }

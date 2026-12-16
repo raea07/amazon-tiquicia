@@ -9,9 +9,8 @@ import { signOut } from "@/app/account-actions";
 import { ShopSubmit } from "@/components/shared/forms";
 import { LoadingBlocks } from "@/components/shared/states";
 import { ClosedHeader } from "@/components/shell/closed-header";
-import { KeptSpanish } from "@/components/shell/kept-spanish";
 import { signInUrl } from "@/lib/session";
-import { getLocale, getWords, wordsFor } from "@/lib/words";
+import { getLocale, getWords } from "@/lib/words";
 
 /**
  * The second step after the password (SISTEMA.md T13 verify step): the
@@ -64,9 +63,5 @@ async function Verify({ searchParams }: { searchParams: Promise<Query> }) {
   if (!security) redirect(signInUrl(returnTo, locale));
   if (security.aal === "aal2" || !security.factorId)
     redirect(localePath(locale, returnTo) as Route);
-  return (
-    <KeptSpanish locale={locale} note={wordsFor(locale).shell.language.keptSpanish}>
-      <SecondFactorForm returnTo={localePath(locale, returnTo)} />
-    </KeptSpanish>
-  );
+  return <SecondFactorForm returnTo={localePath(locale, returnTo)} locale={locale} />;
 }

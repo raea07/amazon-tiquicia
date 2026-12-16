@@ -7,6 +7,7 @@ import { FieldInput, FieldTextArea } from "@yuntera/ui";
 import { useActionState } from "react";
 import { saveAddress } from "@/app/address-actions";
 import { FormResult, ShopSubmit } from "@/components/shared/forms";
+import { useLocale } from "@/components/shell/locale";
 
 const initial: ActionState = {};
 
@@ -34,6 +35,7 @@ export function AddressForm({
   words: WebMessages["shell"]["address"];
 }) {
   const [state, action] = useActionState(saveAddress, initial);
+  const locale = useLocale();
   return (
     <form action={action} className="flex flex-col gap-6">
       <FormResult state={state} />
@@ -60,7 +62,7 @@ export function AddressForm({
         />
       </div>
 
-      <DistrictPicker districts={districts} defaultPostalCode={defaultPostalCode} />
+      <DistrictPicker districts={districts} defaultPostalCode={defaultPostalCode} locale={locale} />
 
       <FieldTextArea
         id="direccion-senas"
@@ -76,6 +78,7 @@ export function AddressForm({
         legend={words.pinLegend}
         explanation={words.pinExplanation}
         emptyHint={words.pinEmptyHint}
+        locale={locale}
       />
 
       <div>

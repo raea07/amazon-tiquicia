@@ -1,7 +1,7 @@
+import { localePath } from "@yuntera/i18n";
 import { ConfirmLinkPage } from "@yuntera/next-kit/account";
 import type { Metadata } from "next";
 import { ClosedHeader } from "@/components/shell/closed-header";
-import { KeptSpanish } from "@/components/shell/kept-spanish";
 import { getLocale, getWords } from "@/lib/words";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,15 +10,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Where the links in Yuntera's e-mails land; see ConfirmLinkPage (next-kit,
-// still Spanish only).
+// drawn in the page's language).
 export default async function Page({ searchParams }: PageProps<"/[lang]/auth/confirm">) {
-  const [{ shell }, locale] = await Promise.all([getWords(), getLocale()]);
+  const locale = await getLocale();
   return (
     <>
       <ClosedHeader back="shop" />
-      <KeptSpanish locale={locale} note={shell.language.keptSpanish}>
-        <ConfirmLinkPage searchParams={searchParams} />
-      </KeptSpanish>
+      <ConfirmLinkPage
+        searchParams={searchParams}
+        locale={locale}
+        path={(to) => localePath(locale, to)}
+      />
     </>
   );
 }

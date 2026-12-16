@@ -194,11 +194,6 @@ export const es = {
     english: "English",
     /** After the language in use. */
     current: "(el que usa ahora)",
-    /**
-     * Said on an English page above a form that is still Spanish only
-     * (next-kit's account forms); never shown on a Spanish page.
-     */
-    keptSpanish: "Este formulario todavía está solo en español.",
   },
   /** What a Server Action says when something failed that has no message of its own. */
   actions: {

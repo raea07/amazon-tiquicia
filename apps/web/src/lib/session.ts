@@ -28,7 +28,10 @@ export const signInUrl = (returnTo: string, locale: Locale) =>
 export async function requireViewer(returnTo: string): Promise<Viewer> {
   const locale = await getLocale();
   if (!(await getViewer())) redirectTo(signInUrl(returnTo, locale));
-  // The second step of an account that has one (next-kit) comes back to the
-  // address in the page's language; its own page is the account group's.
-  return kitRequireViewer(localePath(locale, returnTo));
+  // The second step of an account that has one (next-kit) is the page's
+  // /verificar, and comes back to the address in the page's language.
+  return kitRequireViewer(localePath(locale, returnTo), {
+    locale,
+    path: (to) => localePath(locale, to),
+  });
 }

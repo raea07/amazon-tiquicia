@@ -10,6 +10,44 @@
 
 const { settledText } = require("./settle.cjs");
 
+// The words these steps look for. Next-kit draws its account pieces in the
+// page's language (decision 86): Spanish everywhere, English on the shop's
+// /en pages. So a step reads the page's own address: on the shop (WEB_URL)
+// under /en it uses the English words of packages/i18n, the shop's own for
+// the sign-in page and the error page, next-kit's for its forms; on every
+// other page, and on the seller centre, the console and the field app in the
+// same run, the Spanish words. No run-time import in these files, so plain
+// Node loads them as they are.
+const I18N = `${__dirname}/../../../packages/i18n/src`;
+const { splitLocale, localePath } = require(`${I18N}/web/paths.ts`);
+const WORDS = Object.fromEntries(
+  ["es", "en"].map((locale) => [
+    locale,
+    {
+      kit: require(`${I18N}/shared/kit/${locale}.ts`)[locale],
+      account: require(`${I18N}/web/account/${locale}.ts`)[locale],
+      shell: require(`${I18N}/web/shell/${locale}.ts`)[locale],
+    },
+  ]),
+);
+const SHOP = new URL(process.env.WEB_URL || "http://127.0.0.1:3000").origin;
+
+/** The language of the page open now: English only on the shop's /en pages. */
+function pageLocale(page) {
+  try {
+    const url = new URL(page.url());
+    return url.origin === SHOP && splitLocale(url.pathname).locale === "en" ? "en" : "es";
+  } catch {
+    return "es";
+  }
+}
+
+/** The words for the page open now (see above). */
+const wordsOn = (page) => WORDS[pageLocale(page)];
+
+/** A site address in the language of the page open now: "/recuperar" → "/en/recuperar" on /en. */
+const pathOn = (page, path) => localePath(pageLocale(page), path);
+
 /** White space squashed, as the journeys compare texts. */
 const squash = (value) => value.replace(/\s+/g, " ").trim();
 
@@ -46,12 +84,13 @@ const testid = (scope, id) => scope.locator(`[data-testid="${id}"]`);
  */
 const withValue = (locator, value) => locator.filter({ hasText: value });
 
-/** The sign-in form of next-kit: e-mail, password, «Ingresar». */
+/** The sign-in form (next-kit's, or the shop's in its page's language): e-mail, password, «Ingresar». */
 async function fillSignIn(page, email, password) {
   const scope = main(page);
+  const submit = wordsOn(page).account.signIn.submit;
   await field(scope, "email").fill(email);
   await field(scope, "password").fill(password);
-  await button(scope, "Ingresar", true).click();
+  await button(scope, submit, true).click();
 }
 
 /** The error the sign-in form (or any form in main) shows, or null. */
@@ -206,6 +245,9 @@ module.exports = {
   withValue,
   fillSignIn,
   formError,
+  pageLocale,
+  wordsOn,
+  pathOn,
   mainText,
   heading,
   statusText,
@@ -293,46 +335,51 @@ module.exports.notificationSettings = notificationSettings;
 
 /** From the sign-in page, «Olvidé mi contraseña», and waits for /recuperar. */
 async function openForgotPassword(page) {
-  await link(main(page), "Olvidé mi contraseña").click();
-  await page.waitForURL((u) => new URL(u).pathname === "/recuperar");
+  const to = pathOn(page, "/recuperar");
+  await link(main(page), wordsOn(page).account.signIn.forgot).click();
+  await page.waitForURL((u) => new URL(u).pathname === to);
 }
 
 /** «Enviarme un enlace» for this address; returns the answer (status). */
 async function askResetLink(page, email) {
   await field(main(page), "email").fill(email);
-  await button(main(page), "Enviarme un enlace").click();
+  await button(main(page), wordsOn(page).kit.recovery.send).click();
   return text(main(page).getByRole("status").first());
 }
 
 /** «Enviarme un enlace» for this address, and waits for the code field. */
 async function askResetCode(page, email) {
   await field(main(page), "email").fill(email);
-  await button(main(page), "Enviarme un enlace").click();
+  await button(main(page), wordsOn(page).kit.recovery.send).click();
   await field(main(page), "code").waitFor();
 }
 
 /** «Continuar» on the page an e-mail link opens. */
-const continueFromLink = (page) => button(main(page), "Continuar", true).click();
+const continueFromLink = (page) =>
+  button(main(page), wordsOn(page).kit.links.recoveryButton, true).click();
 
 /** The password rules the new-password form shows. */
 const passwordRules = (page) =>
-  text(main(page).getByRole("list", { name: "Requisitos de la contraseña" }));
+  text(main(page).getByRole("list", { name: wordsOn(page).kit.password.rulesLabel }));
 
 /** Types the new password twice and saves it. */
 async function saveNewPassword(page, password, repeat = password) {
   await field(main(page), "password").fill(password);
   await field(main(page), "repeat").fill(repeat);
-  await button(main(page), "Guardar la contraseña nueva").click();
+  await button(main(page), wordsOn(page).kit.newPassword.save).click();
 }
 
 /** Types the 6-digit code and continues. */
 async function continueWithCode(page, code) {
   await field(main(page), "code").fill(code);
-  await button(main(page), "Continuar con el código").click();
+  await button(main(page), wordsOn(page).kit.recovery.continueWithCode).click();
 }
 
 /** How many «Pedir otro correo» links the page offers. */
-const askAgainLinks = (page) => main(page).getByRole("link", { name: "Pedir otro correo" }).count();
+const askAgainLinks = (page) =>
+  main(page)
+    .getByRole("link", { name: wordsOn(page).kit.newPassword.askAgain })
+    .count();
 
 /** Waits for the reset page's answer, whichever it is (a message, or the form). */
 const waitForResetAnswer = (page) =>
@@ -356,7 +403,8 @@ module.exports.pageText = (page) => text(page.locator("body"));
 
 // ── Two-step verification (next-kit account pages and forms) ───────────────
 
-const twoStep = (page) => main(page).getByRole("region", { name: "Verificación en dos pasos" });
+const twoStep = (page) =>
+  main(page).getByRole("region", { name: wordsOn(page).kit.secondFactor.title });
 
 /** The account page's two-step section, as one line. */
 const twoStepSection = (page) => text(twoStep(page));
@@ -366,32 +414,36 @@ const twoStepBadge = (page) => text(twoStep(page).locator("h2 + *").first());
 
 /** From the account page, «Activar la verificación», and waits for /dos-pasos. */
 async function openTwoStep(page) {
-  await link(main(page), "Activar la verificación").click();
-  await page.waitForURL((u) => new URL(u).pathname === "/dos-pasos");
+  const to = pathOn(page, "/dos-pasos");
+  await link(main(page), wordsOn(page).kit.secondFactor.activate).click();
+  await page.waitForURL((u) => new URL(u).pathname === to);
   await hydrated(page);
 }
 
 /** «Empezar» on /dos-pasos: returns the secret shown as text and the QR code's address. */
 async function startEnrolment(page) {
-  await button(main(page), "Empezar").click();
+  await button(main(page), wordsOn(page).kit.secondFactor.start).click();
   const secretBox = main(page).locator("[data-secret]").first();
   await secretBox.waitFor();
   return {
     secret: await secretBox.getAttribute("data-secret"),
-    qr: await main(page).getByRole("img", { name: "Código QR" }).first().getAttribute("src"),
+    qr: await main(page)
+      .getByRole("img", { name: wordsOn(page).kit.secondFactor.qrAlt, exact: true })
+      .first()
+      .getAttribute("src"),
   };
 }
 
 /** Types the authenticator's code and «Activar la verificación». */
 async function activateTwoStep(page, code) {
   await field(main(page), "code").fill(code);
-  await button(main(page), "Activar la verificación").click();
+  await button(main(page), wordsOn(page).kit.secondFactor.activate).click();
 }
 
 /** Types a code on /verificar and «Verificar». */
 async function verifyCode(page, code) {
   await field(main(page), "code").fill(code);
-  await button(main(page), "Verificar", true).click();
+  await button(main(page), wordsOn(page).kit.secondFactor.verify, true).click();
 }
 
 /** «Salir» in the header. */
@@ -455,6 +507,7 @@ async function trySignIn(page, email, password) {
   const form = main(page).locator("form").first();
   await field(form, "email").fill(email);
   await field(form, "password").fill(password);
+  const signInPage = pathOn(page, "/ingresar");
   await form.locator('button[type="submit"]').click();
   const outcome = await Promise.race([
     main(page)
@@ -462,7 +515,7 @@ async function trySignIn(page, email, password) {
       .first()
       .waitFor()
       .then(() => "alert"),
-    page.waitForURL((u) => new URL(u).pathname !== "/ingresar").then(() => "in"),
+    page.waitForURL((u) => new URL(u).pathname !== signInPage).then(() => "in"),
   ]);
   if (outcome === "in") return null;
   return text(main(page).getByRole("alert").first());
@@ -474,7 +527,7 @@ const signInEmailTyped = (page) => field(main(page), "email").inputValue();
 /** Asks for a reset e-mail on the page open now; returns the answer (status or alert). */
 async function askResetAnswer(page, email) {
   await field(main(page), "email").fill(email);
-  await button(main(page), "Enviarme un enlace").click();
+  await button(main(page), wordsOn(page).kit.recovery.send).click();
   const answer = main(page).locator('[role="status"], [role="alert"]').first();
   await answer.waitFor();
   return text(answer);
@@ -486,14 +539,16 @@ async function askResetAnswer(page, email) {
  * previous try looks the same.
  */
 async function tryResetCode(page, code) {
+  const recovery = pathOn(page, "/recuperar");
+  const newPassword = pathOn(page, "/recuperar/nueva");
   await field(main(page), "code").fill(code);
   const answered = page.waitForResponse(
-    (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/recuperar",
+    (r) => r.request().method() === "POST" && new URL(r.url()).pathname === recovery,
   );
-  await button(main(page), "Continuar con el código").click();
+  await button(main(page), wordsOn(page).kit.recovery.continueWithCode).click();
   const response = await answered;
   if (response.headers()["x-action-redirect"]) {
-    await page.waitForURL((u) => new URL(u).pathname === "/recuperar/nueva");
+    await page.waitForURL((u) => new URL(u).pathname === newPassword);
     return null;
   }
   await page.waitForFunction(
@@ -513,15 +568,16 @@ async function typeSignIn(page, email, password) {
 }
 
 /** Sends the sign-in form typed with typeSignIn. */
-const sendSignIn = (page) => button(main(page), "Ingresar", true).click();
+const sendSignIn = (page) => button(main(page), wordsOn(page).account.signIn.submit, true).click();
 
 /** Waits for a website's error page («Algo falló de nuestro lado»). */
 const waitForErrorPage = (page, timeout = 15_000) =>
-  page.getByRole("heading", { name: "Algo falló de nuestro lado" }).waitFor({ timeout });
+  page.getByRole("heading", { name: wordsOn(page).shell.states.errorTitle }).waitFor({ timeout });
 
 /** Whether the error page says the team was told, waiting up to `timeout` ms for it to say so. */
 async function teamToldShown(page, timeout = 0) {
-  const told = (said) => said.includes("Ya le avisamos al equipo de Yuntera.");
+  const sentence = wordsOn(page).shell.states.errorTeamTold;
+  const told = (said) => said.includes(sentence);
   if (timeout > 0) {
     await settledText(page.locator("body"), told, { timeout, what: "the error page" }).catch(
       () => undefined,
@@ -532,7 +588,7 @@ async function teamToldShown(page, timeout = 0) {
 
 /** «Intentar de nuevo» on the error page; whether the page then loaded again (the drill's words). */
 async function retryErrorPage(page) {
-  await button(page, "Intentar de nuevo").click();
+  await button(page, wordsOn(page).shell.states.retry).click();
   return settledText(page.locator("body"), (said) => said.includes("La página volvió a cargar."), {
     what: "the page tried again",
   })

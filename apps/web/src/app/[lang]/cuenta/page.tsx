@@ -8,7 +8,6 @@ import { ProfileForm } from "@/components/auth-forms";
 import { AddressForm } from "@/components/shared/address-form";
 import { ShopSubmit } from "@/components/shared/forms";
 import { ErrorState, LoadingBlocks } from "@/components/shared/states";
-import { KeptSpanish } from "@/components/shell/kept-spanish";
 import { LanguageChoice } from "@/components/shell/language-choice";
 import Link from "@/components/shell/link";
 import { getDistricts } from "@/lib/data";
@@ -165,9 +164,7 @@ async function Account() {
       </Section>
 
       <Section id="seguridad" title={t.securityTitle} intro={t.securityBody}>
-        <KeptSpanish locale={locale} note={words.shell.language.keptSpanish}>
-          <ChangePasswordForm />
-        </KeptSpanish>
+        <ChangePasswordForm locale={locale} />
       </Section>
 
       <div className="border-t border-(--yt-rule) pt-8">

@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DeletionTerms } from "@/components/auth-forms";
 import { ErrorState, LoadingBlocks } from "@/components/shared/states";
-import { KeptSpanish } from "@/components/shell/kept-spanish";
 import Link from "@/components/shell/link";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
@@ -59,7 +58,7 @@ export default async function DeleteAccountPage() {
 
 async function Confirm() {
   await requireViewer("/cuenta/eliminar");
-  const [locale, { account, shell }] = await Promise.all([getLocale(), getWords()]);
+  const [locale, { account }] = await Promise.all([getLocale(), getWords()]);
   const t = account.deletion;
   let check: Awaited<ReturnType<Awaited<ReturnType<typeof sessionApi>>["accountDeletionCheck"]>>;
   try {
@@ -102,9 +101,7 @@ async function Confirm() {
           {check.orders_kept > 0 ? t.keptOrders(check.orders_kept) : t.noOrders}
         </p>
       </div>
-      <KeptSpanish locale={locale} note={shell.language.keptSpanish}>
-        <DeleteAccountForm />
-      </KeptSpanish>
+      <DeleteAccountForm locale={locale} />
     </section>
   );
 }

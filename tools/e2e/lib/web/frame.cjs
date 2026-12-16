@@ -170,21 +170,79 @@ async function largeText(page) {
 const bodyFontPx = (page) =>
   page.locator("body").evaluate((body) => Number.parseFloat(getComputedStyle(body).fontSize));
 
+// The words of next-kit's account pieces in both languages (decision 86).
+// No run-time import in these files, so plain Node loads them as they are.
+const KIT = `${__dirname}/../../../../packages/i18n/src/shared/kit`;
+const KIT_WORDS = { es: require(`${KIT}/es.ts`).es, en: require(`${KIT}/en.ts`).en };
+
+/** Every sentence a words object can say, its functions called with sample values. */
+const said = (value) =>
+  typeof value === "string"
+    ? [value]
+    : typeof value === "function"
+      ? [[1], [8], ["X", "X", "X"]].flatMap((args) => {
+          try {
+            const out = value(...args);
+            return typeof out === "string" ? [out] : [];
+          } catch {
+            return [];
+          }
+        })
+      : Array.isArray(value)
+        ? value.flatMap(said)
+        : value && typeof value === "object"
+          ? Object.values(value).flatMap(said)
+          : [];
+const wordsOf = (sentence) => sentence.match(/\p{L}+/gu) ?? [];
+
 /**
- * The part of an English page that is still Spanish only (next-kit's account
- * forms): its marker, the language it says it is in, and the English note
- * above it.
+ * The Spanish interface words of next-kit's account pieces that English never
+ * uses: every word of four letters or more of the Spanish sentences that no
+ * English sentence has («Restablecer», «contraseña», «Enviarme», «Elija»…).
  */
-const keptSpanish = (page) => page.getByTestId("kept-spanish");
-const keptSpanishLang = (page) => keptSpanish(page).locator("[lang]").first().getAttribute("lang");
-const keptSpanishNote = (page) => text(keptSpanish(page).getByRole("status").first());
+const KIT_SPANISH_WORDS = (() => {
+  const english = new Set(said(KIT_WORDS.en).flatMap(wordsOf));
+  return [...new Set(said(KIT_WORDS.es).flatMap(wordsOf))].filter(
+    (word) => word.length >= 4 && !english.has(word) && word !== word.toUpperCase(),
+  );
+})();
+
+/**
+ * The Spanish interface words of the account pieces that `scope` (a locator)
+ * shows or reads aloud: its visible text, and the labels, alternative texts
+ * and placeholders of what it holds. Empty on an English page whose forms are
+ * all English.
+ */
+async function kitSpanishWords(scope) {
+  const shown = await scope.evaluate((root) => {
+    const read = [root.innerText];
+    for (const element of root.querySelectorAll("[aria-label], [alt], [placeholder], [title]")) {
+      for (const name of ["aria-label", "alt", "placeholder", "title"]) {
+        const value = element.getAttribute(name);
+        if (value) read.push(value);
+      }
+    }
+    return read.join(" ");
+  });
+  const present = new Set(wordsOf(shown));
+  return KIT_SPANISH_WORDS.filter((word) => present.has(word));
+}
+
+/** Where the link named `name` inside `scope` goes (its href as written). */
+const linkHref = (scope, name) =>
+  scope.getByRole("link", { name, exact: true }).getAttribute("href");
+
+/** How many elements inside `scope` say they are in another language than the page (`[lang]`). */
+const otherLanguageParts = (scope) => scope.locator("[lang]").count();
 
 module.exports = {
   largeText,
   bodyFontPx,
-  keptSpanish,
-  keptSpanishLang,
-  keptSpanishNote,
+  KIT_WORDS,
+  KIT_SPANISH_WORDS,
+  kitSpanishWords,
+  linkHref,
+  otherLanguageParts,
   pageLang,
   offerVisible,
   offerCount,

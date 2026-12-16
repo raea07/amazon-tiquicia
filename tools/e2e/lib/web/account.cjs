@@ -15,8 +15,9 @@ const { PASSWORD, LOCALE, open, openReady, plainPath } = require("./shell.cjs");
 
 // The account pages' words in the run's language, from the module the shop
 // uses (packages/i18n/src/web/account; no run-time import, so plain Node
-// loads it as it is). The forms next-kit still draws in Spanish only
-// (e-mail confirmation, recovery, the deletion form) keep their words here.
+// loads it as it is). The forms next-kit draws (e-mail confirmation,
+// recovery, the deletion form) take the words of the page they are on
+// (kit.wordsOn: packages/i18n/src/shared/kit).
 const ACCOUNT = `${__dirname}/../../../../packages/i18n/src/web/account`;
 const words = LOCALE === "en" ? require(`${ACCOUNT}/en.ts`).en : require(`${ACCOUNT}/es.ts`).es;
 
@@ -71,12 +72,13 @@ async function signUp(page, { email, name, password, next = "/cuenta" }) {
 const waitForCodeField = (page) => field(main(page), "code").waitFor();
 
 /** «Enviarme otro correo» on the confirmation step. */
-const resendConfirmation = (page) => button(main(page), "Enviarme otro correo").click();
+const resendConfirmation = (page) =>
+  button(main(page), kit.wordsOn(page).kit.confirmEmail.sendAgain).click();
 
 /** Types the code from the e-mail and confirms the address. */
 async function confirmEmail(page, code) {
   await field(main(page), "code").fill(code);
-  await button(main(page), "Confirmar mi correo").click();
+  await button(main(page), kit.wordsOn(page).kit.confirmEmail.confirm).click();
 }
 
 /** From the account page, opens «Eliminar mi cuenta» and waits for what it explains. */
@@ -95,7 +97,7 @@ async function deleteAccount(page, password) {
   const form = main(page).locator('form:has([name="entiendo"])').first();
   await field(form, "password").fill(password);
   await field(form, "entiendo").check();
-  await button(form, "Eliminar mi cuenta para siempre").click();
+  await button(form, kit.wordsOn(page).kit.deletion.submit).click();
 }
 
 /** Whether the deletion form's «entiendo» box is ticked. */
@@ -132,7 +134,8 @@ async function signUpAnswer(page, { name, email, password }) {
   await field(form, "password").fill(password);
   await field(form, "acepta").check();
   await form.locator('button[type="submit"]').click();
-  await settledText(main(page), /Revise su correo/, { what: "the sign-up page" });
+  const title = kit.wordsOn(page).kit.confirmEmail.title;
+  await settledText(main(page), (said) => said.includes(title), { what: "the sign-up page" });
   return text(main(page));
 }
 

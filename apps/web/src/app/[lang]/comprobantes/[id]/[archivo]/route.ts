@@ -8,5 +8,9 @@ export async function GET(
 ) {
   const { lang, id, archivo } = await context.params;
   const locale = isShopLocale(lang) ? lang : "es";
-  return invoiceFileResponse(id, archivo, localePath(locale, `/comprobantes/${id}`));
+  // Its answers and its redirects (sign-in, an ended session) keep the language.
+  return invoiceFileResponse(id, archivo, localePath(locale, `/comprobantes/${id}`), {
+    locale,
+    path: (to) => localePath(locale, to),
+  });
 }

@@ -1,15 +1,14 @@
+import { localePath } from "@yuntera/i18n";
 import { RecoveryPage } from "@yuntera/next-kit/account";
 import type { Metadata } from "next";
 import { ClosedHeader } from "@/components/shell/closed-header";
-import { KeptSpanish } from "@/components/shell/kept-spanish";
 import { getLocale, getWords } from "@/lib/words";
 
 /**
  * «Restablecer su contraseña» (T13 recovery). The page, its form and its
- * actions are next-kit's, shared by the four websites and still Spanish only
- * (see needsFromOthers of the account rebuild): the shop gives it the closed
- * header and its title here, and on an English page says first, in English,
- * that the form is still Spanish (KeptSpanish).
+ * actions are next-kit's, shared by the four websites; the shop gives it the
+ * closed header, its title, and the page's language, so on /en the form,
+ * its answers and its links are English (decision 86).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { account } = await getWords();
@@ -17,13 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const [{ shell }, locale] = await Promise.all([getWords(), getLocale()]);
+  const locale = await getLocale();
   return (
     <>
       <ClosedHeader back="shop" />
-      <KeptSpanish locale={locale} note={shell.language.keptSpanish}>
-        <RecoveryPage />
-      </KeptSpanish>
+      <RecoveryPage locale={locale} path={(to) => localePath(locale, to)} />
     </>
   );
 }

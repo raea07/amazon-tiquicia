@@ -13,8 +13,8 @@
 //   6. A signed-in shopper's choice on «Mi cuenta» is stored in their profile.
 //   7. The shop's frame: the delivery strip, the closed header, the header's
 //      height at 320, 390 and 1280 px, no sideways scroll at 320 px with the
-//      browser's text at 200 %, the Spanish-only account forms marked on an
-//      English page, focus never under the sticky header (with the offer of
+//      browser's text at 200 %, next-kit's account forms in the page's
+//      language, focus never under the sticky header (with the offer of
 //      the other language shown, through a whole page and round again).
 //   8. The delivery code is on the shopper's own order page only, in both
 //      languages; the cart with one long line fits 390 px.
@@ -369,21 +369,36 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       await page.context().close();
     }
 
-    // The account forms that are still Spanish only (next-kit) say so in
-    // English on an English page and are marked Spanish; a Spanish page
-    // draws them as they are.
+    // next-kit's account pages and forms are drawn in the page's language: on
+    // an English page they hold no Spanish interface word, mark no part as
+    // another language, and link to English addresses; on a Spanish page
+    // they read as before (the same check finds its Spanish words there).
     {
       const page = await pageFor("en-US", 390);
+      for (const path of ["/en/recuperar", "/en/recuperar/nueva", "/en/auth/confirm"]) {
+        await go(page, path);
+        const spanish = await frame.kitSpanishWords(kit.main(page));
+        check(
+          (await frame.pageLang(page)) === "en" &&
+            spanish.length === 0 &&
+            (await frame.otherLanguageParts(kit.main(page))) === 0,
+          `${path}: English, no Spanish interface word (${spanish.join(" | ")}), no part in another language`,
+        );
+      }
       await go(page, "/en/recuperar");
       check(
-        (await frame.keptSpanishLang(page)) === "es-CR" &&
-          (await frame.keptSpanishNote(page)) === SHELL.en.language.keptSpanish,
-        "/en/recuperar: the Spanish-only form is marked es-CR under an English note",
+        (await frame.linkHref(kit.main(page), frame.KIT_WORDS.en.recovery.backToSignIn)) ===
+          "/en/ingresar",
+        "/en/recuperar links back to /en/ingresar",
       );
       await go(page, "/recuperar");
+      const spanish = await frame.kitSpanishWords(kit.main(page));
       check(
-        (await frame.keptSpanish(page).count()) === 0,
-        "/recuperar: no English note on the Spanish page",
+        (await frame.pageLang(page)) === "es-CR" &&
+          spanish.includes("Restablecer") &&
+          spanish.includes("Enviarme") &&
+          (await frame.otherLanguageParts(kit.main(page))) === 0,
+        `/recuperar: the Spanish page reads as before (${spanish.slice(0, 4).join(" | ")})`,
       );
       await page.context().close();
     }

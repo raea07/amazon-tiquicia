@@ -29,7 +29,6 @@ import { useActionState, useId, useState } from "react";
 import { signIn, signUp, updateProfile } from "@/app/account-actions";
 import { saveNotificationSettings } from "@/app/notification-actions";
 import { ShopSubmit } from "@/components/shared/forms";
-import { KeptSpanish } from "@/components/shell/kept-spanish";
 import Link from "@/components/shell/link";
 import { useLocale } from "@/components/shell/locale";
 
@@ -59,32 +58,20 @@ const initial: ActionState = {};
 
 /**
  * «Revise su correo» after a sign-up, or a sign-in before the address is
- * confirmed. In Spanish, next-kit's panel with the answer inside it, as it
- * was. In English, the answer (already English: account-actions `inLocale`)
- * stands alone, and the Spanish-only panel follows inside KeptSpanish, so no
- * block mixes the two languages.
+ * confirmed: next-kit's panel in the page's language, with the answer (in
+ * that language too) inside it.
  */
 function ConfirmEmailStep({
   email,
   message,
   tone,
-  keptSpanish,
 }: {
   email: string;
   message?: string;
   tone: "success" | "danger";
-  keptSpanish: string;
 }) {
   const locale = useLocale();
-  if (locale !== "en") return <ConfirmEmailPanel email={email} tone={tone} message={message} />;
-  return (
-    <div className="flex flex-col gap-4">
-      {message ? <Notice kind={tone === "danger" ? "err" : "ok"}>{message}</Notice> : null}
-      <KeptSpanish locale={locale} note={keptSpanish}>
-        <ConfirmEmailPanel email={email} tone={tone} />
-      </KeptSpanish>
-    </div>
-  );
+  return <ConfirmEmailPanel email={email} tone={tone} message={message} locale={locale} />;
 }
 
 /** The minimum the sign-up rules show (next-kit auth-rules PASSWORD_MIN_LENGTH). */
@@ -99,7 +86,6 @@ export function SignInForm({
   words,
   sentTo,
   humanCheck,
-  keptSpanish,
 }: {
   returnTo: string;
   /** Why the person is here again (their session ended), already in words. */
@@ -108,9 +94,8 @@ export function SignInForm({
   /** «Lo enviamos a {email}.» */
   sentTo: string;
   humanCheck: string;
-  /** shell.language.keptSpanish (said above the Spanish-only confirmation step on an English page). */
-  keptSpanish: string;
 }) {
+  const locale = useLocale();
   const [state, formAction] = useActionState(signIn, initial);
   const id = useId();
   const t = words;
@@ -120,7 +105,6 @@ export function SignInForm({
         email={state.values.email}
         tone="danger"
         message={`${state.error ?? ""} ${fill(sentTo, "email", state.values.email)}`}
-        keptSpanish={keptSpanish}
       />
     );
   }
@@ -151,7 +135,7 @@ export function SignInForm({
         name="password"
         autoComplete="current-password"
       />
-      <HumanCheck resetKey={state} legend={humanCheck} />
+      <HumanCheck resetKey={state} legend={humanCheck} locale={locale} />
       <ShopSubmit block pendingLabel={t.submitting}>
         {t.submit}
       </ShopSubmit>
@@ -207,27 +191,18 @@ export function SignUpForm({
   returnTo,
   words,
   humanCheck,
-  keptSpanish,
 }: {
   returnTo: string;
   words: SignUpWords;
   humanCheck: string;
-  /** shell.language.keptSpanish (see SignInForm). */
-  keptSpanish: string;
 }) {
+  const locale = useLocale();
   const [state, formAction] = useActionState(signUp, initial);
   const [password, setPassword] = useState("");
   const id = useId();
   const t = words;
   if (state.step === "confirm-email" && state.values?.email) {
-    return (
-      <ConfirmEmailStep
-        email={state.values.email}
-        tone="success"
-        message={state.ok}
-        keptSpanish={keptSpanish}
-      />
-    );
+    return <ConfirmEmailStep email={state.values.email} tone="success" message={state.ok} />;
   }
   return (
     <form action={formAction} className="flex flex-col gap-4" data-testid="sign-up-form">
@@ -282,7 +257,7 @@ export function SignUpForm({
           </span>
         }
       />
-      <HumanCheck resetKey={state} legend={humanCheck} />
+      <HumanCheck resetKey={state} legend={humanCheck} locale={locale} />
       <ShopSubmit block pendingLabel={t.submitting}>
         {t.submit}
       </ShopSubmit>

@@ -1,6 +1,7 @@
 import "server-only";
-import type { ProfileLocale } from "@yuntera/db";
-import type { ShopLocale } from "@yuntera/i18n";
+import type { Api, ProfileLocale } from "@yuntera/db";
+import { LOCALE_COOKIE, type ShopLocale } from "@yuntera/i18n";
+import { cookies } from "next/headers";
 import { getViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 
@@ -27,4 +28,30 @@ export async function rememberShopperLanguage(locale: ShopLocale): Promise<void>
   } catch {
     // The cookie keeps the choice; see above.
   }
+}
+
+/** How long the shop remembers a language: a year (the same as the language switch). */
+export const LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60;
+
+/** The language cookie's options; app/idioma/route.ts writes the same. */
+export const languageCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: LANGUAGE_COOKIE_AGE,
+} as const;
+
+/**
+ * After a right password (next-kit's passwordSignIn hook): writes the shop's
+ * language cookie from the account's stored language (public.my_profile,
+ * `locale` "es-CR" or "en"), so the next pages open in the language the
+ * person chose before, on any device. `api` carries the session just made.
+ * The redirect that follows still goes to the address the form named; the
+ * cookie only decides the language of plain addresses from then on.
+ */
+export async function rememberAccountLanguage(api: Api): Promise<void> {
+  const profile = await api.myProfile();
+  const locale: ShopLocale = profile?.locale === "en" ? "en" : "es";
+  (await cookies()).set(LOCALE_COOKIE, locale, languageCookieOptions);
 }

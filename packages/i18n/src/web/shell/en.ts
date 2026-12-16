@@ -143,8 +143,6 @@ export const en: Messages<typeof es> = {
     spanish: "Español",
     english: "English",
     current: "(the one you are using)",
-    keptSpanish:
-      "This form is still in Spanish only. We are translating it; it works the same in the meantime.",
   },
   actions: {
     genericError: "Something went wrong on our side. Please try again in a moment.",

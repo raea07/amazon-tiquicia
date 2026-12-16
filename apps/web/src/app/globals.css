@@ -84,19 +84,6 @@ html:not([data-shell-ready]) body:has([data-shop-closed="shop"]) [data-header-pa
  * belong to the grids themselves.
  */
 @layer components {
-  /*
-   * next-kit's account pages and forms (components/shell/kept-spanish.tsx):
-   * their titles may break a word that is longer than the whole line (§3
-   * rule 6: «anywhere» on the page title, «break-word» on section titles).
-   */
-  .kit-account h1 {
-    overflow-wrap: anywhere;
-  }
-
-  .kit-account :is(h2, h3) {
-    overflow-wrap: break-word;
-  }
-
   .shell {
     width: 100%;
     max-width: 82rem;
