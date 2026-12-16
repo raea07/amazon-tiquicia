@@ -202,8 +202,18 @@ function sql(statement) {
     `update private.notification_deliveries set status = 'dead', last_error_code = 'recipient_invalid',
        last_error = 'La dirección no existe' where id = '${delivery}'`,
   );
-  const document = sql(
-    "select id from public.electronic_invoices where kind = 'delivery' and status = 'accepted' order by issued_at limit 1",
+  // The seed's documents are issued and answered by the lane's invoice worker
+  // after each reset (every 2 s, and Hacienda's fake answers on a later poll),
+  // so under load the first one may not be accepted yet: wait for it.
+  const document = await until(
+    "the invoice worker to have the seed's delivery document accepted",
+    () => {
+      const id = sql(
+        "select id from public.electronic_invoices where kind = 'delivery' and status = 'accepted' order by issued_at limit 1",
+      );
+      return id.length === 36 ? id : null;
+    },
+    180,
   );
   check(document.length === 36, "the seed has a document Hacienda accepted");
   sql(
