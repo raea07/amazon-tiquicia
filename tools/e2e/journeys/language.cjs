@@ -260,6 +260,9 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
         height <= limit,
         `${width} px: the header is ${Math.round(height)} px tall (at most ${limit})`,
       );
+      // The shop's search list, for the compare page (template T2, lista.html).
+      await go(page, "/buscar?q=cafe");
+      await page.screenshot({ path: `${SHOTS}/lang-search-${width}.png`, fullPage: true });
       for (const path of ["/ayuda", "/pedidos"]) {
         await go(page, path);
         check(!(await frame.stripVisible(page)), `${width} px: ${path} has no delivery strip`);
