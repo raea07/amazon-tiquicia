@@ -47,8 +47,11 @@ por 100 g») and «Vendido por <tienda>» of the reference cards
 (`search_products` returns neither the offer's size nor its seller). Verified in lane 7 on 16 December 2026,
 after the closing fixes: lint (0 errors), typecheck (21 of 21), the unit
 tests of every package (18 of 18 tasks, the shopper phone app's 13 files and
-69 tests included: its wording tests now read `packages/i18n`), all 36
-browser journeys in Spanish, 6 of 11 shop journeys in English
+69 tests included: its wording tests now read `packages/i18n`), 35 of 36
+browser journeys in Spanish in each of two full runs (`system-health` failed
+both times at «the seed has a document Hacienda accepted», a check that waits
+for the local invoicing worker, and passed when run alone and after
+`support-cases`; not explained yet), 6 of 11 shop journeys in English
 (`E2E_LOCALE=en`: web, status-codes, language, product-photos,
 closure-single-day and listing-edit), the selector, word and touch-target
 guards, the web ratchet at 0 for every pattern, the compare page (35 of 35
