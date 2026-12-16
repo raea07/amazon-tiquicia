@@ -540,6 +540,19 @@ export const es = {
     backToOrder: (number: string) => `Volver al pedido ${number}`,
   },
   /**
+   * The not-found answer of an order page and of a document page (T14). The
+   * same words whether it does not exist or belongs to someone else: nothing
+   * may tell that another shopper's order exists.
+   */
+  notFound: {
+    orderTitle: "No encontramos ese pedido en su cuenta",
+    orderBody: "Revise el número del pedido. Todos sus pedidos están en «Sus pedidos».",
+    documentTitle: "No encontramos ese comprobante en su cuenta",
+    documentBody:
+      "Los comprobantes de cada pedido están en la página del pedido, en «Sus pedidos».",
+    toOrders: "Ver sus pedidos",
+  },
+  /**
    * Sentences packages/core writes in Spanish for both shopper apps. `es` is
    * core's own sentence; the English writes the same facts.
    */

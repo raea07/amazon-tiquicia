@@ -11,6 +11,35 @@ const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const BASE = web.BASE;
 const PASSWORD = process.env.SEED_PASSWORD || "yuntera-local-dev";
 const log = (...a) => console.log(...a);
+const DATABASE_URL =
+  process.env.DATABASE_URL || "postgres://postgres:postgres@127.0.0.1:5432/yuntera_local";
+
+/** The id of an electronic document of another shopper's order. */
+function othersDocument() {
+  const run = require("node:child_process").spawnSync(
+    "psql",
+    [
+      DATABASE_URL,
+      "-X",
+      "-q",
+      "-t",
+      "-A",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-c",
+      `select i.id from public.electronic_invoices i
+         join public.orders o on o.id = i.order_id join auth.users u on u.id = o.user_id
+        where u.email <> 'comprador@yuntera.example' order by i.created_at limit 1`,
+    ],
+    { encoding: "utf8" },
+  );
+  const id = run.stdout.trim();
+  if (run.status !== 0 || !/^[0-9a-f-]{36}$/.test(id)) {
+    throw new Error(`no document of another shopper: ${run.stderr}`);
+  }
+  return id;
+}
+
 (async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({
@@ -114,9 +143,34 @@ const log = (...a) => console.log(...a);
   await page.screenshot({ path: SHOTS + "/07b-orders.png", fullPage: true });
   log("cart badge:", await web.cartBadge(page));
 
-  // 12. Someone else's order -> not found
-  const other = await web.open(page, "/pedidos/YT-100012");
-  log("other shopper order ->", other.status(), await web.firstHeading(page));
+  // 12. Someone else's order or document -> the same answer as one that does
+  // not exist, in the order pages' own words (nothing tells that it exists).
+  const notFound = web.orderWords.notFound;
+  const answers = [];
+  for (const [path, title] of [
+    ["/pedidos/YT-100012", notFound.orderTitle],
+    ["/pedidos/YT-999999", notFound.orderTitle],
+    [`/comprobantes/${othersDocument()}`, notFound.documentTitle],
+    ["/comprobantes/7d9f0c1e-4b6a-4a2f-9c3d-1a2b3c4d5e6f", notFound.documentTitle],
+  ]) {
+    const response = await web.open(page, path);
+    const answer = await web.orderNotFoundAnswer(page);
+    log(
+      path.startsWith("/pedidos/YT-1") ? "other shopper order ->" : `${path} ->`,
+      response.status(),
+      answer?.title,
+    );
+    if (answer?.title !== title) errors.push(`${path}: shows «${answer?.title}», not «${title}»`);
+    answers.push({ path, status: response.status(), main: answer?.main });
+  }
+  for (const [a, b] of [
+    [answers[0], answers[1]],
+    [answers[2], answers[3]],
+  ]) {
+    if (a.status !== b.status || a.main !== b.main) {
+      errors.push(`${a.path} and ${b.path} answer differently (${a.status}, ${b.status})`);
+    }
+  }
 
   // 13. Mobile viewport
   const phone = await browser.newContext({

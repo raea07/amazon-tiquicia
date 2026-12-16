@@ -548,6 +548,13 @@ export const en: Messages<typeof es> = {
   document: {
     backToOrder: (number) => `Back to order ${number}`,
   },
+  notFound: {
+    orderTitle: "We could not find that order in your account",
+    orderBody: "Check the order number. All your orders are in “Your orders”.",
+    documentTitle: "We could not find that document in your account",
+    documentBody: "The documents of each order are on the order's page, in “Your orders”.",
+    toOrders: "See your orders",
+  },
   fromCore: {
     cancelTitle: (_es, kind) =>
       kind === "unpaid"

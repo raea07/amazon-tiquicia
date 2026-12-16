@@ -2823,6 +2823,14 @@ prepared not-found page (`/<lang>/_no-existe`) from the shop and passes it on
 with the status 404 and `noindex`. The not-found title is the page's h1
 (template T14).
 
+An order page or a document page the signed-in shopper cannot see (it does
+not exist, or it is another shopper's) answers with its own not-found words
+(«No encontramos ese pedido en su cuenta», «No encontramos ese comprobante
+en su cuenta»), identical in both cases, from a `not-found.tsx` in its
+folder. It keeps the status 200: the page has already started to stream when
+the database says «not found», and a 404 would need the proxy to read the
+session and the order before every such page.
+
 **Consequences.** One internal request per 404 answer. A new page must add
 its pattern to `PAGES`. Behind a hosted deployment's protection the
 internal read forwards the visitor's own cookies and headers; this is not

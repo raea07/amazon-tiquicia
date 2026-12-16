@@ -191,7 +191,8 @@ async function rpcAs(email) {
     [
       WEB,
       "comprador@yuntera.example",
-      "No encontramos esa página",
+      // The shop's order page answers in its own words (decision 78).
+      require("../../../packages/i18n/src/web/orders/es.ts").es.notFound.orderTitle,
       ["/pedidos/tonterias", "/pedidos/YT-999999999"],
     ],
     [

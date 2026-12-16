@@ -396,7 +396,26 @@ const openMyCases = (page) => open(page, "/cuenta/casos");
 const orderCasesText = (page) =>
   text(main(page).getByRole("region", { name: orderWords.cases.onOrder }));
 
+/**
+ * The not-found answer of an order or document page: its h1 and everything
+ * the page's main shows, once the answer is drawn (data-testid
+ * order-not-found). Null when the page shows something else.
+ */
+async function orderNotFoundAnswer(page) {
+  const answer = testid(page, "order-not-found");
+  const shown = await answer
+    .waitFor({ timeout: 10_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) return null;
+  return {
+    title: await text(answer.getByRole("heading", { level: 1 })),
+    main: await text(main(page)),
+  };
+}
+
 module.exports = {
+  orderNotFoundAnswer,
   orderWords,
   waitForOrderPage,
   paymentDue,
