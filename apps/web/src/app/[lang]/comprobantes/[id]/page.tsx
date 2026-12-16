@@ -67,7 +67,11 @@ async function Invoice({ params }: PageProps<"/[lang]/comprobantes/[id]">) {
       />
       <div className="max-w-4xl">
         {/* The files are served in the page's language (the route reads its own `lang`). */}
-        <FiscalDocumentView doc={doc} filesBase={localePath(locale, `/comprobantes/${doc.id}`)} />
+        <FiscalDocumentView
+          doc={doc}
+          filesBase={localePath(locale, `/comprobantes/${doc.id}`)}
+          locale={locale}
+        />
       </div>
     </div>
   );

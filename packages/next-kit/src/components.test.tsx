@@ -23,7 +23,7 @@ import { DateField, FormResult, isoToTyped, PasswordField, typedToIso } from "./
 import { FormMessage, SubmitButton } from "./client/forms";
 import { ConfirmDialog, Menu, Overlay } from "./client/overlays";
 import { fitPadding } from "./client/slide-frame";
-import { formatInvoiceAmount, InvoiceStatusBadge } from "./fiscal-document";
+import { formatInvoiceAmount, InvoiceStatusBadge, invoiceCentimos } from "./fiscal-document";
 import { AppBar, PageHeader, Stat } from "./heads";
 import { AppShell } from "./shell";
 import { DataTable, type DataTableColumn, sortChoices } from "./table";
@@ -699,12 +699,29 @@ describe("overlays and bars", () => {
 
 describe("Fiscal document amounts (§3 rules 5 and 8, §19.1)", () => {
   it.each([
-    ["17256.63717", "₡17\u202f256,63717"],
+    ["17256.63717", "₡17\u202f256,64"],
+    ["2243.36283", "₡2\u202f243,36"],
     ["2243.5", "₡2\u202f243,50"],
-    ["19500.00", "₡19\u202f500"],
+    ["19500.00000", "₡19\u202f500"],
+    ["19499.99500", "₡19\u202f500"],
+    ["19499.99499", "₡19\u202f499,99"],
     ["950", "₡950"],
+    ["0.005", "₡0,01"],
+    ["0.00499", "₡0"],
     ["1234567.1", "₡1\u202f234\u202f567,10"],
-  ])("%s → %s: Hacienda's decimals, no ,00, U+202F between thousands", (value, shown) => {
+  ])("%s → %s: rounded to the céntimo, no ,00, U+202F between thousands", (value, shown) => {
     expect(formatInvoiceAmount(value)).toBe(shown);
+  });
+
+  it("rounds half away from zero from the exact digits, never through a float", () => {
+    expect(invoiceCentimos("1.005")).toBe(101);
+    expect(invoiceCentimos("1.00499")).toBe(100);
+    expect(invoiceCentimos("-2.345")).toBe(-235);
+    expect(invoiceCentimos("-0.004")).toBe(0);
+    expect(invoiceCentimos("8.115")).toBe(812);
+    expect(invoiceCentimos("12")).toBe(1200);
+    expect(invoiceCentimos(".5")).toBe(50);
+    expect(() => invoiceCentimos("1e5")).toThrow(RangeError);
+    expect(() => invoiceCentimos("")).toThrow(RangeError);
   });
 });

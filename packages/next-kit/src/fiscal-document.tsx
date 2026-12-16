@@ -1,4 +1,4 @@
-import { endSentence, formatDay, statusLabels } from "@yuntera/core";
+import { endSentence, formatDay, formatPrice, statusLabels } from "@yuntera/core";
 import type { InvoiceDetail, InvoiceRow, InvoiceStatus } from "@yuntera/db";
 import {
   DOCUMENT_NAME,
@@ -27,6 +27,7 @@ export { cleanText, HACIENDA_EMAIL } from "@yuntera/invoicing/codes";
 
 import type { Route } from "next";
 import Link from "next/link";
+import { type KitLocale, kitLocale, kitWords } from "./language";
 
 /**
  * The readable representation of an electronic invoice (research note 5.7:
@@ -59,25 +60,37 @@ export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
 export const invoiceTitle = (row: Pick<InvoiceRow, "document_type" | "consecutivo">) =>
   `${DOCUMENT_NAME[row.document_type] ?? "Comprobante"} ${row.consecutivo}`;
 
-const fractions = new Intl.NumberFormat("es-CR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 5,
-});
-const whole = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 0 });
+/**
+ * A document's amount (a decimal string with up to five decimals, as
+ * Hacienda's record holds it) in whole céntimos, rounded half away from zero
+ * from the exact value: "17256.63717" → 1725664, "0.005" → 1, "-2.345" →
+ * -235. Read from the digits, never through a float, so no amount is off by
+ * a céntimo because of binary rounding.
+ */
+export function invoiceCentimos(value: string): number {
+  const match = /^\s*([+-]?)(\d*)(?:\.(\d*))?\s*$/.exec(value);
+  if (!match || (match[2] === "" && (match[3] ?? "") === "")) {
+    throw new RangeError(`Not an amount: ${JSON.stringify(value)}`);
+  }
+  const [, sign, units = "", decimals = ""] = match;
+  const digits = `${decimals}000`;
+  let centimos = Number(units || "0") * 100 + Number(digits.slice(0, 2));
+  // Half a céntimo or more of what is left rounds away from zero.
+  if (Number(digits[2]) >= 5) centimos += 1;
+  return sign === "-" && centimos !== 0 ? -centimos : centimos;
+}
 
 /**
- * An amount as the document states it, in colones (§3 rules 5 and 8, §19.1).
- * The five decimals of Hacienda's record stay, because the printed document
- * must say what the tax service received; a whole amount shows none, as
- * every other price does («₡19 500», not «₡19 500,00»). Thousands are
- * grouped by U+202F NARROW NO-BREAK SPACE, as core `formatPrice` writes them,
- * so an amount never breaks across two lines.
+ * An amount of a document as the sheet shows it (§3 rules 5 and 8, §19.1,
+ * the comprobante reference page): rounded to the céntimo and written by core
+ * `formatPrice`, «₡17 256,64», a whole amount with no decimals («₡19 500»),
+ * U+202F between thousands, so it never breaks across two lines. The XML
+ * keeps Hacienda's five decimals; the sheet is how people read it. Each
+ * amount is rounded from its own exact value: when that makes the lines add
+ * up to one céntimo more or less than a total, the totals still say what the
+ * document says.
  */
-export const formatInvoiceAmount = (value: string) => {
-  const n = Number(value);
-  const digits = Number.isInteger(n) ? whole.format(n) : fractions.format(n);
-  return `₡${digits.replace(/[\s\u00a0\u202f.]/g, "\u202f")}`;
-};
+export const formatInvoiceAmount = (value: string) => formatPrice(invoiceCentimos(value));
 
 /**
  * A date on a document (§10.4, long form with the year and the time):
@@ -100,10 +113,15 @@ export const groupedClave = (clave: string) => clave.replace(/(.{10})(?=.)/g, "$
 function Party({
   title,
   party,
+  locale,
 }: {
   title: string;
   party: { name: string; id_type: string; id_number: string } | null;
+  locale: KitLocale;
 }) {
+  // §19.3: the legal name of the number stays Spanish; an English page adds
+  // what it is after a company's («Cédula jurídica (company ID)»).
+  const note = party?.id_type === "02" ? kitWords(locale).fiscal.companyIdNote : "";
   return (
     <section
       className={cx(
@@ -117,6 +135,11 @@ function Party({
           <p className="mt-1">{party.name}</p>
           <p className="text-(--yt-ink-muted)">
             {ID_TYPE[party.id_type] ?? "Identificación"}{" "}
+            {note ? (
+              <>
+                <span lang="en">{note}</span>{" "}
+              </>
+            ) : null}
             <span className="font-bold tracking-[0.04em] tabular-nums">{party.id_number}</span>
           </p>
         </>
@@ -130,11 +153,19 @@ function Party({
 export function FiscalDocumentView({
   doc,
   filesBase,
+  locale,
 }: {
   doc: InvoiceDetail;
   /** Where the files are served: `${filesBase}/xml` and `${filesBase}/respuesta`. */
   filesBase: string;
+  /**
+   * The page's language (Spanish unless "en"). The sheet keeps its Spanish in
+   * both (§19.3, the legal words of the tax format); on an English page it is
+   * marked Spanish and the company ID gets its English note.
+   */
+  locale?: KitLocale;
 }) {
+  const language = kitLocale(locale);
   const statusNote =
     doc.status === "pending" || doc.status === "sent"
       ? "Este comprobante ya es válido para usted. Hacienda lo revisa y responde en un plazo de hasta tres horas; su respuesta aparecerá aquí."
@@ -150,6 +181,7 @@ export function FiscalDocumentView({
 
   return (
     <article
+      lang={language === "en" ? "es-CR" : undefined}
       className={cx(
         "@container/fiscal flex max-w-[820px] min-w-0 flex-col gap-6 border-[1.5px] border-(--yt-edge) bg-(--yt-page) p-6 text-(--yt-ink) print:border-0",
         "@max-[44em]/fiscal:p-3 [&>*]:min-w-0",
@@ -216,6 +248,7 @@ export function FiscalDocumentView({
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @min-[40em]/fiscal:grid-cols-2">
         <Party
+          locale={language}
           title="Emisor"
           party={{
             name: doc.issuer.commercial_name
@@ -225,7 +258,7 @@ export function FiscalDocumentView({
             id_number: doc.issuer.id_number,
           }}
         />
-        <Party title="Receptor" party={doc.receiver} />
+        <Party locale={language} title="Receptor" party={doc.receiver} />
       </div>
 
       <section aria-labelledby="detalle-comprobante">

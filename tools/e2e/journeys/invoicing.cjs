@@ -23,6 +23,30 @@ const { word } = require("../lib/words.cjs");
 const ACCEPTED = word("invoice_status", "accepted", { viewer: "shopper" });
 const VOIDED = word("invoice_status", "voided", { viewer: "shopper" });
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
+
+// The readable sheet shows every amount rounded to the céntimo (two decimals
+// only when there are céntimos), and its lines add up to its totals.
+const AMOUNT = "₡(-?[\\d\\u202f]+(?:,\\d+)?)";
+const centimos = (shown) => {
+  const [units, cents = ""] = shown.replace(/\u202f/g, "").split(",");
+  return Number(units) * 100 + Number(cents.padEnd(2, "0"));
+};
+const amountsAfter = (text, label) =>
+  [...text.matchAll(new RegExp(`${label}\\s*${AMOUNT}`, "g"))].map((m) => m[1]);
+function checkSheetAmounts(text, what) {
+  const all = [...text.matchAll(new RegExp(AMOUNT, "g"))].map((m) => m[1]);
+  check(all.length > 0, `${what}: the sheet shows its amounts`);
+  check(
+    all.every((a) => !/,\d{3,}$/.test(a) && !/,00$/.test(a)),
+    `${what}: every amount is rounded to the céntimo, no ,00 (${all.join(" | ")})`,
+  );
+  const lines = amountsAfter(text, "Total de la línea").map(centimos);
+  const [total] = amountsAfter(text, "Total del comprobante").map(centimos);
+  check(
+    lines.length > 0 && lines.reduce((a, b) => a + b, 0) === total,
+    `${what}: the lines add up to the total (${lines.join(" + ")} = ${total})`,
+  );
+}
 const WEB = web.BASE;
 const SELLER = seller.BASE;
 const OPS = ops.BASE;
@@ -170,6 +194,7 @@ async function until(what, fn, seconds = 60) {
   check(view.includes("Cédula física 109870654"), "the receiver's identification");
   check(view.includes("Entrega a domicilio, pedido"), "the line");
   check(view.includes("SINPE Móvil"), "the payment method, in words");
+  checkSheetAmounts(view, "the shopper's factura");
   await shopper.screenshot({ path: `${SHOTS}/i03-invoice-page.png`, fullPage: true });
   const invoicePath = new URL(shopper.url()).pathname;
   // Downloads as the signed-in page makes them (the session cookie is Secure
@@ -242,6 +267,7 @@ async function until(what, fn, seconds = 60) {
   const feeView = await seller.mainText(sellerPage);
   check(feeView.includes("Comisión por venta"), "with the commission");
   check(feeView.includes("Cédula jurídica"), "made out to the shop's legal identification");
+  checkSheetAmounts(feeView, "the seller's fee factura");
   check(
     feeView.includes("Compensación contra la liquidación de ventas"),
     "paid by netting from the payout",
