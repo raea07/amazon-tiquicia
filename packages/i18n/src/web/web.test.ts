@@ -155,6 +155,64 @@ const SPANISH = new RegExp(
   "i",
 );
 
+/** The words of a text, lower case, two letters or more. */
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/[a-záéíóúñü]{2,}/g) ?? [];
+
+/**
+ * Words both languages' messages use for the same thing: place and brand
+ * names, the kept fiscal names, units, and English words that are also
+ * Spanish words. Any other word of the Spanish messages on an English page
+ * is Spanish left behind («Llega», «como»…). A new shared word is added
+ * here on purpose, never to quiet the test.
+ */
+const BOTH_LANGUAGES = new Set<string>([
+  "alajuela",
+  "cartago",
+  "colones",
+  "color",
+  "com",
+  "complete",
+  "costa",
+  "dd",
+  "dimex",
+  "english",
+  "error",
+  "final",
+  "gam",
+  "general",
+  "google",
+  "hacienda",
+  "heredia",
+  "in",
+  "legal",
+  "maps",
+  "mm",
+  "nite",
+  "no",
+  "onvo",
+  "original",
+  "page",
+  "personal",
+  "plus",
+  "postal",
+  "read",
+  "real",
+  "regular",
+  "rica",
+  "sale",
+  "sms",
+  "this",
+  "tiquete",
+  "total",
+  "undefined",
+  "use",
+  "web",
+  "whatsapp",
+  "xml",
+  "yt",
+  "yuntera",
+]);
+
 /** The areas of the shop's words; every one is checked in English. */
 const AREAS = ["shell", "shared", "catalogue", "purchase", "orders", "account"] as const;
 
@@ -171,12 +229,29 @@ describe("the shop in English (§19)", () => {
     expect(found).toEqual([]);
   });
 
+  it("uses no word of the Spanish messages that English does not share", () => {
+    const spanish = new Set(
+      AREAS.flatMap((area) => leaves(webWords("es")[area])).flatMap(([, text]) => wordsOf(text)),
+    );
+    const found: string[] = [];
+    for (const area of AREAS) {
+      for (const [key, text] of leaves(webWords("en")[area])) {
+        let rest = text;
+        for (const kept of KEPT_IN_SPANISH) rest = rest.split(kept).join(" ");
+        const borrowed = wordsOf(rest).filter((w) => spanish.has(w) && !BOTH_LANGUAGES.has(w));
+        if (borrowed.length > 0) found.push(`${area}.${key}: ${borrowed.join(", ")}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
   it("catches a sentence that is half Spanish (the guard itself)", () => {
     for (const half of [
       "Pague as you like:",
       "Pay como prefiera:",
       "Paying with su card:",
       "Your tienda is ready.",
+      "Llega mañana",
     ]) {
       expect(SPANISH.test(half), half).toBe(true);
     }
