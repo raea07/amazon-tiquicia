@@ -35,10 +35,8 @@ function NotFoundView({ title, body, action }: { title: string; body: string; ac
     <div className="shell max-w-160 py-12">
       <StateBlock
         picture="error"
-        // T14 wants the title as the page's h1; it stays an h2 while the
-        // status-codes journey reads the not-found screen as «…</h2>»
-        // (journeyRequests).
-        headingLevel={2}
+        // T14: the title is the page's h1.
+        headingLevel={1}
         title={title}
         actions={
           <Link href="/" className={carretaButtonClass({ kind: "primary" })}>

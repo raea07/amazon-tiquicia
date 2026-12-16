@@ -87,8 +87,10 @@ const mode = (value) =>
     isMobile: true,
     hasTouch: true,
   };
-  const overflow = (page) =>
-    page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // Measured against the context's screen (kit.overflowPx), not innerWidth: in
+  // a phone context a page that is too wide widens the layout viewport, and
+  // innerWidth with it.
+  const overflow = (page) => kit.overflowPx(page);
   async function signIn(base, email, target, options = desktop) {
     const page = await (await browser.newContext(options)).newPage();
     watch(page);

@@ -68,7 +68,14 @@ async function rpcAs(email) {
   // ── 1. Status codes ───────────────────────────────────────────────────────
   // The not-found screen as rendered markup. (Every page also carries its text
   // inside a script, as the template the browser would use; that does not count.)
-  const NOT_FOUND_SCREEN = ">No encontramos esa página</h2>";
+  // The title is the page's h1 (T14); an h2 was accepted while the shop moved.
+  const screenOf = (title) => ({
+    includes: (text) => new RegExp(`<h[12][^>]*>${title}</h[12]>`).test(text),
+  });
+  const NOT_FOUND_SCREEN = screenOf("No encontramos esa página");
+  const NOT_FOUND_SCREEN_EN = screenOf(
+    require("../../../packages/i18n/src/web/shell/en.ts").en.states.notFoundTitle,
+  );
   const cases = [
     ["/", 200, "home"],
     ["/p/cafe-molido-tarrazu-340g", 200, "existing product"],
@@ -86,15 +93,40 @@ async function rpcAs(email) {
     log(`${String(page.status).padEnd(4)} ${what.padEnd(40)} ${path.slice(0, 44)}`);
     expect(page.status === expected, `${what}: expected ${expected}, got ${page.status} (${path})`);
     if (expected === 404) {
-      expect(page.text.includes(NOT_FOUND_SCREEN), `${what}: the 404 has no not-found screen`);
+      expect(NOT_FOUND_SCREEN.includes(page.text), `${what}: the 404 has no not-found screen`);
       expect(page.text.includes("noindex"), `${what}: the 404 does not ask to stay out of indexes`);
     } else {
       expect(
-        !page.text.includes(NOT_FOUND_SCREEN),
+        !NOT_FOUND_SCREEN.includes(page.text),
         `${what}: a 200 page shows the not-found screen`,
       );
     }
   }
+  // The same answers at the English addresses (owner decision D8): the
+  // not-found page in English with the status 404, and an existing product
+  // still prepared ahead.
+  const englishCases = [
+    ["/en/p/no-existe-este-producto", 404, "unknown product (English)"],
+    ["/en/c/no-existe", 404, "unknown category (English)"],
+    ["/en/ruta-que-no-existe", 404, "address no page answers (English)"],
+    ["/en/p/cafe-molido-tarrazu-340g", 200, "existing product (English)"],
+  ];
+  for (const [path, expected, what] of englishCases) {
+    const page = await get(path);
+    log(`${String(page.status).padEnd(4)} ${what.padEnd(40)} ${path.slice(0, 44)}`);
+    expect(page.status === expected, `${what}: expected ${expected}, got ${page.status} (${path})`);
+    if (expected === 404) {
+      expect(NOT_FOUND_SCREEN_EN.includes(page.text), `${what}: no English not-found screen`);
+      expect(page.text.includes("noindex"), `${what}: the 404 does not ask to stay out of indexes`);
+    } else {
+      expect(
+        page.headers.get("x-nextjs-prerender") === "1",
+        `${what}: not served from a prerendered shell`,
+      );
+      expect(!NOT_FOUND_SCREEN_EN.includes(page.text), `${what}: shows the not-found screen`);
+    }
+  }
+
   const product = await get("/p/cafe-molido-tarrazu-340g");
   expect(product.text.includes("Café molido"), "the existing product page has no product in it");
   expect(
