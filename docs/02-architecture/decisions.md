@@ -2291,9 +2291,12 @@ refusals, three an hour, or accepted texts, twenty numbers an hour (an
 estimate of about 250 hours of writing on average for one code). A code
 written as half of a phone number or in words passes the guard. A
 shopper's code is masked also when typed with slashes, underscores, line
-breaks or gaps of up to eight characters, and where it begins or ends a
-longer number (a phone with or without its dash), so a masked phone can
-appear. Old answers kept from before `084700` (entries without an author)
+breaks or gaps of up to eight characters, and anywhere inside a longer run
+of digits, its middle included (since `085100`): every four-digit window of
+the run is read, and a run that holds the code is shown whole as ••••, so
+neither the code's place nor its neighbouring digits reach staff. Anyone who
+knows the number another way (the delivery phone that support may read with
+`ops_order_contact`) would otherwise read the code exactly. Old answers kept from before `084700` (entries without an author)
 are masked when staff read them.
 
 Since the second outside review of the join with stage 1 (28 November
@@ -2759,3 +2762,141 @@ word and sign, and the tone's edge. Everywhere else the stamp keeps its fill.
 green edge on white, not a green fill. The rule goes in step 6 with the
 adapters, once the rebuilt pages dim only the text of a finished row, not
 its stamp.
+
+## 76. The shop's language is the first segment of its routes
+
+**Context.** The shop gains English (owner decisions D7 A and D8: today's
+addresses stay Spanish, English pages have `/en` in front). `<html lang>`,
+the header and the footer sit in every page's prepared shell. Reading a
+cookie or a header there would push the whole frame out of the shell or mix
+the two languages in one cache entry.
+
+**Decision.** The shop's pages live under `apps/web/src/app/[lang]/` and read
+the language with `next/root-params`. The proxy rewrites today's addresses
+to `/es/…` inside the server, so the visitor's address does not change, and
+answers `/es/…` with a 308 to the address without it. Server Actions cannot
+read root parameters: they read the language from `x-yuntera-locale`, a
+header the proxy sets on every request and overwrites when a browser sends
+one. Route handlers under `[lang]` read their own `params`. Links keep the
+language through one wrapper of `next/link` (`components/shell/link.tsx`);
+pages write addresses in their Spanish form, and `localePath` from
+`packages/i18n` builds redirects. Typed routes are off in the shop, because
+every route types as `/<lang>/…`.
+
+**Consequences.** Each prepared shell is built once per language, and the
+number of prepared pages doubles (build time and size not measured on a
+hosted build). The browser's language never chooses a page. A new page needs
+nothing for the language, except its pattern in `PAGES` (decision 78).
+
+## 77. The shop's words live in packages/i18n, one pair of files per page group
+
+**Context.** Decision 72 made `packages/i18n` the home of shared words. The
+shop's pages now carry every word in Spanish and English.
+
+**Decision.** The shop's words are in `packages/i18n/src/web/<area>/{es,en}.ts`
+for the areas `shell`, `catalogue`, `purchase`, `orders` and `account`,
+joined by `webWords(locale)`. Each `en.ts` is typed `Messages<typeof es>`, so
+a missing key fails the typecheck. Server components read them through
+`apps/web/src/lib/words.ts` (`getWords`, `getLocale`, `wordsFor`);
+`getLocale` is the one place that decides the request's language. Status
+words stay in `packages/core`; messages of database codes stay in
+`packages/db`. English is written plainly, in American spelling (D45 A), in
+the same register of respect; amounts look the same in both languages (D9
+A: ₡25 000). Fiscal documents, Hacienda, SINPE Móvil, CABYS and the apps'
+names stay as they are.
+
+**Consequences.** The journeys read the words from the same files in the
+run's language (`E2E_LOCALE=en`). Tests of the phone app that read the
+website's page files for Spanish words must read these files instead; until
+they do, four of them fail (STATUS.md).
+
+## 78. Addresses no page answers get the shop's own not-found page with 404
+
+**Context.** With the root layout under `[lang]`, an address the router
+cannot match, and `notFound()` thrown before a page streams, get the
+framework's built-in 404, which has no layout and no language. A rewrite to
+the shop's not-found page cannot carry the status 404.
+
+**Decision.** The proxy keeps a table of the shop's page patterns (`PAGES`
+in `apps/web/src/proxy.ts`). For an address outside it, it reads the
+prepared not-found page (`/<lang>/_no-existe`) from the shop and passes it on
+with the status 404 and `noindex`. The not-found title is the page's h1
+(template T14).
+
+**Consequences.** One internal request per 404 answer. A new page must add
+its pattern to `PAGES`. Behind a hosted deployment's protection the
+internal read forwards the visitor's own cookies and headers; this is not
+verified there.
+
+## 79. One line offers the other language, and the choice is remembered for the home page only
+
+**Context.** Owner decision D7 A asks for Spanish with a one-line offer of
+English, the choice remembered, and no automatic redirect.
+
+**Decision.** A Spanish page offers «Read this page in English» in one line
+above the header, and an English page offers «Ver esta página en español»,
+only to a browser whose `Accept-Language` puts the other language first; the
+line is read inside `<Suspense>` and is hidden on the closed header (checkout
+and sign-in). Every page also has the same link as the last line of the
+footer, and a signed-in shopper has the choice on «Mi cuenta». The links go
+to `/idioma?a=<es|en>&volver=<page>`, a route that writes an `HttpOnly`
+cookie holding only `es` or `en` (`yt_idioma`), stores a signed-in
+shopper's choice in their profile with `set_locale` (migration `085100`), and
+answers 303 to the page in the chosen language. `volver` goes through
+`safeReturnPath` before and after the language is taken off it. The cookie
+decides only which home page `/` opens.
+
+**Consequences.** A third-party page can make a signed-in shopper's browser
+switch their language (a GET that changes a preference); the impact is
+cosmetic. The owner or the design lead may still move the offer always
+above the header (one file, `components/shell/language-offer.tsx`).
+
+## 80. The shop's frame is chosen per page, without route groups
+
+**Context.** The specification draws an open header with search and the
+delivery strip on shopping pages, and a closed header on checkout and
+sign-in. Route groups would move page files that other packages' tests read
+by path.
+
+**Decision.** Pages place the delivery strip (`ShopStrip`) themselves and ask
+for the closed header with a `ClosedHeader` marker; rules in `globals.css`
+hide the open header's parts. Before hydration the rules read the marker in
+the page; afterwards they read a root attribute the marker writes while
+mounted, because the router keeps earlier pages hidden in the document. The
+shop has no root `loading.tsx`: it reordered the pages the router keeps
+hidden and broke a journey; loading states are each island's `<Suspense>`
+fallback. The breakpoints are the Tailwind variants `desk:` (900 px) and
+`max-narrow:` (under 360 px), defined once in `globals.css`.
+
+**Consequences.** The header measures 119 px at 320 and 390 px and 122 px at
+1280 px (language journey, 16 December 2026). The strip sits inside `main`,
+not between the header and `main` as in the reference page.
+
+## 81. The delivery strip promises only the days the database gives
+
+**Context.** The strip reads «Pida hoy antes de las 2 p. m. y le llega
+mañana». The database's `delivery_estimate` returns the days but not the
+zone's cut-off hour.
+
+**Decision.** The strip's days come from `delivery_estimate`. It names the
+cut-off hour from core's launch service levels only when that level's
+promise gives the same days as the database; otherwise it says «Pida hoy y
+le llega …». It never promises a day the database does not give. The product
+page's buy box gives no cut-off sentence.
+
+**Consequences.** If staff change a zone's cut-off hour, the preset hour can
+show until the days disagree. A public read of the zone's cut-off hour would
+end this (STATUS.md, wishes for the database).
+
+## 82. Catalogue filters work without a script, and the buy box keeps a quantity list
+
+**Decision.** On a phone the filters column opens as the page target
+(`#filtros`) behind «Filtrar y ordenar»; every filter and order stays a
+plain address (`?marca=`, `?orden=`, `?disponibles=1`, `?pagina=`). The
+product page keeps a quantity `select` in the buy box rather than the
+stepper, because the stepper posts each press. Product names get a no-break
+space between a number and its unit when drawn (`keepUnitsTogether`); the
+stored name never changes.
+
+**Consequences.** The reference's price, rating and multi-brand filters are
+not built: the database search takes one brand and no price range.

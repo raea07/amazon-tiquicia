@@ -44,6 +44,8 @@ Cost: lawyer's first package ₡1,000,000–₡3,000,000 once, accountant ₡100
 
 Size: about 33,300 different words (45,167 in all); the staff console holds 11,729 of all words, about a quarter. Waits on it: the start of the English work.
 
+Built while unanswered (16 December 2026): option B was followed. The shop website has English under `/en`; the shopper phone app, the messages and the other apps are still Spanish only. Not on the test websites yet.
+
 **D7. Which language does a person see first?** From: English research §7, question 3.
 
 - A. On the web, Spanish with a one-line offer of English; on a phone set to English, English. The choice is remembered. **(recommended)** Spanish stays the default, and Google advises against automatic redirects.
@@ -51,6 +53,8 @@ Size: about 33,300 different words (45,167 in all); the staff console holds 11,7
 - C. Always the browser's or the phone's language. A Costa Rican with an English phone sees English without asking.
 
 Waits on it: the English foundation.
+
+Built while unanswered (16 December 2026): option A on the shop website. Every page opens in Spanish whatever the browser's language, with no redirect. A one-line offer of the other language shows above the header only to a browser that prefers it; the footer of every page and «Mi cuenta» also offer it. The choice is remembered in a cookie for the home page, and in the profile of a signed-in shopper. The phone part of A waits for the shopper app's English.
 
 **D9. How do amounts look in English?** From: marketing README and English research §7, question 6.
 
@@ -60,12 +64,16 @@ Waits on it: the English foundation.
 
 Cost: none. Waits on it: every amount in the English copy (the pieces follow A until answered).
 
+Built while unanswered (16 December 2026): option A on the shop website: `₡25 000` in both languages.
+
 **D45. Which English spelling?** From: English research §7, question 2.
 
 - A. American ("canceled", "catalog"). **(recommended)** Most English readers in Costa Rica are assumed to be North American (to verify).
 - B. British, as the 446 existing error messages are written. Those messages stay, and the marketing pieces change.
 
 Waits on it: the English work and the English columns of the marketing pieces (American until answered).
+
+Built while unanswered (16 December 2026): option A on the shop website (American spelling). The database's error messages keep their earlier spelling.
 
 ---
 
@@ -75,7 +83,11 @@ Waits on it: the English work and the English columns of the marketing pieces (A
 
 **D8. English web addresses.** English pages keep today's addresses with `/en` in front, so every link already sent keeps working. The other option was translated addresses, which needs a second set of links. From: English research §7, question 4.
 
+Built (16 December 2026): the shop website's English pages are today's addresses with `/en` in front (`/en/p/<product>`); every Spanish address is unchanged, and `/es/…` leads to the address without it.
+
 **D58. How is noon written in the service hours?** The builders write "los sábados de 8 a. m. al mediodía" in the hours sentence on the shop's and the shopper app's Ayuda and in the console's monthly report, together with the shopper pages of stage 2 of the rebuild. Today the sentence reads "12 p. m.", which some people read as midnight. Every other time keeps the clock form ("2 p. m."). The other options were "12 m. d." and leaving "12 p. m.". From: the second outside walk of the support desk build (wave 9), 28 November 2026.
+
+Built (16 December 2026): the sentence comes from one place in `packages/core`, so the shop website's Ayuda, the shopper phone app's Ayuda and the console's monthly report all say «los sábados de 8 a. m. al mediodía»; the shop's English page says «Saturdays 8 am to noon». The testers' store build 0.1.0 (4) still says «12 p. m.».
 
 ---
 

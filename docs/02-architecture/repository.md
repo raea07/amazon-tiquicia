@@ -8,7 +8,15 @@ each layer of tests actually proves.
 
 ```
 apps/
-  web/        Yuntera — the shopper storefront (Next.js 16). Built.
+  web/        Yuntera — the shopper storefront (Next.js 16), in Spanish and, under
+              /en, English. Built; rebuilt in the Carreta look (stage 2).
+              src/app/[lang]/ every page (decision 76); src/app/idioma the
+              language switch; src/proxy.ts the language rewrite and the
+              table of page patterns (decision 78); src/components/shell the
+              header, footer, delivery strip and language links;
+              components/shared pieces used by several page groups;
+              components/{catalogue,orders} the split templates of the
+              longest pages; src/lib/words.ts the page's words and language.
   seller/     Yuntera Vende — seller centre (Next.js). Built.
   ops/        Yuntera Central — internal console (Next.js). Built.
   field/      Yuntera Ruta + Yuntera Bodega — one mobile web app. Built.
@@ -66,8 +74,11 @@ packages/
   i18n/       Words on screen in Spanish and English, no run-time import:
               src/shared the words of the shared components (t(locale)),
               src/stories and src/phone-stories the story pages' words
-              (storyWords, phoneStoryWords). The apps' own pages are still
-              Spanish only (decision 72).
+              (storyWords, phoneStoryWords); src/web/<area>/{es,en}.ts the
+              shop's words per page group (shell, catalogue, purchase,
+              orders, account), joined by webWords(locale), and
+              src/web/paths.ts the shop's language paths (decision 77). The
+              other apps' pages are still Spanish only (decision 72).
 supabase/
   migrations/ The database, in filename order. See docs/03-data.
   tests/      SQL test suites that run as real API roles.
@@ -95,7 +106,10 @@ tools/
               signing key. Local only.
   e2e/        Browser journeys for the four web apps (Playwright). journeys/ hold
               the flow and the checks; lib/{web,seller,ops,field,kit}.cjs every
-              screen step; lib/words.cjs the status words (read from
+              screen step (the shop's in lib/web/<area>.cjs, joined by
+              lib/web.cjs; lib/web/frame.cjs the frame in both languages for
+              the language journey); E2E_LOCALE=en opens the shop at its
+              English addresses and reads its words in English; lib/words.cjs the status words (read from
               packages/core); selectors.mjs counts and guards the selectors;
               check-words.cjs checks words.cjs; compare.mjs and compare/<app>.json
               put screenshots beside the reference pages (decision 60);
