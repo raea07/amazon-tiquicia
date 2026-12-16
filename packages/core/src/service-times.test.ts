@@ -3,13 +3,16 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   COMPLAINT_PROMISE,
+  complaintPromise,
   REFUND_TIME,
+  refundTime,
   returnRequestedText,
   SERVICE_DAYS_NOTE,
   SERVICE_HOURS,
   SERVICE_HOURS_TEXT,
   SERVICE_TARGETS,
   type ServiceTime,
+  serviceDaysNote,
   serviceHoursText,
   serviceTarget,
   serviceTimeWords,
@@ -168,7 +171,7 @@ describe("service hours", () => {
   it("are said in plain Spanish from the constant", () => {
     const plain = (text: string) => text.replace(/\u00a0/g, " ");
     expect(plain(SERVICE_HOURS_TEXT)).toBe(
-      "Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m. a 12 p. m.",
+      "Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m. al mediodía.",
     );
     expect(
       plain(
@@ -179,9 +182,37 @@ describe("service hours", () => {
         ]),
       ),
     ).toBe(
-      "Atendemos los lunes de 9 a. m. a 6:30 p. m., los miércoles de 9 a. m. a 6:30 p. m. y los sábados de 8 a. m. a 12 p. m.",
+      "Atendemos los lunes de 9 a. m. a 6:30 p. m., los miércoles de 9 a. m. a 6:30 p. m. y los sábados de 8 a. m. al mediodía.",
     );
     expect(SERVICE_DAYS_NOTE).toMatch(/domingos y los feriados no atendemos/);
+  });
+
+  it("say noon in words and keep every other time on the clock (owner decision D58)", () => {
+    const plain = (text: string) => text.replace(/\u00a0/g, " ");
+    // Only a closing time of noon is said in words; noon as an opening time and
+    // 12:30 keep the clock form.
+    expect(
+      plain(
+        serviceHoursText([
+          { day: 2, opens: "12:00", closes: "18:00" },
+          { day: 4, opens: "08:00", closes: "12:30" },
+        ]),
+      ),
+    ).toBe("Atendemos los martes de 12 p. m. a 6 p. m. y los jueves de 8 a. m. a 12:30 p. m.");
+    // The clock keeps its no-break spaces (§3 rule 8); the words have none.
+    expect(SERVICE_HOURS_TEXT).toContain("8\u00a0a.\u00a0m. al mediodía");
+  });
+
+  it("are said in plain English, noon in words", () => {
+    const plain = (text: string) => text.replace(/\u00a0/g, " ");
+    expect(plain(serviceHoursText(undefined, { locale: "en" }))).toBe(
+      "We answer Monday to Friday 8 am to 5 pm and Saturdays 8 am to noon.",
+    );
+    expect(serviceDaysNote({ locale: "en" })).toMatch(/closed on Sundays and public holidays/);
+    expect(serviceDaysNote()).toBe(SERVICE_DAYS_NOTE);
+    expect(complaintPromise({ locale: "en" })).toContain("1 working day");
+    expect(complaintPromise()).toBe(COMPLAINT_PROMISE);
+    expect(refundTime({ locale: "en" })).toBe("8 calendar days");
     expect(SERVICE_DAYS_NOTE).toMatch(/lunes a viernes/);
   });
 });

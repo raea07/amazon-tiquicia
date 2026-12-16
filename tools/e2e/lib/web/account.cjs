@@ -10,18 +10,23 @@
 
 const { settledText } = require("../settle.cjs");
 const kit = require("../kit.cjs");
-const {
-  text,
-  main,
-  field,
-  button,
-  link,
-  testid,
-  fillSignIn,
-  formError,
-  hydrated,
-} = require("../kit.cjs");
-const { PASSWORD, open, openReady, plainPath } = require("./shell.cjs");
+const { text, main, field, button, link, testid, formError, hydrated } = require("../kit.cjs");
+const { PASSWORD, LOCALE, open, openReady, plainPath } = require("./shell.cjs");
+
+// The account pages' words in the run's language, from the module the shop
+// uses (packages/i18n/src/web/account; no run-time import, so plain Node
+// loads it as it is). The forms next-kit still draws in Spanish only
+// (e-mail confirmation, recovery, the deletion form) keep their words here.
+const ACCOUNT = `${__dirname}/../../../../packages/i18n/src/web/account`;
+const words = LOCALE === "en" ? require(`${ACCOUNT}/en.ts`).en : require(`${ACCOUNT}/es.ts`).es;
+
+/** The shop's sign-in form: e-mail, password, «Ingresar» (by its exact name). */
+async function fillSignIn(page, email, password) {
+  const scope = main(page);
+  await field(scope, "email").fill(email);
+  await field(scope, "password").fill(password);
+  await button(scope, words.signIn.submit, true).click();
+}
 
 /** Signs in on the sign-in form the page shows now (the shop's own or after a redirect). */
 const fillSignInForm = (page, email, password = PASSWORD) => fillSignIn(page, email, password);
@@ -58,7 +63,7 @@ async function signUp(page, { email, name, password, next = "/cuenta" }) {
   await field(scope, "email").fill(email);
   await field(scope, "password").fill(password);
   await field(scope, "acepta").check();
-  await button(scope, "Crear cuenta").click();
+  await button(scope, words.signUp.submit, true).click();
   await waitForCodeField(page);
 }
 
@@ -76,17 +81,21 @@ async function confirmEmail(page, code) {
 
 /** From the account page, opens «Eliminar mi cuenta» and waits for what it explains. */
 async function openDeletion(page) {
-  await link(main(page), "Eliminar mi cuenta").click();
+  await link(main(page), words.account.deleteLink).click();
   await page.waitForURL((u) => plainPath(u) === "/cuenta/eliminar");
   await hydrated(page);
-  await main(page).getByRole("heading", { name: "Qué borramos" }).first().waitFor();
+  await main(page).getByRole("heading", { name: words.deletion.erasedTitle }).first().waitFor();
 }
 
 /** Deletes the account with this password (ticks «entiendo» first). */
 async function deleteAccount(page, password) {
-  await field(main(page), "password").fill(password);
-  await field(main(page), "entiendo").check();
-  await button(main(page), "Eliminar mi cuenta para siempre").click();
+  // The deletion form is the one with the «entiendo» box: the account page
+  // the link came from (which also has a password field, to change it) can
+  // stay in the document, hidden, after the move.
+  const form = main(page).locator('form:has([name="entiendo"])').first();
+  await field(form, "password").fill(password);
+  await field(form, "entiendo").check();
+  await button(form, "Eliminar mi cuenta para siempre").click();
 }
 
 /** Whether the deletion form's «entiendo» box is ticked. */
@@ -153,10 +162,55 @@ module.exports = {
   helpServiceHours,
 };
 
-// Notification settings and password recovery: next-kit draws them the same
-// way in every web app, so their steps live in kit.cjs.
+// Notification settings: the shop draws its own form (components/auth-forms.tsx)
+// with the boxes, ids and field names of next-kit's, so kit.cjs's readers
+// serve; the button and the page's heading are the shop's words.
 Object.assign(module.exports, kit.notificationSettings);
+
+/** «Guardar avisos». */
+const savePreferences = (page) => button(main(page), words.notifications.save).click();
+
+/** «Guardar avisos», then the first error. */
+async function savePreferencesRefused(page) {
+  await savePreferences(page);
+  await main(page).getByRole("alert").first().waitFor();
+  return text(main(page).getByRole("alert").first());
+}
+
+/** «Guardar avisos», then waits until main says `said`. */
+async function savePreferencesUntil(page, said) {
+  await savePreferences(page);
+  await settledText(main(page), said, { what: "the notification settings" });
+}
+
+/**
+ * Waits for the notification settings page: its heading, its e-mail box and
+ * the sign-in form that led here gone from view, so a count of a channel's
+ * boxes is the page's own.
+ */
+async function waitForNotificationSettings(page) {
+  await page.getByRole("heading", { level: 1, name: words.notifications.title }).first().waitFor();
+  await main(page).locator('input[type="checkbox"][name="email"]').first().waitFor();
+  await main(page).locator('input[name="password"]').first().waitFor({ state: "hidden" });
+}
+
+Object.assign(module.exports, {
+  savePreferencesRefused,
+  savePreferencesUntil,
+  waitForNotificationSettings,
+});
+
+// Password recovery: next-kit draws its pages the same way in every web app,
+// so their steps live in kit.cjs; the way in from the shop's sign-in page is
+// the shop's.
 Object.assign(module.exports, kit.passwordRecovery);
+
+/** From the sign-in page, «Olvidé mi contraseña», and waits for /recuperar. */
+async function openForgotPassword(page) {
+  await link(main(page), words.signIn.forgot).click();
+  await page.waitForURL((u) => plainPath(u) === "/recuperar");
+}
+Object.assign(module.exports, { openForgotPassword });
 Object.assign(module.exports, {
   tryResetCode: kit.tryResetCode,
   signInEmailTyped: kit.signInEmailTyped,
