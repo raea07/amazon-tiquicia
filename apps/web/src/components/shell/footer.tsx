@@ -114,7 +114,7 @@ export async function Footer() {
         </div>
 
         <p className={cx(TYPE.fine, "mt-6 border-t border-(--yt-rule) pt-4 text-(--yt-ink-muted)")}>
-          {footer.legal(brand.legalName, brand.support.email)}
+          {footer.legal(brand.legalName, brand.name, brand.support.email)}
         </p>
         <p className="mt-2">
           <LanguageSwitchLink

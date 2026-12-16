@@ -465,6 +465,13 @@ async function supportDesk(browser, order) {
       !/digest|Error:|stack|\bat \w+/.test(screen),
       `${site.app}: the error page shows technical detail`,
     );
+    if (site.app === "web") {
+      // The shop's error page is a T14 notice page: its title is the h1.
+      expect(
+        (await web.titleHeadings(page, "Algo falló de nuestro lado")) === 1,
+        "web: the error page's title is its h1",
+      );
+    }
     const told = async (where) => {
       if (!ON) await page.waitForTimeout(500);
       const says = await kit.teamToldShown(page, ON ? 15_000 : 0);

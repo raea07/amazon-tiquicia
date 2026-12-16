@@ -67,8 +67,9 @@ export const en: Messages<typeof es> = {
       privacy: "Privacy",
       deleteAccount: "Delete your account",
     },
-    legal: (legalName: string, email: string) =>
-      `${legalName}. Cédula jurídica (company ID): registration pending. Contact: ${email}. All prices are in colones and include VAT.`,
+    // «entidad en formación» is a description, not a name: said in English.
+    legal: (_legalName: string, name: string, email: string) =>
+      `${name} (company being formed). Cédula jurídica (company ID): registration pending. Contact: ${email}. All prices are in colones and include VAT.`,
   },
   states: {
     notFoundTitle: "We could not find that page",
@@ -77,6 +78,12 @@ export const en: Messages<typeof es> = {
     errorPaying:
       "If you were paying, check “Your orders” before you try again: we will not charge you twice.",
     loading: "Loading the page…",
+    errorTitle: "Something went wrong on our side",
+    errorNotYours: "It is not your fault.",
+    errorTeamTold: "We have told the Yuntera team.",
+    retry: "Try again",
+    backHome: "Back to the home page",
+    drillTitle: "Error drill",
   },
   card: {
     madeHere: "Made in Costa Rica",
@@ -135,6 +142,8 @@ export const en: Messages<typeof es> = {
     spanish: "Español",
     english: "English",
     current: "(the one you are using)",
+    keptSpanish:
+      "This form is still in Spanish only. We are translating it; it works the same in the meantime.",
   },
   actions: {
     genericError: "Something went wrong on our side. Please try again in a moment.",

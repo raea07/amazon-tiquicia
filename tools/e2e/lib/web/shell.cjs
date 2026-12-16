@@ -184,7 +184,12 @@ const timesSaid = async (page, words) => (await pageText(page)).split(words).len
 const footerComplaintHref = (page) =>
   link(page.getByRole("contentinfo"), shellWords.footer.help.complaint).getAttribute("href");
 
+/** How many level-1 headings named exactly `title` the page has (a T14 page's title is its h1). */
+const titleHeadings = (page, title) =>
+  page.getByRole("heading", { level: 1, name: title, exact: true }).count();
+
 module.exports = {
+  titleHeadings,
   BASE,
   PASSWORD,
   LOCALE,

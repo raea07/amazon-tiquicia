@@ -86,8 +86,13 @@ export const es = {
       privacy: "Privacidad",
       deleteAccount: "Eliminar su cuenta",
     },
-    /** The legal line: «<legal name>. Cédula jurídica: … Contacto: <e-mail>. …». */
-    legal: (legalName: string, email: string) =>
+    /**
+     * The legal line: «<legal name>. Cédula jurídica: … Contacto: <e-mail>. …».
+     * `name` is the plain brand name, for a language that describes the
+     * entity in its own words (the legal name is a Spanish placeholder until
+     * the company is incorporated).
+     */
+    legal: (legalName: string, _name: string, email: string) =>
       `${legalName}. Cédula jurídica: pendiente de inscripción. Contacto: ${email}. Todos los precios están en colones e incluyen el IVA.`,
   },
   /** §11, T14: the root states. */
@@ -99,6 +104,17 @@ export const es = {
     errorPaying:
       "Si estaba pagando, revise “Sus pedidos” antes de intentarlo otra vez: no le cobraremos dos veces.",
     loading: "Cargando la página…",
+    /** T14 error page: the title (the error-reports journey waits for this heading). */
+    errorTitle: "Algo falló de nuestro lado",
+    /** The sentence before the advice. */
+    errorNotYours: "No es culpa suya.",
+    /** Added once the report reached the error tracker. */
+    errorTeamTold: "Ya le avisamos al equipo de Yuntera.",
+    retry: "Intentar de nuevo",
+    /** The error page's way back (a plain link to the home page). */
+    backHome: "Volver al inicio",
+    /** The page that fails on purpose for the error-reports journey (local runs only). */
+    drillTitle: "Prueba de errores",
   },
   /** §5.7: the product card as the shop draws it. */
   card: {
@@ -176,6 +192,11 @@ export const es = {
     english: "English",
     /** After the language in use. */
     current: "(el que usa ahora)",
+    /**
+     * Said on an English page above a form that is still Spanish only
+     * (next-kit's account forms); never shown on a Spanish page.
+     */
+    keptSpanish: "Este formulario todavía está solo en español.",
   },
   /** What a Server Action says when something failed that has no message of its own. */
   actions: {
