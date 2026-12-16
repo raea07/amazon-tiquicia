@@ -20,6 +20,7 @@ import { followupsApi, followupsErrors } from "./followups";
 import { integrityApi, integrityErrors } from "./integrity";
 import { invoicingApi, invoicingErrors } from "./invoicing";
 import { invoicingFixesApi, invoicingFixesErrors } from "./invoicing-fixes";
+import { languageApi, languageErrors } from "./language";
 import { limitsApi, limitsErrors } from "./limits";
 import { listingsApi, listingsErrors } from "./listings";
 import { lockConflictErrors } from "./lock-conflicts";
@@ -39,7 +40,7 @@ import type { Caller, Messages } from "./types";
 import { warehouseStockApi, warehouseStockErrors } from "./warehouse-stock";
 import { webFollowupsApi, webFollowupsErrors } from "./web-followups";
 
-// The listings, integrity, limits, followups, payments, invoicing, invoicing-fixes, seller-listings, catalogue, catalogue-followups, native-accounts, operations, order-contact, order-followups, warehouse-stock, count-into-location, lock-conflicts, shopper-followups, support-cases and system-health areas name their exports uniquely, so
+// The listings, integrity, limits, followups, payments, invoicing, invoicing-fixes, seller-listings, catalogue, catalogue-followups, native-accounts, operations, order-contact, order-followups, warehouse-stock, count-into-location, lock-conflicts, shopper-followups, support-cases, system-health and language areas name their exports uniquely, so
 // they are star-exported. The other areas export `errors` and `api`, which
 // would clash with each other, so their schemas and types are re-exported by
 // name.
@@ -73,6 +74,7 @@ export * from "./followups";
 export * from "./integrity";
 export * from "./invoicing";
 export * from "./invoicing-fixes";
+export * from "./language";
 export * from "./limits";
 export * from "./listings";
 export * from "./lock-conflicts";
@@ -142,6 +144,7 @@ export const areaErrors = {
   ...supportCasesErrors,
   ...systemHealthErrors,
   ...orderContactErrors,
+  ...languageErrors,
 } as const satisfies Messages;
 
 export const areaApi = (caller: Caller) => ({
@@ -177,4 +180,5 @@ export const areaApi = (caller: Caller) => ({
   ...supportCasesApi(caller),
   ...systemHealthApi(caller),
   ...orderContactApi(caller),
+  ...languageApi(caller),
 });
