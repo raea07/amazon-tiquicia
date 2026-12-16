@@ -198,7 +198,7 @@ export async function passwordSignUp(
     password,
     options: {
       data: { full_name: fullName, consent_version: POLICY_VERSION, return_to: next },
-      emailRedirectTo: confirmUrl(),
+      emailRedirectTo: confirmUrl(path),
       captchaToken: captchaToken(formData),
     },
   });

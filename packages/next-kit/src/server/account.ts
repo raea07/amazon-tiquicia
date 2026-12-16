@@ -14,10 +14,14 @@ import { apiEnv, SESSION_COOKIE, sessionApi, sessionClient } from "./supabase";
  * point, what the current session has passed, and checks that need Auth.
  */
 
-/** This app's own address, for links in e-mails (`redirectTo`). Must be on Auth's allow-list. */
-export function confirmUrl(): string | undefined {
+/**
+ * This app's own address, for links in e-mails (`redirectTo`), in the
+ * language of the page that asked (`path`, "/en/auth/confirm" in English).
+ * Auth accepts any address on the site URL's own host.
+ */
+export function confirmUrl(path: (href: string) => string = (href) => href): string | undefined {
   const site = process.env.NEXT_PUBLIC_SITE_URL;
-  return site ? `${site.replace(/\/$/, "")}/auth/confirm` : undefined;
+  return site ? `${site.replace(/\/$/, "")}${path("/auth/confirm")}` : undefined;
 }
 
 export interface Security {

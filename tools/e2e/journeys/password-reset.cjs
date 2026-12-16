@@ -120,9 +120,10 @@ async function refreshTokenOf(context) {
     first.link.replace(/token_hash=\w+/, "token_hash=…"),
   );
   check(first.body.includes(first.token), "the e-mail shows the 6-digit code");
+  // Asked for from a page in the run's language, the link keeps it ("/en/auth/confirm").
   check(
-    new URL(first.link).pathname === "/auth/confirm",
-    "the link lands on the app's /auth/confirm",
+    new URL(first.link).pathname === web.localPath("/auth/confirm"),
+    `the link lands on the app's ${web.localPath("/auth/confirm")}`,
   );
   await go(page, onBase(first.link));
   log("link page:", await web.heading(page));
@@ -138,7 +139,10 @@ async function refreshTokenOf(context) {
   await web.saveNewPassword(page, "nueva-clave-2026");
   const done = await web.statusText(page);
   log("after saving:", done);
-  check(/demás sesiones/.test(done), "the person is told the other sessions were ended");
+  check(
+    done.includes(kit.wordsOn(page).kit.newPassword.done),
+    "the person is told the other sessions were ended",
+  );
   await page.screenshot({ path: SHOTS + "/r3-saved.png", fullPage: true });
 
   // 5. The other session cannot be renewed; the old password no longer works.
@@ -165,7 +169,10 @@ async function refreshTokenOf(context) {
   await web.waitForResetAnswer(fresh.page);
   const ordinary = await web.mainText(fresh.page);
   log("reset page for an ordinary session:", ordinary.slice(0, 160));
-  check(/restablecer la contraseña/.test(ordinary), "the page explains it is for a reset");
+  check(
+    ordinary.includes(kit.wordsOn(fresh.page).kit.newPassword.wrongPageTitle),
+    "the page explains it is for a reset",
+  );
   check(
     (await web.passwordFields(fresh.page)) === 0,
     "no new-password form for an ordinary session",

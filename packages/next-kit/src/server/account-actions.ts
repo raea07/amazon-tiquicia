@@ -71,7 +71,7 @@ export async function requestPasswordReset(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { locale, words } = await requestLanguage();
+  const { locale, path, words } = await requestLanguage();
   const email = field(formData, "email").toLowerCase();
   if (!isEmail(email)) return { error: words.common.emailInvalid, values: { email } };
   // Counted per visitor and per address typed, whether or not it has an account.
@@ -79,7 +79,7 @@ export async function requestPasswordReset(
   if ("error" in attempt) return { error: attempt.error, values: { email } };
   const supabase = await sessionClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: confirmUrl(),
+    redirectTo: confirmUrl(path),
     captchaToken: captchaToken(formData),
   });
   // A limit hit or an unknown address must look exactly like success: anything
@@ -210,7 +210,7 @@ export async function resendConfirmation(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { locale, words } = await requestLanguage();
+  const { locale, path, words } = await requestLanguage();
   const db = dbLocale(locale);
   const email = field(formData, "email").toLowerCase();
   const values = { email };
@@ -221,7 +221,7 @@ export async function resendConfirmation(
   const { error } = await supabase.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: confirmUrl(), captchaToken: captchaToken(formData) },
+    options: { emailRedirectTo: confirmUrl(path), captchaToken: captchaToken(formData) },
   });
   if (error) return { error: authErrorMessage(error, db), values, step: "confirm-email" };
   return {

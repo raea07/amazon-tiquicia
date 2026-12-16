@@ -54,6 +54,16 @@ async function mail(to, kind) {
 }
 
 const path = (page) => new URL(page.url()).pathname;
+// The run's language (E2E_LOCALE): the shop's pages, answers and addresses
+// are read in it, and an address must keep its /en in English.
+const EN = web.LOCALE === "en";
+const ANSWERS = {
+  // packages/db/src/areas/account.ts: the e-mail limit and the refusal's reason.
+  wait: EN
+    ? /You can ask for another in \d+ (seconds?|minutes?)\./
+    : /Puede pedir otro en \d+ (segundos?|minutos?)\./,
+  busy: EN ? /orders in progress/ : /pedidos en curso/,
+};
 const overflow = (page) => kit.overflowPx(page);
 
 (async () => {
@@ -98,7 +108,7 @@ const overflow = (page) => kit.overflowPx(page);
   await web.resendConfirmation(page);
   const limited = await web.alertText(page);
   log("resend at once:", limited);
-  check(/Puede pedir otro en \d+ (segundos?|minutos?)\./.test(limited), "says when to try again");
+  check(ANSWERS.wait.test(limited), "says when to try again");
 
   // 2. Signing in before confirming explains what is missing.
   const early = await newPage();
@@ -123,8 +133,9 @@ const overflow = (page) => kit.overflowPx(page);
   // 4. Delete the account.
   await web.openDeletion(page);
   const terms = await web.mainText(page);
+  const deletionWords = kit.wordsOn(page).kit.deletion;
   check(
-    /Qué borramos/.test(terms) && /Qué conservamos y por qué/.test(terms),
+    terms.includes(deletionWords.erasedTitle) && terms.includes(deletionWords.keptTitle),
     "explains what is erased and kept",
   );
   log("deletion page overflow px:", await overflow(page));
@@ -143,7 +154,7 @@ const overflow = (page) => kit.overflowPx(page);
     .waitForURL((u) => web.plainPath(u) === "/ingresar", { timeout: 10000 })
     .catch(() => {});
   log("account page afterwards ->", path(page));
-  check(path(page) === "/ingresar", "signed out");
+  check(path(page) === web.localPath("/ingresar"), "signed out");
 
   // The other device's token has not expired, but nothing it sends is
   // accepted any more: neither a direct call to the API nor its next page.
@@ -186,7 +197,7 @@ const overflow = (page) => kit.overflowPx(page);
   await web.openReady(busy.page, "/cuenta/eliminar");
   const refused = await web.statusText(busy.page);
   log("shopper with an order in progress:", refused);
-  check(/pedidos en curso/.test(refused), "the reason is given");
+  check(ANSWERS.busy.test(refused), "the reason is given");
   check((await web.passwordFields(busy.page)) === 0, "no form while blocked");
   await busy.page.screenshot({ path: SHOTS + "/d4-refused.png", fullPage: true });
   await busy.context.close();

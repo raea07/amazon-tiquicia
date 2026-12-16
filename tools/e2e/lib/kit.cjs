@@ -376,10 +376,20 @@ async function continueWithCode(page, code) {
 }
 
 /** How many «Pedir otro correo» links the page offers. */
-const askAgainLinks = (page) =>
-  main(page)
-    .getByRole("link", { name: wordsOn(page).kit.newPassword.askAgain })
+/**
+ * How many links offer to ask for another reset e-mail: by their exact names,
+ * the new-password page's («Pedir otro correo») and the dead link's («Pedir
+ * otro correo para restablecer»).
+ */
+const askAgainLinks = (page) => {
+  const { newPassword, links } = wordsOn(page).kit;
+  const exact = [newPassword.askAgain, links.askResetAgain].map((name) =>
+    name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return main(page)
+    .getByRole("link", { name: new RegExp(`^(${exact.join("|")})$`) })
     .count();
+};
 
 /** Waits for the reset page's answer, whichever it is (a message, or the form). */
 const waitForResetAnswer = (page) =>
