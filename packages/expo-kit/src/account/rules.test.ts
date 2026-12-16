@@ -21,9 +21,12 @@ import {
 } from "./rules";
 
 const source = (path: string) => readFileSync(join(__dirname, path), "utf8").replace(/\s+/g, " ");
-const webPages = source("../../../next-kit/src/account/pages.tsx");
-const webForms = source("../../../next-kit/src/client/account-forms.tsx");
-const webActions = source("../../../next-kit/src/server/account-actions.ts");
+// The web's pieces take their Spanish words from the shared kit's words
+// (packages/i18n/src/shared/kit/es.ts, decision 86): each is read with them.
+const webKit = source("../../../i18n/src/shared/kit/es.ts");
+const webPages = `${source("../../../next-kit/src/account/pages.tsx")} ${webKit}`;
+const webForms = `${source("../../../next-kit/src/client/account-forms.tsx")} ${webKit}`;
+const webActions = `${source("../../../next-kit/src/server/account-actions.ts")} ${webKit}`;
 
 describe("password rules", () => {
   it("are the web's", () => {

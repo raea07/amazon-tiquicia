@@ -28,6 +28,8 @@ const web = [
   ...["shell", "catalogue", "purchase", "orders", "account"].map((area) =>
     flat(readFileSync(join(__dirname, `../../../../packages/i18n/src/web/${area}/es.ts`), "utf8")),
   ),
+  // The shared web kit's Spanish words (decision 86).
+  flat(readFileSync(join(__dirname, "../../../../packages/i18n/src/shared/kit/es.ts"), "utf8")),
   // The account page shows this one as a notice: its title, then its body.
   `${webWords("es").account.account.notServedTitle}. ${webWords("es").account.account.notServedBody}`,
 ].join(" ");
