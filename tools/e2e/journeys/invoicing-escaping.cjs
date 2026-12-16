@@ -282,7 +282,7 @@ const EMAIL = "o'brien+factura@example.com";
     );
   });
   check(
-    (await web.orderDocuments(shopper)).includes(`a nombre de ${clean(RECEIVER, 100)}`),
+    (await web.orderDocuments(shopper)).includes(web.orderWords.invoices.to(clean(RECEIVER, 100))),
     "the order page names the receiver as typed",
   );
   await web.openDocument(shopper);

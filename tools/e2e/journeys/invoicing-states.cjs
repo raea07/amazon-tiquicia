@@ -145,13 +145,15 @@ const mode = (value) =>
     });
     return new URL(shopper.url()).pathname;
   }
-  const SIMULATED_PAID =
-    "Este pedido se pagó en modo de prueba, sin dinero real, así que no se emite ningún comprobante electrónico.";
-  const FREE =
-    "Este pedido no tuvo costo de entrega, así que Yuntera no le emite ningún comprobante.";
-  const ISSUES = "Yuntera le emite el comprobante por la entrega.";
-  const GOODS =
-    "Los productos los factura cada vendedor con su propio sistema de facturación electrónica.";
+  // The order page's sentences about documents, in the run's language.
+  const INVOICES = web.orderWords.invoices;
+  const SIMULATED_PAID = INVOICES.sandboxPaid;
+  const FREE = INVOICES.noFee;
+  const ISSUES = INVOICES.ours;
+  const GOODS = INVOICES.sellers;
+  const { promise: PROMISE, soonEnd: SOON_END } = web.invoicePieces();
+  // «factura electrónica a su nombre»: the factura without its article.
+  const FACTURA_NAMED = INVOICES.factura.split(" ").slice(1).join(" ");
 
   // ── 1. Simulation, not documented: what the preview is ──────────────────
   setting("invoicing_policy", "simulated_payments", "false");
@@ -181,7 +183,7 @@ const mode = (value) =>
   let section = await invoicesOf(simulated);
   check(section.includes(SIMULATED_PAID), "order page: a simulated payment gets no document");
   check(!section.includes(ISSUES), "and does not say Yuntera issues one");
-  check(!section.includes("estará aquí en unos minutos"), "nor that one is on its way");
+  check(!section.includes(SOON_END), "nor that one is on its way");
   check(section.includes(GOODS), "and says who invoices the goods");
   await shopper.screenshot({ path: `${SHOTS}/is01-order-simulated.png`, fullPage: true });
   page = await until("the console to count the simulated payment closed", async () => {
@@ -225,12 +227,10 @@ const mode = (value) =>
   const unpaidCash = await order("libreta-tapa-dura-a5", "cash_on_delivery", false);
   section = await invoicesOf(unpaidCash);
   check(
-    section.includes(
-      "Este pedido es de prueba: se paga sin dinero real, así que no se emite ningún comprobante electrónico.",
-    ),
+    section.includes(INVOICES.sandbox),
     "order page, sandbox cash not paid yet: no document will come",
   );
-  check(!section.includes("Le emitiremos"), "and nothing is promised");
+  check(!section.includes(PROMISE), "and nothing is promised");
 
   // ── 2. Issuer not set up, real money ────────────────────────────────────
   mode("live");
@@ -238,9 +238,7 @@ const mode = (value) =>
   const realNumber = realCash.split("/").pop();
   section = await invoicesOf(realCash);
   check(
-    section.includes(
-      "Yuntera todavía no emite comprobantes electrónicos. Cuando pague al recibir el pedido, le emitiremos la factura electrónica a su nombre",
-    ),
+    section.includes(INVOICES.notReady(INVOICES.factura, false)),
     "order page, real cash not paid yet, factura asked for: it comes once invoicing is set up",
   );
   // The driver collects the cash at the door: booked as the door step books it.
@@ -248,9 +246,7 @@ const mode = (value) =>
        from public.orders where order_number = '${realNumber}'`);
   section = await invoicesOf(realCash);
   check(
-    section.includes(
-      "Yuntera todavía no emite comprobantes electrónicos. Le emitiremos la factura electrónica a su nombre por la entrega a domicilio en cuanto quede habilitado",
-    ),
+    section.includes(INVOICES.notReady(INVOICES.factura, true)),
     "order page, real cash paid: the factura comes once invoicing is set up",
   );
   check(!section.includes(ISSUES), "and nothing says it was issued");
@@ -266,19 +262,15 @@ const mode = (value) =>
   const tiqueteNumber = tiqueteCash.split("/").pop();
   section = await invoicesOf(tiqueteCash);
   check(
-    section.includes(
-      "Yuntera todavía no emite comprobantes electrónicos. Cuando pague al recibir el pedido, le emitiremos el tiquete electrónico por la entrega a domicilio",
-    ),
+    section.includes(INVOICES.notReady(INVOICES.tiquete, false)),
     "order page, real cash not paid yet, no factura asked for: a tiquete once set up",
   );
-  check(!section.includes("factura electrónica a su nombre"), "and no factura is promised");
+  check(!section.includes(FACTURA_NAMED), "and no factura is promised");
   sql(`select private.capture_payment(id, 'journey-cash-' || order_number, true)
        from public.orders where order_number = '${tiqueteNumber}'`);
   section = await invoicesOf(tiqueteCash);
   check(
-    section.includes(
-      "Yuntera todavía no emite comprobantes electrónicos. Le emitiremos el tiquete electrónico por la entrega a domicilio en cuanto quede habilitado",
-    ),
+    section.includes(INVOICES.notReady(INVOICES.tiquete, true)),
     "order page, real cash paid, no factura: the tiquete comes once invoicing is set up",
   );
   page = await states();
@@ -301,7 +293,7 @@ const mode = (value) =>
     return s.includes(ACCEPTED) ? s : null;
   });
   check(
-    section.includes("Factura electrónica") && section.includes("a nombre de María Pérez Rojas"),
+    section.includes("Factura electrónica") && section.includes(INVOICES.to("María Pérez Rojas")),
     "order page: the factura, in her name",
   );
   check(section.includes(ISSUES), "and now says Yuntera issued it");

@@ -19,8 +19,10 @@ const seller = require("../lib/seller.cjs");
 const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
 const { word } = require("../lib/words.cjs");
-// The invoice's stamp, from packages/core (the same words for every viewer).
+// The invoice's stamp, from packages/core (the same words for every viewer):
+// on the shop in the run's language, on the seller centre in Spanish.
 const ACCEPTED = word("invoice_status", "accepted", { viewer: "shopper", locale: web.LOCALE });
+const SELLER_ACCEPTED = word("invoice_status", "accepted", { viewer: "seller" });
 const VOIDED = word("invoice_status", "voided", { viewer: "shopper", locale: web.LOCALE });
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 
@@ -178,11 +180,9 @@ async function until(what, fn, seconds = 60) {
   });
   const invoices = await web.orderDocuments(shopper);
   check(invoices.includes("Factura electrónica"), "the order shows a factura electrónica");
-  check(invoices.includes("a nombre de María Pérez Rojas"), "in her name");
-  check(
-    invoices.includes("Los productos los factura cada vendedor"),
-    "and says who invoices the goods",
-  );
+  check(invoices.includes(web.orderWords.invoices.to("María Pérez Rojas")), "in her name");
+  // «Los productos los factura cada vendedor con su propio sistema…», whole.
+  check(invoices.includes(web.orderWords.invoices.sellers), "and says who invoices the goods");
   await shopper.screenshot({ path: `${SHOTS}/i02-order-invoice.png`, fullPage: true });
 
   await web.openDocument(shopper);
@@ -243,7 +243,7 @@ async function until(what, fn, seconds = 60) {
   expectingNotFound = false;
   check(theirs.status === 404, "another shopper cannot download it");
   await web.open(other, invoicePath);
-  check((await web.mainText(other)).includes("No encontramos"), "nor open it");
+  check((await web.mainText(other)).includes(web.notFoundLead()), "nor open it");
 
   const shopperPhone = await signIn(WEB, SHOPPER, invoicePath, phone);
   await web.waitForDocument(shopperPhone);
@@ -260,7 +260,7 @@ async function until(what, fn, seconds = 60) {
   const feeRow = await until("the fee factura in the statements", async () => {
     await seller.open(sellerPage, "/pagos");
     const row = await seller.feeInvoiceRow(sellerPage, orderNumber);
-    return row?.includes(ACCEPTED) ? row : null;
+    return row?.includes(SELLER_ACCEPTED) ? row : null;
   });
   check(feeRow.includes("Factura electrónica"), "a factura electrónica for the order's fees");
   await sellerPage.screenshot({ path: `${SHOTS}/i05-seller-invoices.png`, fullPage: true });
@@ -369,12 +369,13 @@ async function until(what, fn, seconds = 60) {
   await web.addToCart(shopper);
   await web.openCheckout(shopper);
   check(
-    (await web.checkoutSummaryText(shopper)).includes("Gratis"),
+    (await web.checkoutSummaryText(shopper)).includes(web.purchaseWords.checkout.summary.free),
     "this order has free delivery",
   );
   check((await web.facturaOffer(shopper)).offered === 0, "so no factura is offered");
   check(
-    (await web.mainText(shopper)).includes("Este pedido tiene entrega gratis"),
+    // «Este pedido tiene entrega gratis, así que …», the whole sentence.
+    (await web.mainText(shopper)).includes(web.purchaseWords.checkout.invoice.freeBody),
     "and the checkout says why",
   );
   await shopper.screenshot({ path: `${SHOTS}/i11-checkout-free-delivery.png`, fullPage: true });
