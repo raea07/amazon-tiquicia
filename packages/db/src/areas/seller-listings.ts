@@ -361,7 +361,7 @@ export const sellerListingsErrors = {
   edit_pauses_offers: {
     "es-CR":
       "Si aprueba este cambio, se pausan ofertas de otras tiendas porque su precio ya no cubriría las tarifas. Revise la lista y marque la casilla para confirmarlo, o rechace el cambio.",
-    en: "Approving this change pauses other shops' offers, because their price would no longer cover the fees. Check the list and tick the box to confirm, or reject the change.",
+    en: "Approving this change pauses other shops' offers, because their price would no longer cover the fees. Review the list and check the box to confirm, or reject the change.",
   },
   shop_change_shop_closed: {
     "es-CR":

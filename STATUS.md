@@ -18,13 +18,9 @@ is kept in a cookie that holds only the language and decides only the bare
 home page, and for a signed-in shopper in their profile (`set_locale`).
 Amounts read `₡25 000` in both languages, English is American («canceled»,
 «check the box», «email», also in core's status words and the specification,
-decision 84; a unit test of `packages/i18n` fails on British spelling in the
-shop's and next-kit's English). Not yet in the English messages of database
-errors (`packages/db`): some still say «cancelled», «e-mail», «tick the box»
-or «licence». A shopper can meet them at sign-in and sign-up («The e-mail
-or password does not match», a wrong or expired code that asks «for a new
-e-mail»), when deleting an account while a refund is on its way, on an
-order that «cannot be cancelled here», and in a few others. Public pages
+decision 84, also in the English messages of database errors; unit tests of
+`packages/i18n` and `packages/db` fail on British spelling in the shop's,
+next-kit's, the story books' and the database's English). Public pages
 list both versions for search engines, and `/sitemap.xml` and `/robots.txt`
 exist. Pages the shop does not have answer 404 with the shop's own
 not-found page in their language. The service hours say «los sábados de 8

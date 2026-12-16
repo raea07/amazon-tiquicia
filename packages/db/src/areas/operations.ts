@@ -456,7 +456,7 @@ export const operationsErrors = {
   },
   zone_weekdays_invalid: {
     "es-CR": "Marque al menos un día de preparación y un día de entrega.",
-    en: "Tick at least one processing day and one delivery day.",
+    en: "Check at least one processing day and one delivery day.",
   },
   zone_transit_invalid: {
     "es-CR":
@@ -590,7 +590,7 @@ export const operationsErrors = {
   },
   zone_closure_over: {
     "es-CR": "Este cierre ya terminó o se canceló; no hay nada que terminar.",
-    en: "This closure is already over or was cancelled; there is nothing to end.",
+    en: "This closure is already over or was canceled; there is nothing to end.",
   },
   zone_closure_unchanged: {
     "es-CR": "El cierre ya termina ese día. No se cambió nada.",
@@ -648,7 +648,7 @@ export const operationsErrors = {
   location_has_picked_units: {
     "es-CR":
       "Hay unidades sacadas de esta ubicación en paquetes que todavía se están alistando: si se cancela el pedido, vuelven aquí. Desactívela cuando esos paquetes estén empacados.",
-    en: "Units taken from this location are in parcels still being picked: if the order is cancelled, they come back here. Switch it off once those parcels are packed.",
+    en: "Units taken from this location are in parcels still being picked: if the order is canceled, they come back here. Switch it off once those parcels are packed.",
   },
   location_has_open_tasks: {
     "es-CR": "Hay tareas de alisto abiertas en esta ubicación. Termínelas antes de cambiarla.",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kitWords, LOCALES, t } from "../index";
+import { kitWords, LOCALES, phoneStoryWords, storyWords, t } from "../index";
 import { webWords } from "./index";
 
 /** Every key path of a message object, with the kind of each leaf. */
@@ -218,6 +218,8 @@ const BOTH_LANGUAGES = new Set<string>([
  * British spellings and words that American English says otherwise
  * («cancelled», «tick the box», «e-mail», «licence», «-ise» verbs).
  */
+// A copy lives in packages/db/src/english.test.ts for the database's messages:
+// change both together.
 const BRITISH =
   /\b(?:cancell(?:ed|ing)|(?:un)?tick(?:s|ed|ing)?|e-mails?|licence|authoris\w*|organis\w*|recognis\w*|colour\w*|favourite\w*|centre|behaviour)\b/i;
 
@@ -292,10 +294,12 @@ describe("the shop in English (§19)", () => {
     ]);
   });
 
-  it("spells the American way, in the shop's words and next-kit's (decision 84)", () => {
+  it("spells the American way, in the shop's words, next-kit's and the story books' (decision 84)", () => {
     const sources = [
       ...AREAS.map((area) => [area, webWords("en")[area]] as const),
       ["kit", kitWords("en")] as const,
+      ["stories", storyWords("en")] as const,
+      ["phone-stories", phoneStoryWords("en").phone] as const,
     ];
     const found = sources.flatMap(([area, words]) =>
       leaves(words)

@@ -242,12 +242,12 @@ export const invoicingErrors = {
   },
   invoice_receiver_email_invalid: {
     "es-CR": "Revise el correo para la factura; debe ser como nombre@dominio.com.",
-    en: "Check the invoice e-mail address; it should look like name@domain.com.",
+    en: "Check the invoice email address; it should look like name@domain.com.",
   },
   invoice_not_rejected: {
     "es-CR":
       "Ese comprobante no fue rechazado, así que no se reemplaza. Si hay que anularlo o corregirlo, se hace con una nota de crédito.",
-    en: "That document was not rejected, so it is not replaced. Cancelling or correcting it takes a credit note.",
+    en: "That document was not rejected, so it is not replaced. Canceling or correcting it takes a credit note.",
   },
   invoice_already_replaced: {
     "es-CR": "Ese comprobante ya tiene un reemplazo. Recargue la página para verlo.",

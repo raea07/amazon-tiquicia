@@ -246,7 +246,7 @@ export const limitsErrors = {
   invalid_shop_details: {
     "es-CR":
       "Revise los datos de la tienda: el nombre legal, el correo, el teléfono de 8 dígitos y la dirección fiscal completa.",
-    en: "Check the shop's details: the legal name, the e-mail, the 8-digit phone and the full fiscal address.",
+    en: "Check the shop's details: the legal name, the email, the 8-digit phone and the full fiscal address.",
   },
   shop_name_invalid: {
     "es-CR":
@@ -317,7 +317,7 @@ export const limitsErrors = {
   },
   invalid_contact_email: {
     "es-CR": "Revise el correo: debe tener la forma nombre@dominio.com.",
-    en: "Check the e-mail: it must look like name@domain.com.",
+    en: "Check the email: it must look like name@domain.com.",
   },
   too_many_open_reports: {
     "es-CR":
@@ -344,7 +344,7 @@ export const limitsErrors = {
   },
   invalid_invitation_email: {
     "es-CR": "Escriba el correo con que la persona ingresa a Yuntera.",
-    en: "Write the e-mail the person signs in to Yuntera with.",
+    en: "Write the email the person signs in to Yuntera with.",
   },
   already_a_member: {
     "es-CR": "Esa persona ya es parte del equipo de la tienda.",
@@ -380,12 +380,12 @@ export const limitsErrors = {
   },
   invalid_contact_details: {
     "es-CR": "Revise el correo y el teléfono: el teléfono es de Costa Rica, de 8 dígitos.",
-    en: "Check the e-mail and the phone: the phone is Costa Rican, 8 digits.",
+    en: "Check the email and the phone: the phone is Costa Rican, 8 digits.",
   },
   payout_request_open: {
     "es-CR":
       "Hay un cambio de cuenta bancaria en revisión. Para cambiar el teléfono o el correo, espere a que lo resolvamos.",
-    en: "A change of bank account is being reviewed. To change the phone or e-mail, wait until we decide it.",
+    en: "A change of bank account is being reviewed. To change the phone or email, wait until we decide it.",
   },
   contact_change_waits_for_payout: {
     "es-CR":
@@ -395,7 +395,7 @@ export const limitsErrors = {
   contact_request_open: {
     "es-CR":
       "Hay un cambio de teléfono o correo de la tienda en revisión. Para cambiar la cuenta bancaria, espere a que lo resolvamos o retire esa solicitud.",
-    en: "A change of the shop's phone or e-mail is under review. To change the bank account, wait until we decide it or withdraw that request.",
+    en: "A change of the shop's phone or email is under review. To change the bank account, wait until we decide it or withdraw that request.",
   },
   shop_change_unchanged: {
     "es-CR": "Eso es lo que ya tenemos registrado. Cambie algún dato antes de enviar.",

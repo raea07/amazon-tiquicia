@@ -50,7 +50,7 @@ export const en: Messages<typeof es> = {
   locked: "ID number",
   choices: "Boxes and choices",
   terms: "I accept the terms",
-  offers: "Get offers by e-mail",
+  offers: "Get offers by email",
   district: "San Pedro",
   districtCount: "12",
   soldOut: "Sold out",
