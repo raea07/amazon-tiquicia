@@ -42,7 +42,21 @@ const SIGN_IN_WORDS = require(`../../../packages/i18n/src/web/account/${web.LOCA
   web.LOCALE
 ];
 const ops = require("../lib/ops.cjs");
+const EN = web.LOCALE === "en";
 const kit = require("../lib/kit.cjs");
+
+/**
+ * Whether `said` is the limit's message for `action`, in the page's language
+ * (packages/i18n/src/shared/kit: limits): everything before its wait, word
+ * for word.
+ */
+function limitSaid(page, action, said) {
+  const limits = kit.wordsOn(page).kit.limits;
+  const [before] = limits[action]("\u0000").split("\u0000");
+  return (said ?? "").startsWith(before);
+}
+/** «Revise su correo»: the reset form's answer, in the page's language. */
+const resetSent = (page, said) => (said ?? "").includes(kit.wordsOn(page).kit.recovery.checkTitle);
 
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const WEB = process.env.WEB_URL || "http://127.0.0.1:3000";
@@ -148,9 +162,17 @@ const overflow = (page) => kit.overflowPx(page);
   }
   const limited = await tryPassword(attacker.page, WEB, comprador, PASSWORD);
   log("   limit message:", limited);
-  check(/demasiados intentos/i.test(limited ?? ""), "the sixth try is held by the limit");
-  check(/espere 1[45] minutos/i.test(limited ?? ""), "the message says how long to wait");
-  check(/Olvidé mi contraseña/.test(limited ?? ""), "and points to the reset");
+  // The limit's message, word for word in the page's language
+  // (packages/i18n/src/shared/kit: limits.sign_in), with a wait of 14 or 15
+  // minutes, and the reset link's own name in it.
+  const limits = kit.wordsOn(attacker.page).kit.limits;
+  const heldFor = [14, 15].map((minutes) => limits.sign_in(limits.wait(minutes * 60)));
+  check(
+    heldFor.some((said) => said.split(/\d+/)[0] === (limited ?? "").split(/\d+/)[0]),
+    "the sixth try is held by the limit",
+  );
+  check(heldFor.includes(limited ?? ""), "the message says how long to wait");
+  check((limited ?? "").includes(SIGN_IN_WORDS.signIn.forgot), "and points to the reset");
   check(
     (await web.signInEmailTyped(attacker.page)) === comprador,
     "the form keeps the address typed",
@@ -190,8 +212,10 @@ const overflow = (page) => kit.overflowPx(page);
   );
   const thirdPhone = await visitor("198.51.100.42");
   check(
-    /demasiados intentos/i.test(
-      (await tryPassword(thirdPhone.page, WEB, comprador, PASSWORD)) ?? "",
+    limitSaid(
+      thirdPhone.page,
+      "sign_in",
+      await tryPassword(thirdPhone.page, WEB, comprador, PASSWORD),
     ),
     "against many addresses, a browser that never signed in waits",
   );
@@ -207,24 +231,27 @@ const overflow = (page) => kit.overflowPx(page);
   // One code; answers the alert shown, or null when it led to the new-password page.
   const tryCode = (page, code) => web.tryResetCode(page, code);
   check(
-    /Revise su correo/.test(await askReset(attacker.page)),
+    resetSent(attacker.page, await askReset(attacker.page)),
     "the guesser asks for a reset e-mail",
   );
   for (let n = 1; n <= 5; n++) {
     check(
-      /código/i.test((await tryCode(attacker.page, "000000")) ?? ""),
+      (EN ? /code/i : /código/i).test((await tryCode(attacker.page, "000000")) ?? ""),
       `the guesser's wrong code ${n} is refused`,
     );
   }
   const codesHeld = await tryCode(attacker.page, "000000");
-  check(/demasiados códigos/i.test(codesHeld ?? ""), "and its sixth code waits");
+  check(limitSaid(attacker.page, "code", codesHeld), "and its sixth code waits");
   for (let n = 2; n <= 5; n++) await askReset(attacker.page);
   const mailsHeld = await askReset(attacker.page);
   log("   e-mail limit message:", mailsHeld);
-  check(/varios pedidos de correo/.test(mailsHeld), "the guesser's sixth e-mail request waits");
-  check(!/pidió/.test(mailsHeld), "without telling the reader that they asked for them");
+  check(limitSaid(attacker.page, "email", mailsHeld), "the guesser's sixth e-mail request waits");
   check(
-    /Revise su correo/.test(await askReset(thirdPhone.page)),
+    !(EN ? /you asked/i : /pidió/).test(mailsHeld),
+    "without telling the reader that they asked for them",
+  );
+  check(
+    resetSent(thirdPhone.page, await askReset(thirdPhone.page)),
     "the owner, on the new browser, still gets the reset e-mail",
   );
   const { body: letter } = await api(
@@ -246,7 +273,7 @@ const overflow = (page) => kit.overflowPx(page);
   }
   const sprayed = await tryPassword(sprayer.page, WEB, "persona21@correo.example", wrong);
   check(
-    /demasiados intentos/i.test(sprayed ?? ""),
+    limitSaid(sprayer.page, "sign_in", sprayed),
     "the 21st wrong password from one visitor waits",
   );
   // …while another visitor signs in as usual: the limit counts the visitor, not the server.
@@ -291,7 +318,9 @@ const overflow = (page) => kit.overflowPx(page);
   log("   existing:", existing.screen.slice(0, 160));
   check(existing.screen === fresh.screen, "an existing address sees exactly what a new one sees");
   check(
-    !/ya existe una cuenta|ya tiene una cuenta/i.test(existing.screen),
+    !(EN ? /already (exists|has an account)/i : /ya existe una cuenta|ya tiene una cuenta/i).test(
+      existing.screen,
+    ),
     "nothing says the address has an account",
   );
   await existing.page.screenshot({ path: `${SHOTS}/wf02-sign-up-existing.png`, fullPage: true });
@@ -443,7 +472,7 @@ const overflow = (page) => kit.overflowPx(page);
   const slug = sql(
     "select p.slug from public.products p where p.status = 'active' order by p.slug limit 1",
   );
-  await go(shopper.page, `${WEB}/p/${slug}`);
+  await go(shopper.page, `${WEB}${web.localPath(`/p/${slug}`)}`);
   await web.openZoneChooser(shopper.page);
   // A district other than the one the page assumed (San José centre, 10101).
   await web.chooseOtherDistrict(shopper.page);
@@ -461,7 +490,7 @@ const overflow = (page) => kit.overflowPx(page);
   check(true, "while the new date is on its way, the page says an update is coming");
   await shopper.page.screenshot({ path: `${SHOTS}/wf08-zone-pending.png`, fullPage: true });
   await new Promise((resolve) => slow.on("exit", resolve));
-  await shopper.page.waitForURL((u) => new URL(u).pathname === `/p/${slug}`);
+  await shopper.page.waitForURL((u) => web.plainPath(u) === `/p/${slug}`);
   await web.waitForZoneUpdated(shopper.page, 15000);
   check(
     await web.zoneApplied(shopper.page),

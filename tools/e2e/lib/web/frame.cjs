@@ -195,13 +195,24 @@ const said = (value) =>
           : [];
 const wordsOf = (sentence) => sentence.match(/\p{L}+/gu) ?? [];
 
+// Every English word the shop itself writes: the Costa Rican words its English
+// keeps on purpose («Directions (señas)», SISTEMA §19.3) are not Spanish left behind.
+const I18N_WEB = `${__dirname}/../../../../packages/i18n/src/web`;
+const SHOP_ENGLISH = [
+  ...["account", "catalogue", "orders", "purchase", "shell"].map(
+    (area) => require(`${I18N_WEB}/${area}/en.ts`).en,
+  ),
+  require(`${__dirname}/../../../../packages/i18n/src/shared/en.ts`).en,
+];
+
 /**
  * The Spanish interface words of next-kit's account pieces that English never
  * uses: every word of four letters or more of the Spanish sentences that no
- * English sentence has («Restablecer», «contraseña», «Enviarme», «Elija»…).
+ * English sentence of the kit or the shop has («Restablecer», «contraseña»,
+ * «Enviarme», «Elija»…).
  */
 const KIT_SPANISH_WORDS = (() => {
-  const english = new Set(said(KIT_WORDS.en).flatMap(wordsOf));
+  const english = new Set([KIT_WORDS.en, ...SHOP_ENGLISH].flatMap(said).flatMap(wordsOf));
   return [...new Set(said(KIT_WORDS.es).flatMap(wordsOf))].filter(
     (word) => word.length >= 4 && !english.has(word) && word !== word.toUpperCase(),
   );

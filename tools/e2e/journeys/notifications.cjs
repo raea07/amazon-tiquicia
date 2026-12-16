@@ -17,6 +17,10 @@ const seller = require("../lib/seller.cjs");
 const ops = require("../lib/ops.cjs");
 const { word } = require("../lib/words.cjs");
 const kit = require("../lib/kit.cjs");
+// The shop's account words in the run's language (packages/i18n/src/web/account).
+const ACCOUNT_WORDS = require(`../../../packages/i18n/src/web/account/${web.LOCALE}.ts`)[
+  web.LOCALE
+];
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const FAKE = process.env.FAKE_PROVIDERS_URL || "http://127.0.0.1:54323";
 const SHOPPER = "comprador@yuntera.example";
@@ -74,9 +78,7 @@ async function until(what, fn, seconds = 40) {
     "e-mail cannot be switched off with an order open",
   );
   check(
-    (await web.mainText(shopper)).includes(
-      "No se puede desactivar mientras tenga un pedido en curso",
-    ),
+    (await web.mainText(shopper)).includes(ACCOUNT_WORDS.notifications.emailLocked),
     "and the page says why",
   );
   check(
@@ -88,12 +90,15 @@ async function until(what, fn, seconds = 40) {
   await web.setChannel(shopper, "whatsapp", true);
   await web.typeMobile(shopper, "2222-1234");
   const refusal = await web.savePreferencesRefused(shopper);
-  check(/celular costarricense/.test(refusal), `a landline is refused: "${refusal}"`);
+  check(
+    refusal.includes(ACCOUNT_WORDS.notifications.errorPhone),
+    `a landline is refused: "${refusal}"`,
+  );
   check((await web.mobileTyped(shopper)) === "2222-1234", "the form keeps what was typed");
   check((await web.channelState(shopper, "whatsapp")).checked, "and the choice");
 
   await web.typeMobile(shopper, "8888-1234");
-  await web.savePreferencesUntil(shopper, /Guardamos sus preferencias/);
+  await web.savePreferencesUntil(shopper, (t) => t.includes(ACCOUNT_WORDS.notifications.saved));
   await shopper.reload({ waitUntil: "networkidle" });
   check((await web.channelState(shopper, "whatsapp")).checked, "WhatsApp saved");
   check((await web.mobileTyped(shopper)) === "88881234", "the number saved");
@@ -114,10 +119,15 @@ async function until(what, fn, seconds = 40) {
 
   // A tab left open does not silently undo what another tab saved since.
   await web.setChannel(shopper, "commercial", true);
-  await web.savePreferencesUntil(shopper, /Lo aceptó el/);
+  // «Lo aceptó el …»: everything before the day, word for word.
+  const [grantedBefore] = ACCOUNT_WORDS.notifications.commercialGranted("\u0000").split("\u0000");
+  await web.savePreferencesUntil(shopper, (t) => t.includes(grantedBefore));
   await web.setChannel(shopperPhone, "whatsapp", false);
   check(
-    /cambiaron en otra ventana/.test(await web.savePreferencesRefused(shopperPhone)),
+    // packages/db/src/areas/notifications.ts: notify_settings_changed, in the run's language.
+    (web.LOCALE === "en" ? /changed in another window/ : /cambiaron en otra ventana/).test(
+      await web.savePreferencesRefused(shopperPhone),
+    ),
     "a save from an out-of-date tab is refused, with a request to reload",
   );
   await shopperPhone.reload({ waitUntil: "networkidle" });
@@ -127,7 +137,9 @@ async function until(what, fn, seconds = 40) {
     "and nothing saved in the other tab was lost",
   );
   await web.setChannel(shopper, "commercial", false);
-  await web.savePreferencesUntil(shopper, /Si no marca la casilla/);
+  await web.savePreferencesUntil(shopper, (t) =>
+    t.includes(ACCOUNT_WORDS.notifications.commercialNone),
+  );
 
   // ── 2. The shopper orders, by SINPE Móvil ───────────────────────────────
   await web.open(shopper, "/p/cafe-molido-tarrazu-340g");
@@ -137,7 +149,7 @@ async function until(what, fn, seconds = 40) {
   // The provider will accept the first WhatsApp message and later report it undelivered.
   await behave([{ mode: "fail_later", channel: "whatsapp", to: MOBILE, times: 1 }]);
   await web.confirmOrder(shopper);
-  await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(new URL(u).pathname));
+  await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(web.plainPath(u)));
   const orderNumber = new URL(shopper.url()).pathname.split("/").pop();
   log("order:", orderNumber);
 

@@ -100,6 +100,19 @@ async function deleteAccount(page, password) {
   await button(form, kit.wordsOn(page).kit.deletion.submit).click();
 }
 
+/**
+ * Changes the password on the account page: the current one, the new one
+ * twice, «Cambiar la contraseña» (by its exact name, in the page's language).
+ * The form is the one with the current-password field.
+ */
+async function changePassword(page, current, next) {
+  const form = main(page).locator('form:has([name="current"])').first();
+  await field(form, "current").fill(current);
+  await field(form, "password").fill(next);
+  await field(form, "repeat").fill(next);
+  await button(form, kit.wordsOn(page).kit.change.submit, true).click();
+}
+
 /** Whether the deletion form's «entiendo» box is ticked. */
 const deletionTicked = (page) => field(main(page), "entiendo").isChecked();
 
@@ -156,6 +169,7 @@ module.exports = {
   confirmEmail,
   openDeletion,
   deleteAccount,
+  changePassword,
   deletionTicked,
   passwordFields,
   signInLandingOn,

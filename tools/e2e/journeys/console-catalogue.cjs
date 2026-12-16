@@ -418,7 +418,14 @@ const log = (...a) => console.log(...a);
   await web.openOrder(author, "YT-100007");
   const noticeText = await web.reviewWithdrawnNotice(author);
   log("the author reads:", noticeText);
-  check(noticeText.includes("datos personales"), "the author is not told why");
+  // The reason, word for word in the shop's language (packages/i18n/src/web/orders).
+  const orderWords = require(`../../../packages/i18n/src/web/orders/${web.LOCALE}.ts`)[
+    web.LOCALE
+  ];
+  check(
+    noticeText.includes(orderWords.products.hiddenReason.personal_data),
+    "the author is not told why",
+  );
   log("order page overflow px:", await overflow(author));
   check((await overflow(author)) <= 0, "the order page scrolls sideways on a phone");
   await author.screenshot({ path: SHOTS + "/cc7-author-order.png", fullPage: true });
