@@ -113,7 +113,8 @@ const crDay = (days = 0) =>
   const pay = await web.mainText(shopper);
   log("checkout with the zone off:", pay.slice(0, 260));
   check(
-    pay.includes("Por ahora no entregamos en sus direcciones guardadas"),
+    pay.includes(web.purchaseWords.checkout.noZone.title) &&
+      pay.includes(web.purchaseWords.checkout.noZone.body),
     "checkout does not refuse the address in a zone switched off",
   );
   await shopper.screenshot({ path: SHOTS + "/co2-checkout-zone-off.png", fullPage: true });
@@ -462,21 +463,25 @@ const crDay = (days = 0) =>
   await web.openOrder(owner, theirs?.orderNumber);
   const parcel = await web.mainText(owner);
   log("shopper's order:", parcel.slice(0, 300));
+  // Core's line for a parcel waiting to go out again, in the run's language:
+  // rescheduled («Reprogramamos la entrega. …»), never the failed attempt's,
+  // whose first sentence («No pudimos entregarlo») must not appear at all.
+  const notDelivered = web.coreSentences.awaiting(true).split(".")[0];
   check(
     parcel.includes(
-      word("shipment_status", "delivery_failed", { viewer: "shopper", attemptCount: 0 }),
+      web.shopWord("shipment_status", "delivery_failed", { viewer: "shopper", attemptCount: 0 }),
     ) &&
-      parcel.includes("Reprogramamos la entrega") &&
-      !parcel.includes("No pudimos entregarlo") &&
-      !parcel.includes(word("shipment_status", "delivery_failed", { viewer: "shopper" })),
+      parcel.includes(web.coreSentences.awaiting(false)) &&
+      !parcel.includes(notDelivered) &&
+      !parcel.includes(web.shopWord("shipment_status", "delivery_failed", { viewer: "shopper" })),
     "the shopper is told the delivery failed after staff removed the stop",
   );
   // The order's heading agrees: its only parcel is not on its way any more.
   const heading = await web.orderHeadingBlock(owner);
   log("shopper's order heading:", heading);
   check(
-    heading.includes(word("order_summary", "rescheduled", { viewer: "shopper" })) &&
-      !heading.includes(word("order_status", "shipped", { viewer: "shopper" })),
+    heading.includes(web.shopWord("order_summary", "rescheduled", { viewer: "shopper" })) &&
+      !heading.includes(web.shopWord("order_status", "shipped", { viewer: "shopper" })),
     `the order's heading still says it is on its way: ${heading}`,
   );
   await owner.screenshot({ path: SHOTS + "/co10b-shopper-rescheduled.png", fullPage: true });

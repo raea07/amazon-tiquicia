@@ -110,22 +110,28 @@ function sql(statement) {
   await web.signIn(shopper, SHOPPER, { next: `/pedidos/${orderNumber}` });
   await web.openOrder(shopper, orderNumber);
   const footerLink = await web.footerComplaintHref(shopper);
-  check(footerLink === "/reclamo", `the footer links the complaint form (${footerLink})`);
+  check(
+    footerLink === web.localPath("/reclamo"),
+    `the footer links the complaint form (${footerLink})`,
+  );
   await web.startComplaintFromOrder(shopper);
   check(
     (await web.complaintOrderNumber(shopper)) === orderNumber,
     "the form carries the order's number",
   );
   const promise = await web.complaintPromise(shopper);
+  // core's promise in the run's language: «… en un máximo de 1 día hábil, …
+  // en un máximo de 5 días hábiles. …», the whole of it.
   check(
-    promise.includes("1 día hábil") && promise.includes("5 días hábiles"),
+    promise.includes(web.squash(web.coreSentences.complaintPromise())),
     `the form says the promised times: ${promise}`,
   );
   // Owner decision D56: Ayuda says the service hours, built from the core constant.
   const hours = await web.helpServiceHours(shopper);
+  // «Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m.
+  // al mediodía.» (core's unit test holds that sentence), in the run's language.
   check(
-    hours ===
-      "Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m. al mediodía.",
+    hours === web.coreSentences.serviceHours().replace(/\u00a0/g, " "),
     `Ayuda says the service hours: ${hours}`,
   );
   await fits(shopper, "Ayuda");
@@ -141,11 +147,16 @@ function sql(statement) {
   await shopper.screenshot({ path: SHOTS + "/sc1-complaint-form.png", fullPage: true });
   const filedText = await web.sendComplaint(shopper);
   log("filed:", filedText);
-  const reference = /reclamo ([0-9A-F]{8})/.exec(filedText)?.[1] ?? "";
+  // core's whole acknowledgement («Recibimos su reclamo <referencia>. Este
+  // mensaje es la confirmación; … a más tardar el <día>, …»), with one answer
+  // day only: the words around the day appear once.
+  const filed = web.coreSentences.complaintFiled(filedText);
+  const reference = filed?.reference ?? "";
   check(reference.length === 8, `the shopper reads the reference (${reference})`);
+  const answerDay = web.coreSentences.complaintAnswerDay();
+  const times = (words) => (words ? filedText.split(words).length - 1 : 1);
   check(
-    filedText.includes("Este mensaje es la confirmación") &&
-      (filedText.match(/a más tardar el/g) ?? []).length === 1,
+    filed !== null && times(answerDay.before) === 1 && times(answerDay.after) === 1,
     "the message is the acknowledgement, with the date of the written answer",
   );
   const casesLink = await web.myCasesLinkAfterFiling(shopper).boundingBox();
@@ -228,7 +239,8 @@ function sql(statement) {
   await web.openMyCases(shopper);
   const mine = await web.mainText(shopper);
   check(
-    mine.includes(`Reclamo ${reference}`) && mine.includes("Le enviamos el cargador"),
+    mine.includes(`${web.coreSentences.caseKind("complaint")} ${reference}`) &&
+      mine.includes("Le enviamos el cargador"),
     "the shopper reads the answer in Sus consultas",
   );
   check(!mine.includes("Nota interna de prueba"), "and never the internal note");
