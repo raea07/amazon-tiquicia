@@ -1,35 +1,53 @@
-import { Skeleton } from "@yuntera/ui";
+import { KEEP, TYPE } from "@yuntera/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LoadingBlocks } from "@/components/shared/states";
 import { ZoneForm } from "@/components/zone-form";
 import { readLocation } from "@/lib/cart";
 import { getDistricts } from "@/lib/data";
 import { safeReturnPath } from "@/lib/session";
+import { getWords } from "@/lib/words";
 
-export const metadata: Metadata = { title: "Su zona de entrega", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getWords()).catalogue.zone.metaTitle, robots: { index: false } };
+}
 
-export default function ZonePage({ searchParams }: PageProps<"/[lang]/zona">) {
+/**
+ * The delivery zone (T12, SISTEMA.md §8, `zona.html`): the title is the
+ * question, one sentence says what the answer changes, then the district and
+ * one primary button, 560 px wide at most. No delivery strip here: this page
+ * is where the strip's link leads.
+ */
+export default async function ZonePage({ searchParams }: PageProps<"/[lang]/zona">) {
+  const words = (await getWords()).catalogue.zone;
   return (
-    <div className="shell max-w-3xl py-8">
-      <h1 className="text-3xl font-bold">¿Dónde le entregamos?</h1>
-      <p className="mt-2 text-ink-muted">
-        Con su distrito le mostramos la fecha de entrega y el costo de envío reales, o le decimos si
-        por ahora no entregamos ahí.
-      </p>
-      <div className="mt-6 rounded-lg border border-border bg-surface p-5">
-        <Suspense fallback={<Skeleton className="h-32" />}>
-          <Zone searchParams={searchParams} />
-        </Suspense>
+    <div className="shell py-8">
+      <div className="max-w-xl">
+        <h1 className={`${TYPE.title} ${KEEP.anywhere}`}>{words.title}</h1>
+        <p className={`${TYPE.body} mt-3 text-(--yt-ink-muted)`}>{words.intro}</p>
+        <div className="mt-6">
+          <Suspense
+            fallback={
+              <div aria-busy="true">
+                <span className="sr-only">{words.loading}</span>
+                <LoadingBlocks lines={3} />
+              </div>
+            }
+          >
+            <Zone searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </div>
   );
 }
 
 async function Zone({ searchParams }: Pick<PageProps<"/[lang]/zona">, "searchParams">) {
-  const [query, location, districts] = await Promise.all([
+  const [query, location, districts, words] = await Promise.all([
     searchParams,
     readLocation(),
     getDistricts(),
+    getWords(),
   ]);
   const next = Array.isArray(query.siguiente) ? query.siguiente[0] : query.siguiente;
   return (
@@ -37,6 +55,7 @@ async function Zone({ searchParams }: Pick<PageProps<"/[lang]/zona">, "searchPar
       districts={districts}
       current={location.chosen ? location.postalCode : undefined}
       returnTo={safeReturnPath(next)}
+      words={words.catalogue.zone}
     />
   );
 }
