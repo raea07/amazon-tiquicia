@@ -1224,7 +1224,12 @@ rollback to savepoint invalid_account;
 --     released with that order;
 --   * an order of the shop was paid and cancelled before delivery, so it was
 --     refunded in full (as YT-101556, YT-102947 and YT-102948 on the hosted
---     preview): never delivered, it is never released.
+--     preview): never delivered, it is never released;
+--   * an order with goods of both Cafetal and TecnoCasa was paid, went out,
+--     found nobody home and came back to the warehouse twenty days ago, and
+--     the goods were refunded (as six of Cafetal's orders on the hosted
+--     preview): never delivered, each shop's share is released ten days
+--     after its parcel came back, and it is negative (the fees are kept).
 -- What TecnoCasa still has on an order (what it earned, less what went back).
 create function pg_temp.seller_net(p_order uuid, p_seller uuid) returns bigint
 language sql as $$
@@ -1310,6 +1315,35 @@ end
 $$;
 do $$
 declare
+  v_order uuid;
+  v_parcel uuid;
+  v_route uuid;
+begin
+  perform pg_temp.shopper('devuelto085@yuntera.example', 'Prueba Paquete Devuelto');
+  v_order := pg_temp.place('devuelto085@yuntera.example',
+    pg_temp.items('cafe-molido-tarrazu-340g:1', 'cargador-usb-c-30w-nimbo:1'), 'card', 'test-085-came-back');
+  perform pg_temp.pay(v_order);
+  v_parcel := pg_temp.shipment(v_order, 'platform');
+  perform pg_temp.pack(v_parcel);
+  v_route := pg_temp.route(v_parcel);
+  perform pg_temp.act('repartidor@yuntera.example');
+  perform public.driver_fail_stop(pg_temp.stop(v_route, v_parcel), 'nobody_home');
+  perform pg_temp.act('central@yuntera.example');
+  perform public.ops_return_shipment(v_parcel);
+  perform pg_temp.act('bodega@yuntera.example');
+  perform public.wms_receive_returned_shipment(v_parcel, true, null);
+  perform pg_temp.logout();
+  perform pg_temp.remember('came_back_order', v_order::text);
+  perform pg_temp.remember('came_back_parcel', v_parcel::text);
+end
+$$;
+-- It came back twenty days ago (the parcel's last change is when it came back).
+alter table public.shipments disable trigger shipments_updated_at;
+update public.shipments set updated_at = now() - interval '20 days'
+where id = current_setting('t.came_back_parcel')::uuid;
+alter table public.shipments enable trigger shipments_updated_at;
+do $$
+declare
   v_tecnocasa uuid := current_setting('t.tecnocasa')::uuid;
   v_cancelled uuid := current_setting('t.cancelled_order')::uuid;
   v_returned uuid := current_setting('t.order_20_days')::uuid;
@@ -1324,27 +1358,75 @@ begin
           where f.order_id = v_cancelled and f.seller_id = v_tecnocasa)
      and pg_temp.seller_net(v_cancelled, v_tecnocasa) = 0,
     'the cancelled order: earned on paper, refunded, never delivered, nothing left on it';
+  assert (select o.status in ('cancelled', 'refunded') and o.delivered_at is null
+          from public.orders o where o.id = current_setting('t.came_back_order')::uuid)
+     and (select status = 'returned' and delivered_at is null from public.shipments
+          where id = current_setting('t.came_back_parcel')::uuid)
+     and (select count(*) = 2 and bool_and(f.payout_minor > 0) from public.seller_order_fees f
+          where f.order_id = current_setting('t.came_back_order')::uuid
+            and f.seller_id in (v_tecnocasa, current_setting('t.cafetal')::uuid))
+     and pg_temp.seller_net(current_setting('t.came_back_order')::uuid, v_tecnocasa) < 0
+     and pg_temp.seller_net(current_setting('t.came_back_order')::uuid, current_setting('t.cafetal')::uuid) < 0,
+    'the order that came back: never delivered, refunded, each shop''s share negative';
+end
+$$;
+
+-- The day a seller's share of an order ended, from which its ten-day hold
+-- counts (the payout rule, written out here on its own so the expectation
+-- does not lean on the code it checks): the day the order was delivered,
+-- unless one of its parcels came back; failing that, once none of the parcels
+-- carrying that seller's goods is still moving, the day the last of them was
+-- delivered or came back. Null while something of theirs is on its way, or
+-- when none of their parcels ever left.
+create function pg_temp.share_ended_on(p_order uuid, p_seller uuid) returns date
+language sql as $$
+  select private.cr_local(coalesce(
+    (select o.delivered_at from public.orders o
+     where o.id = p_order
+       and not exists (select 1 from public.shipments s where s.order_id = o.id and s.status = 'returned')),
+    (select max(case when s.status = 'delivered' then s.delivered_at
+                     when s.status = 'returned' then coalesce(s.delivered_at, s.updated_at) end)
+     from public.shipments s
+     where s.order_id = p_order
+       and exists (select 1 from public.shipment_items si join public.order_items i on i.id = si.order_item_id
+                   where si.shipment_id = s.id and i.seller_id = p_seller)
+     having bool_and(s.status in ('delivered', 'returned', 'cancelled')))))::date
+$$;
+-- What a seller earned on an order: its statement, once the order was paid.
+create function pg_temp.earned(p_order uuid, p_seller uuid) returns bigint
+language sql as $$
+  select coalesce((select f.payout_minor from public.seller_order_fees f
+                   where f.order_id = p_order and f.seller_id = p_seller
+                     and exists (select 1 from public.ledger_transactions t
+                                 where t.order_id = p_order and t.kind = 'order_capture')), 0)
+$$;
+do $$
+begin
+  assert pg_temp.share_ended_on(current_setting('t.came_back_order')::uuid, current_setting('t.cafetal')::uuid)
+         = private.cr_local(now() - interval '20 days')::date
+     and pg_temp.share_ended_on(current_setting('t.cancelled_order')::uuid, current_setting('t.tecnocasa')::uuid) is null,
+    'the rule: the parcel that came back ends the share; a parcel that never left does not';
 end
 $$;
 
 -- What that history should give, worked out from the orders themselves: per
--- seller, what was earned on orders delivered at least ten days ago, less
--- what was given back on those orders.
+-- seller, what was earned on orders whose share ended at least ten days ago,
+-- less what was given back on those orders.
 select pg_temp.remember('expected_tecnocasa', (
-  select coalesce(sum(f.payout_minor - pg_temp.given_back(f.order_id, f.seller_id)), 0)::text
-  from public.seller_order_fees f join public.orders o on o.id = f.order_id
+  select coalesce(sum(pg_temp.earned(f.order_id, f.seller_id) - pg_temp.given_back(f.order_id, f.seller_id)), 0)::text
+  from public.seller_order_fees f
   where f.seller_id = current_setting('t.tecnocasa')::uuid
-    and private.cr_local(o.delivered_at)::date + 10 <= private.cr_local(now())::date));
+    and pg_temp.share_ended_on(f.order_id, f.seller_id) + 10 <= private.cr_local(now())::date));
 select pg_temp.remember('expected_cafetal', (
-  select coalesce(sum(f.payout_minor - pg_temp.given_back(f.order_id, f.seller_id)), 0)::text
-  from public.seller_order_fees f join public.orders o on o.id = f.order_id
+  select coalesce(sum(pg_temp.earned(f.order_id, f.seller_id) - pg_temp.given_back(f.order_id, f.seller_id)), 0)::text
+  from public.seller_order_fees f
   where f.seller_id = current_setting('t.cafetal')::uuid
-    and private.cr_local(o.delivered_at)::date + 10 <= private.cr_local(now())::date));
+    and pg_temp.share_ended_on(f.order_id, f.seller_id) + 10 <= private.cr_local(now())::date));
 -- The first day a payout run could pay anyone: the hold after the earliest
--- day a seller's share of an order was settled.
+-- day a seller's share of an order ended.
 select pg_temp.remember('before_any_release', (
   select least(current_setting('t.today')::date - 60,
-               min(private.cr_local(private.seller_order_settled_at(f.order_id, f.seller_id))::date) + 10 - 1)::text
+               min(pg_temp.share_ended_on(f.order_id, f.seller_id)) + 10 - 1)::text
   from public.seller_order_fees f));
 
 select pg_temp.remember('shops_with_money', (
