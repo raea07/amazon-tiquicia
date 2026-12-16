@@ -195,28 +195,32 @@ const said = (value) =>
           : [];
 const wordsOf = (sentence) => sentence.match(/\p{L}+/gu) ?? [];
 
-// Every English word the shop itself writes: the Costa Rican words its English
-// keeps on purpose («Directions (señas)», SISTEMA §19.3) are not Spanish left behind.
-const I18N_WEB = `${__dirname}/../../../../packages/i18n/src/web`;
-const SHOP_ENGLISH = [
-  ...["account", "catalogue", "orders", "purchase", "shell"].map(
-    (area) => require(`${I18N_WEB}/${area}/en.ts`).en,
-  ),
-  require(`${__dirname}/../../../../packages/i18n/src/shared/en.ts`).en,
-];
+// The words the kit's Spanish shares with the English the shop writes on
+// purpose: names, and the Costa Rican words its English keeps («Directions
+// (señas)», SISTEMA §19.3) or the other-language offer («Ver esta página en
+// español»). A fixed list, not one read from the English files: a Spanish word
+// put into an English file must not take itself off the list below.
+const SHARED_WITH_ENGLISH = new Set([
+  "Yuntera",
+  "Hacienda",
+  "Costa",
+  "Rica",
+  "Plus",
+  "señas",
+  "electrónico",
+  "página",
+  "esta",
+  "undefined",
+]);
 
 /**
- * The Spanish interface words of next-kit's account pieces that English never
- * uses: every word of four letters or more of the Spanish sentences that no
- * English sentence of the kit or the shop has («Restablecer», «contraseña»,
- * «Enviarme», «Elija»…).
+ * The Spanish interface words of next-kit's account pieces: every word of
+ * four letters or more of the Spanish sentences («Restablecer», «contraseña»,
+ * «Enviarme», «Elija»…) except the fixed shared ones above.
  */
-const KIT_SPANISH_WORDS = (() => {
-  const english = new Set([KIT_WORDS.en, ...SHOP_ENGLISH].flatMap(said).flatMap(wordsOf));
-  return [...new Set(said(KIT_WORDS.es).flatMap(wordsOf))].filter(
-    (word) => word.length >= 4 && !english.has(word) && word !== word.toUpperCase(),
-  );
-})();
+const KIT_SPANISH_WORDS = [...new Set(said(KIT_WORDS.es).flatMap(wordsOf))].filter(
+  (word) => word.length >= 4 && !SHARED_WITH_ENGLISH.has(word) && word !== word.toUpperCase(),
+);
 
 /**
  * The Spanish interface words of the account pieces that `scope` (a locator)
