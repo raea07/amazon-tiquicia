@@ -17,8 +17,10 @@ import { localePath } from "@yuntera/i18n";
 import { type ActionState, isRedirect, typed } from "@yuntera/next-kit/server";
 import type { Route } from "next";
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { PAYMENT_RETURN_COOKIE, paymentReturnCookieOptions } from "@/lib/language";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 import { actionLocale, actionMessage, wordsFor } from "@/lib/words";
@@ -93,7 +95,15 @@ export async function startCardPayment(
     return { error: actionMessage(locale, error) };
   }
   // The gateway's own page (an absolute address: localePath leaves it as it is).
-  if (page) redirect(localePath(locale, page) as Route);
+  // The way back comes to the Spanish address: the cookie tells it this page's language.
+  if (page) {
+    (await cookies()).set(
+      PAYMENT_RETURN_COOKIE,
+      locale,
+      paymentReturnCookieOptions(parsed.data.orderNumber),
+    );
+    redirect(localePath(locale, page) as Route);
+  }
   refresh();
   if (stage === "error") return { error: words.errors.gateway };
   return { ok: words.preparingPage };

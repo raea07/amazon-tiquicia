@@ -55,3 +55,23 @@ export async function rememberAccountLanguage(api: Api): Promise<void> {
   const locale: ShopLocale = profile?.locale === "en" ? "en" : "es";
   (await cookies()).set(LOCALE_COOKIE, locale, languageCookieOptions);
 }
+
+/**
+ * The language of the page a card payment was started from. The payments
+ * worker gives the gateway one return address per order, without a language
+ * (it is the Spanish address: the database keeps no language for a payment),
+ * so the action that sends the shopper to the gateway writes this cookie for
+ * that return address alone, and the return answers in the language the
+ * shopper was reading. It holds a language and nothing else.
+ */
+export const PAYMENT_RETURN_COOKIE = "yt_pago_idioma";
+
+/** The payment return cookie's options: only the order's return address reads it, for an hour. */
+export const paymentReturnCookieOptions = (orderNumber: string) =>
+  ({
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: `/pedidos/${orderNumber}/pago/retorno`,
+    maxAge: 60 * 60,
+  }) as const;

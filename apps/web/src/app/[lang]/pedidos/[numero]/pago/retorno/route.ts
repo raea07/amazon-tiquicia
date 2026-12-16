@@ -1,6 +1,7 @@
 import { ApiError } from "@yuntera/db";
 import { isShopLocale, localePath } from "@yuntera/i18n";
 import type { NextRequest } from "next/server";
+import { PAYMENT_RETURN_COOKIE } from "@/lib/language";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
 
@@ -28,8 +29,13 @@ export async function GET(
   { params }: { params: Promise<{ lang: string; numero: string }> },
 ) {
   const { lang, numero } = await params;
-  // A route handler reads the language from its own address segment.
-  const locale = isShopLocale(lang) ? lang : "es";
+  // A route handler reads the language from its own address segment. The
+  // gateway always comes back to the Spanish address; the language of the
+  // page the payment was started from is in a cookie of this address alone
+  // (startCardPayment), so a shopper who paid in English is answered in English.
+  const started = request.cookies.get(PAYMENT_RETURN_COOKIE)?.value;
+  const locale =
+    lang === "es" && started && isShopLocale(started) ? started : isShopLocale(lang) ? lang : "es";
   const base = new URL(request.url);
   if (!/^YT-\d{4,12}$/.test(numero)) return goTo(localePath(locale, "/pedidos"));
   const orderPath = `/pedidos/${numero}`;
