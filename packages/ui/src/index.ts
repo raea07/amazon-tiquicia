@@ -87,6 +87,8 @@ export {
   type ProductCardProps,
   QuantityStepper,
   type QuantityStepperProps,
+  RatingStars,
+  type RatingStarsProps,
   VariantChoice,
   type VariantChoiceProps,
   type VariantOption,

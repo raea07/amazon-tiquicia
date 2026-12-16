@@ -6,6 +6,7 @@ import {
   cx,
   FieldSelect,
   KEEP,
+  RatingStars,
   Rows,
   stepWithWeight,
   Tag,
@@ -95,6 +96,11 @@ export function ProductView({
                 "inline-flex min-h-(--yt-target) w-fit items-center gap-1 text-(--yt-ink) underline underline-offset-3",
               )}
             >
+              {/* Decorative (aria-hidden): the words beside it carry the rating; empty when nobody has reviewed it yet. */}
+              <RatingStars
+                score={score ?? 0}
+                className="me-1 inline-block shrink-0 text-(--yt-ink)"
+              />
               {score !== null ? (
                 <>
                   <span className="font-semibold">

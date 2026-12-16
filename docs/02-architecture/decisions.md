@@ -2938,5 +2938,7 @@ a separate target.
 
 **Consequences.** English is not complete until next-kit's account forms
 take words (STATUS.md). The product page shows the rating as words («3 de
-5») without the decorative stars of `producto.html` until `packages/ui`
-exports its star drawing (`RatingStars`).
+5») with the decorative stars of `producto.html` beside them: `packages/ui`
+exports its star drawing (`RatingStars`), hidden from assistive technology
+and shown at every width there (the product card still hides it under
+900 px, §5.7).

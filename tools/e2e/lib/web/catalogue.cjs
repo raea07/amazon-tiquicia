@@ -123,6 +123,27 @@ const brandFilterSummary = (page) => text(testid(page, "brand-filter-summary").f
 const reviewsSection = (page) =>
   text(page.getByRole("region", { name: words.product.reviewsTitle }));
 
+/**
+ * The product page's rating link (to the reviews), found by its written
+ * rating («4,5 de 5»), and the star drawing inside it: whether the drawing
+ * is hidden from assistive technology, its drawn score and its width.
+ */
+const productRatingStars = async (page) => {
+  const [before, after] = shellWords.card.ratingValue("\u0000").split("\u0000");
+  const name = new RegExp(`^${literal(before).source}[0-9.,]+${literal(after).source}`);
+  const rating = main(page).getByRole("link", { name }).first();
+  // The drawing's own svg, a child of the link (its filled share is an inner svg).
+  const drawings = rating.locator(":scope > svg");
+  const stars = drawings.first();
+  return {
+    name: await text(rating),
+    count: await drawings.count(),
+    hidden: await stars.getAttribute("aria-hidden"),
+    score: Number(await stars.getAttribute("data-score")),
+    width: (await stars.boundingBox())?.width ?? 0,
+  };
+};
+
 /** The first product card that shows `name` (a product name from the seed), as one line. */
 const resultCard = (page, name) => text(withValue(main(page).getByRole("article"), name).first());
 
@@ -323,6 +344,7 @@ module.exports = {
   chosenBrand,
   brandFilterSummary,
   reviewsSection,
+  productRatingStars,
   resultCard,
   sendReport,
   reportReason,

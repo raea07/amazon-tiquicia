@@ -114,7 +114,7 @@ export function ProductCard({
       </h3>
       {rating ? (
         <p className={cx(TYPE.small, "inline-flex flex-wrap items-center gap-x-2 text-(--yt-ink)")}>
-          <RatingStars score={rating.score} />
+          <RatingStars score={rating.score} className={CARD_STARS} />
           <span className="font-semibold">{rating.value}</span>{" "}
           <span className="text-(--yt-ink-muted)">{rating.count}</span>
         </p>
@@ -139,12 +139,26 @@ export function ProductCard({
 const STAR_POINTS = "7,1 8.8,5 13,5.4 9.8,8.2 10.8,12.5 7,10.3 3.2,12.5 4.2,8.2 1,5.4 5.2,5";
 const STAR_OFFSETS = [0, 15, 30, 45, 60] as const;
 
+/** The card hides its stars under 900 px (§5.7), where the words suffice. */
+const CARD_STARS = "hidden shrink-0 text-(--yt-ink) min-[900px]:inline-block";
+
+export type RatingStarsProps = {
+  /** 0 to 5 (e.g. core `ratingScore`); the filled share of the five stars. */
+  score: number;
+  /** Replaces the default classes (shown at every width, in ink). */
+  className?: string;
+};
+
 /**
  * Five decorative stars, 74 × 14 (§5.7 `.stars`): outlines, and the filled
  * share of `score` out of 5 clipped by an inner svg (no ids, so many cards on
- * one page never share a clip). Hidden under 900 px, where the words suffice.
+ * one page never share a clip). Hidden from assistive technology: always draw
+ * it beside the written rating («4,5 de 5»), which carries the meaning.
  */
-function RatingStars({ score }: { score: number }) {
+export function RatingStars({
+  score,
+  className = "inline-block shrink-0 text-(--yt-ink)",
+}: RatingStarsProps) {
   const share = Math.min(5, Math.max(0, Number.isFinite(score) ? score : 0)) / 5;
   const filled = Math.round(74 * share * 100) / 100;
   return (
@@ -155,7 +169,7 @@ function RatingStars({ score }: { score: number }) {
       aria-hidden="true"
       focusable="false"
       data-score={Math.round(share * 50) / 10}
-      className="hidden shrink-0 text-(--yt-ink) min-[900px]:inline-block"
+      className={className}
     >
       {STAR_OFFSETS.map((x) => (
         <polygon

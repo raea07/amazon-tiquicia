@@ -85,6 +85,11 @@ function othersDocument() {
   log("buy box:", product.buyBox.slice(0, 260));
   log("other offers:", product.otherOffers);
   log("reviews listed:", product.reviews);
+  // The rating's stars are drawn beside the words and hidden from assistive technology.
+  const stars = await web.productRatingStars(page);
+  log("rating stars:", stars);
+  if (stars.count !== 1 || stars.hidden !== "true" || !(stars.score > 0) || !(stars.width > 0))
+    errors.push(`product rating stars: ${JSON.stringify(stars)}`);
   await page.screenshot({ path: SHOTS + "/03-product.png", fullPage: true });
 
   // 5. Add to cart
