@@ -17,7 +17,14 @@ the other language in the footer, and «Mi cuenta» has the choice. The choice
 is kept in a cookie that holds only the language and decides only the bare
 home page, and for a signed-in shopper in their profile (`set_locale`).
 Amounts read `₡25 000` in both languages, English is American («canceled»,
-also in core's status words and the specification, decision 84). Public pages
+«check the box», «email», also in core's status words and the specification,
+decision 84; a unit test of `packages/i18n` fails on British spelling in the
+shop's and next-kit's English). Not yet in the English messages of database
+errors (`packages/db`): some still say «cancelled», «e-mail», «tick the box»
+or «licence». A shopper can meet them at sign-in and sign-up («The e-mail
+or password does not match», a wrong or expired code that asks «for a new
+e-mail»), when deleting an account while a refund is on its way, on an
+order that «cannot be cancelled here», and in a few others. Public pages
 list both versions for search engines, and `/sitemap.xml` and `/robots.txt`
 exist. Pages the shop does not have answer 404 with the shop's own
 not-found page in their language. The service hours say «los sábados de 8
@@ -58,7 +65,7 @@ tests of every package (18 of 18 tasks, the shopper phone app's 13 files and
 browser journeys in Spanish in each of two full runs (`system-health` failed
 both times at «the seed has a document Hacienda accepted», a check that waits
 for the local invoicing worker, and passed when run alone and after
-`support-cases`; not explained yet), 6 of 11 shop journeys in English
+`support-cases`; explained and fixed in lane 12, below), 6 of 11 shop journeys in English
 (`E2E_LOCALE=en`: web, status-codes, language, product-photos,
 closure-single-day and listing-edit), the selector, word and touch-target
 guards, the web ratchet at 0 for every pattern, the compare page (35 of 35
@@ -78,7 +85,8 @@ database (254 tests), all 37 browser journeys in Spanish (36 in one full run;
 as before and passed alone; `invoicing` failed on a check of its own new
 amount reading, fixed and passed alone), the 11 shop journeys in English
 together with the new `account-english` journey, 25 of 37 journeys in a full
-English run (`E2E_LOCALE=en`), the selector, word and touch-target guards,
+English run (`E2E_LOCALE=en`; an outside check's English run in lane 13 had
+24, with `system-health` failing as well), the selector, word and touch-target guards,
 the compare page (35 of 35 pairs), `error-reports` with the stand-in
 tracker, and the 7 phone journeys of the shopper app. The account pages
 (sign-in, sign-up, recovery, new password, e-mail link, account, deletion,
@@ -89,7 +97,25 @@ Spanish sentence or word of a shop page that its journey writes as a literal
 (not a fault of the page): cancel-reasons, console-operations, followups,
 integrity, invoicing, invoicing-escaping, invoicing-states, order-followups,
 payments, seller-listings and wave8-followups; and support-cases, at the
-console's case note field, not explained yet. Not checked: a
+console's case note field, not explained yet. `system-health` could fail in
+a full run in either language and pass alone: its wait for the seed's
+documents read only the fake of Hacienda's list, which keeps every document
+since the stack started, across the database reset before each journey, so
+it ended before the new seed's documents were sent. It now also waits for
+the database's documents (none still waiting) and for the accepted delivery
+document. Verified in lane 12 on 16 December 2026, after closing the outside
+checks' findings: lint (0 errors), typecheck (21 of 21), unit tests (18 of
+18 tasks), all 37 browser journeys in Spanish in one full run (with the
+first half of `system-health`'s fix, the wait for the accepted document; with
+the whole fix it passed alone in Spanish), 25 of 37 in a full English run
+with the whole fix (the 12 above fail, `system-health` passes), the selector,
+word and touch-target guards, the compare page (35 of 35 pairs) and the
+19 phone journeys (the shopper app's 7 included). No SQL changed, and the
+database tests were not run then.
+The shopper phone app's zone screen says the website's sentence in its
+source since 16 December 2026 («Con su distrito le decimos la fecha exacta
+y el costo del envío, o si por ahora no entregamos ahí.»); no store build
+has it. Not checked: a
 real phone or tablet, a screen reader, real payments, search engines, the
 frame-level error page (`global-error.tsx`, drawn only when the shop's
 frame itself fails), and the hosted preview, which still runs the web apps

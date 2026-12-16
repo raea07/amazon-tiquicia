@@ -3018,7 +3018,10 @@ same helper steps run on Spanish and English pages; the seller, staff and
 field pages are Spanish by their address. The account e-mails themselves
 (Auth's templates) are still Spanish; they move with the messages, the third
 part of stage 2. The seller and staff fiscal sheets also show amounts
-rounded to the céntimo now, which is a visible change in Spanish.
+rounded to the céntimo now, which is a visible change in Spanish. No seeded
+document has two tax rates or lines that round apart from their total; a
+unit test of next-kit renders one (a 13 % and a 4 % line of 1.005 colones:
+each line shows ₡1,01, the net total shows the document's ₡2,01).
 
 ## 87. After a password sign-in the shop remembers the account's language
 
