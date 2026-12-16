@@ -1,15 +1,15 @@
 {
   "app": "web",
-  "measuredAt": "a0ad69a",
+  "measuredAt": "c6a6dce",
   "counts": {
-    "raw ramp classes": 16,
-    "legacy-only semantic classes": 64,
-    "brand outside the delivery components": 15,
-    "warning used as text": 6,
-    "hand-written targets and arbitrary values": 20,
+    "raw ramp classes": 0,
+    "legacy-only semantic classes": 0,
+    "brand outside the delivery components": 0,
+    "warning used as text": 0,
+    "hand-written targets and arbitrary values": 0,
     "fonts and borders set by hand in the phone apps": 0,
     "legacy theme in the phone apps": 0,
-    "a bare formatPrice in JSX": 8,
+    "a bare formatPrice in JSX": 0,
     "module-level StyleSheet reading colours (rg -U, multiline)": 0
   }
 }

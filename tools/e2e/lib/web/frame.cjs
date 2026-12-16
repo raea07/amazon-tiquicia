@@ -1,0 +1,141 @@
+// Screen steps of the shop's frame in both languages, for the language
+// journey: the language offer and links, the delivery strip, the open and
+// closed header, the delivery code. Unlike the other area files these take
+// the words to look for as arguments, because one journey reads the shop in
+// Spanish and in English in the same run.
+
+const { settledText } = require("../settle.cjs");
+const { text, testid } = require("../kit.cjs");
+
+/** The page's <html lang>. */
+const pageLang = (page) => page.locator("html").getAttribute("lang");
+
+/** Whether the one-line offer of the other language is drawn and visible above the header. */
+const offerVisible = (page) =>
+  page
+    .getByTestId("language-offer")
+    .isVisible()
+    .catch(() => false);
+
+/** How many offers above the header the page has (drawn or hidden). */
+const offerCount = (page) => page.getByTestId("language-offer").count();
+
+/** The offer's link, its words, and following it. */
+const offerLink = (page) => page.getByTestId("language-offer").getByRole("link");
+const offerText = (page) => text(offerLink(page));
+const followOffer = (page) => offerLink(page).click();
+
+/** The footer's link to the other language (always drawn). */
+const footerLanguageLink = (page) => page.getByRole("contentinfo").getByTestId("language-footer");
+const footerLanguageLinks = (page) => footerLanguageLink(page).count();
+const followFooterLanguage = (page) => footerLanguageLink(page).click();
+
+/** The header's text and its height in px. */
+const bannerText = (page) => text(page.getByRole("banner"));
+const bannerHeight = async (page) => (await page.getByRole("banner").boundingBox())?.height ?? 999;
+
+/** The delivery strip: its sentence, whether it links `zoneLink`, whether it is visible. */
+const stripSentence = (page) => text(page.getByTestId("delivery-strip").first());
+const stripLinks = (page, zoneLink) =>
+  page.getByTestId("delivery-strip").first().getByRole("link", { name: zoneLink }).count();
+const stripVisible = (page) =>
+  page
+    .getByTestId("delivery-strip")
+    .first()
+    .isVisible()
+    .catch(() => false);
+
+/** How many of the links named `names` the header has. */
+async function bannerLinks(page, names) {
+  let found = 0;
+  for (const name of names)
+    found += await page.getByRole("banner").getByRole("link", { name }).count();
+  return found;
+}
+
+/** How many search forms the page has in the accessibility tree. */
+const searchForms = (page) => page.getByRole("search").count();
+
+/** Follows the closed header's first link (back to the shop) and waits for the search form. */
+async function leaveClosedHeader(page) {
+  await page.getByRole("banner").getByRole("link").first().click();
+  await page.waitForURL((u) => new URL(u).pathname === "/");
+  await page
+    .getByRole("search")
+    .first()
+    .waitFor({ timeout: 10_000 })
+    .catch(() => undefined);
+}
+
+/**
+ * Presses Tab `stops` times from the top of the page and counts the focused
+ * controls whose own centre is covered by something else (a sticky header).
+ */
+async function focusHiddenCount(page, stops) {
+  let hidden = 0;
+  for (let i = 0; i < stops; i += 1) {
+    await page.keyboard.press("Tab");
+    hidden += await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return 0;
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return 0;
+      const y = box.top + box.height / 2;
+      if (y < 0 || y > innerHeight) return 0;
+      const hit = document.elementFromPoint(box.left + box.width / 2, y);
+      return hit && (hit === el || el.contains(hit)) ? 0 : 1;
+    });
+  }
+  return hidden;
+}
+
+/** Follows the account page's language choice named `name` (data-testid language-choice). */
+const chooseAccountLanguage = (page, name) =>
+  page.getByTestId("language-choice").getByRole("link", { name }).click();
+
+/** The order page's delivery code block: how many there are, and its text. */
+const deliveryCodeBlocks = (page) => page.getByTestId("delivery-code").count();
+async function deliveryCodeText(page) {
+  await testid(page, "delivery-code").waitFor();
+  return text(testid(page, "delivery-code"));
+}
+
+/** Everything the page shows, as one line. */
+const bodyText = (page) => text(page.locator("body"));
+
+/** Adds the product to the cart from its buy box, with the product page's words (`product`). */
+async function addToCartWith(page, product) {
+  const box = page.getByRole("complementary", { name: product.buy });
+  await box.getByRole("button", { name: product.addToCart, exact: true }).click();
+  const added = new RegExp(product.added.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  await settledText(box.getByRole("status"), added, { what: "the buy box" });
+}
+
+/** Waits until the page's main shows `words`. */
+const waitForMain = (page, words) =>
+  settledText(page.locator("main"), (shown) => shown.includes(words), { what: "the page" });
+
+module.exports = {
+  pageLang,
+  offerVisible,
+  offerCount,
+  offerText,
+  followOffer,
+  footerLanguageLinks,
+  followFooterLanguage,
+  bannerText,
+  bannerHeight,
+  stripSentence,
+  stripLinks,
+  stripVisible,
+  bannerLinks,
+  searchForms,
+  leaveClosedHeader,
+  focusHiddenCount,
+  chooseAccountLanguage,
+  deliveryCodeBlocks,
+  deliveryCodeText,
+  bodyText,
+  addToCartWith,
+  waitForMain,
+};

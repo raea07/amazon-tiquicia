@@ -21,6 +21,7 @@
 const { spawnSync } = require("node:child_process");
 const { chromium } = require("playwright");
 const kit = require("../lib/kit.cjs");
+const frame = require("../lib/web/frame.cjs");
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const WEB = process.env.WEB_URL || "http://127.0.0.1:3000";
 const PASSWORD = process.env.SEED_PASSWORD || "yuntera-local-dev";
@@ -80,9 +81,8 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     return page;
   };
   const go = (page, path) => page.goto(WEB + path, { waitUntil: "networkidle" });
-  const lang = (page) => page.locator("html").getAttribute("lang");
+  const lang = frame.pageLang;
   const pathOf = (page) => new URL(page.url()).pathname;
-  const bannerText = (page) => kit.text(page.getByRole("banner"));
 
   // ── 1. The basics ─────────────────────────────────────────────────────────
   log("1. Spanish is the default; /en is English; /es goes to today's address");
@@ -111,11 +111,11 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     const spanishBrowser = await pageFor("es-CR");
     await go(spanishBrowser, "/");
     check(
-      (await spanishBrowser.getByTestId("language-offer").count()) === 0,
+      (await frame.offerCount(spanishBrowser)) === 0,
       "a Spanish browser sees no offer above the header",
     );
     check(
-      (await spanishBrowser.getByRole("contentinfo").getByTestId("language-footer").count()) === 1,
+      (await frame.footerLanguageLinks(spanishBrowser)) === 1,
       "the footer always offers the other language",
     );
     await spanishBrowser.context().close();
@@ -123,19 +123,15 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     const englishBrowser = await pageFor("en-US");
     await go(englishBrowser, "/pagar");
     check(
-      !(await englishBrowser
-        .getByTestId("language-offer")
-        .isVisible()
-        .catch(() => false)),
+      !(await frame.offerVisible(englishBrowser)),
       "the closed header (/pagar, sign-in) shows no offer",
     );
     await go(englishBrowser, `/p/${SLUG}`);
-    const offer = englishBrowser.getByTestId("language-offer").getByRole("link");
     check(
-      (await kit.text(offer)) === SHELL.es.language.offerOther,
+      (await frame.offerText(englishBrowser)) === SHELL.es.language.offerOther,
       `an English browser is offered «${SHELL.es.language.offerOther}»`,
     );
-    await offer.click();
+    await frame.followOffer(englishBrowser);
     await englishBrowser.waitForURL((u) => new URL(u).pathname === `/en/p/${SLUG}`);
     check((await lang(englishBrowser)) === "en", "the offer opens the same page in English");
     const cookie = (await englishBrowser.context().cookies()).find((c) => c.name === "yt_idioma");
@@ -149,7 +145,7 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       `the bare home page then opens in English (${pathOf(englishBrowser)})`,
     );
     await go(englishBrowser, `/en/p/${SLUG}`);
-    await englishBrowser.getByRole("contentinfo").getByTestId("language-footer").click();
+    await frame.followFooterLanguage(englishBrowser);
     await englishBrowser.waitForURL((u) => new URL(u).pathname === `/p/${SLUG}`);
     check((await lang(englishBrowser)) === "es-CR", "the footer link opens the page in Spanish");
     await go(englishBrowser, "/");
@@ -167,7 +163,7 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       [`/en/p/${SLUG}`, "en"],
     ]) {
       await go(page, path);
-      const banner = await bannerText(page);
+      const banner = await frame.bannerText(page);
       const other = locale === "en" ? "es" : "en";
       check(
         (await lang(page)) === (locale === "en" ? "en" : "es-CR") &&
@@ -238,10 +234,7 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     await kit.fillSignIn(page, SHOPPER, PASSWORD);
     await page.waitForURL((u) => new URL(u).pathname === "/cuenta");
     await page.waitForLoadState("networkidle");
-    await page
-      .getByTestId("language-choice")
-      .getByRole("link", { name: SHELL.es.language.english })
-      .click();
+    await frame.chooseAccountLanguage(page, SHELL.es.language.english);
     await page.waitForURL((u) => new URL(u).pathname === "/en/cuenta");
     check((await lang(page)) === "en", "«English» on Mi cuenta opens /en/cuenta");
     const stored = sql(`select locale from public.profiles
@@ -256,14 +249,12 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     for (const width of [390, 1280]) {
       const page = await pageFor("es-CR", width);
       await go(page, "/");
-      const strip = page.getByTestId("delivery-strip").first();
-      const sentence = await kit.text(strip);
+      const sentence = await frame.stripSentence(page);
       check(
-        /^Pida hoy/.test(sentence) &&
-          (await strip.getByRole("link", { name: SHELL.es.strip.chooseZone }).count()) > 0,
+        /^Pida hoy/.test(sentence) && (await frame.stripLinks(page, SHELL.es.strip.chooseZone)) > 0,
         `${width} px: the strip says «Pida hoy …» and links «${SHELL.es.strip.chooseZone}» (${sentence.slice(0, 60)})`,
       );
-      const height = (await page.getByRole("banner").boundingBox())?.height ?? 999;
+      const height = await frame.bannerHeight(page);
       const limit = width < 900 ? 120 : 124;
       check(
         height <= limit,
@@ -271,13 +262,7 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       );
       for (const path of ["/ayuda", "/pedidos"]) {
         await go(page, path);
-        check(
-          !(await page
-            .getByTestId("delivery-strip")
-            .isVisible()
-            .catch(() => false)),
-          `${width} px: ${path} has no delivery strip`,
-        );
+        check(!(await frame.stripVisible(page)), `${width} px: ${path} has no delivery strip`);
       }
       await page.context().close();
     }
@@ -285,7 +270,7 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     for (const locale of ["es", "en"]) {
       const page = await pageFor(locale === "en" ? "en-US" : "es-CR", 320);
       await go(page, locale === "en" ? "/en" : "/");
-      const height = (await page.getByRole("banner").boundingBox())?.height ?? 999;
+      const height = await frame.bannerHeight(page);
       check(
         height <= 120,
         `320 px (${locale}): the header is ${Math.round(height)} px tall (at most 120)`,
@@ -296,42 +281,22 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     const page = await pageFor("es-CR", 390);
     for (const path of ["/pagar", "/ingresar"]) {
       await go(page, path);
-      const banner = page.getByRole("banner");
-      const back =
-        (await banner.getByRole("link", { name: SHELL.es.header.backToCart }).count()) +
-        (await banner.getByRole("link", { name: SHELL.es.header.backToShop }).count());
+      const back = await frame.bannerLinks(page, [
+        SHELL.es.header.backToCart,
+        SHELL.es.header.backToShop,
+      ]);
       check(back > 0, `${path}: the closed header links back to the cart or the shop`);
-      check((await page.getByRole("search").count()) === 0, `${path}: no search form`);
+      check((await frame.searchForms(page)) === 0, `${path}: no search form`);
     }
-    await page.getByRole("banner").getByRole("link").first().click();
-    await page.waitForURL((u) => new URL(u).pathname === "/");
-    await page
-      .getByRole("search")
-      .first()
-      .waitFor({ timeout: 10_000 })
-      .catch(() => undefined);
+    await frame.leaveClosedHeader(page);
     check(
-      (await page.getByRole("search").count()) > 0,
+      (await frame.searchForms(page)) > 0,
       "after going back to the shop the search form is back",
     );
 
     // Tab through the header: every focused control is hit by its own centre.
     await go(page, "/");
-    let hidden = 0;
-    for (let i = 0; i < 25; i += 1) {
-      await page.keyboard.press("Tab");
-      hidden += await page.evaluate(() => {
-        const el = document.activeElement;
-        if (!el || el === document.body) return 0;
-        const box = el.getBoundingClientRect();
-        if (box.width === 0 || box.height === 0) return 0;
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        if (y < 0 || y > innerHeight) return 0;
-        const hit = document.elementFromPoint(x, y);
-        return hit && (hit === el || el.contains(hit)) ? 0 : 1;
-      });
-    }
+    const hidden = await frame.focusHiddenCount(page, 25);
     check(
       hidden === 0,
       `25 Tab stops from the top of / at 390 px: ${hidden} hidden under something`,
@@ -354,9 +319,8 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     const token = new RegExp(`(^|\\D)${code}(\\D|$)`);
     for (const prefix of ["", "/en"]) {
       await go(page, `${prefix}/pedidos/${order}`);
-      await page.getByTestId("delivery-code").waitFor();
       check(
-        token.test(await kit.text(page.getByTestId("delivery-code"))),
+        token.test(await frame.deliveryCodeText(page)),
         `${prefix || "(es)"} the shopper's own order page shows the code`,
       );
       for (const path of [
@@ -369,9 +333,9 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
         "/reclamo",
       ]) {
         await go(page, `${prefix}${path === "/" && prefix ? "" : path}`);
-        const shown = await kit.text(page.locator("body"));
+        const shown = await frame.bodyText(page);
         check(
-          (await page.getByTestId("delivery-code").count()) === 0 && !token.test(shown),
+          (await frame.deliveryCodeBlocks(page)) === 0 && !token.test(shown),
           `${prefix}${path}: no delivery code`,
         );
       }
@@ -390,11 +354,9 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       const shopper = await pageFor(prefix ? "en-US" : "es-CR", 390);
       await go(shopper, `${prefix}/p/${SLUG}`);
       const words = CATALOGUE[prefix ? "en" : "es"].product;
-      const box = shopper.getByRole("complementary", { name: words.buy });
-      await box.getByRole("button", { name: words.addToCart, exact: true }).click();
-      await box.getByRole("status").filter({ hasText: words.added }).waitFor();
+      await frame.addToCartWith(shopper, words);
       await go(shopper, `${prefix}/carrito`);
-      await shopper.locator("main").getByText(long.slice(0, 30)).first().waitFor();
+      await frame.waitForMain(shopper, long.slice(0, 30));
       const over = await kit.overflowPx(shopper);
       check(
         over <= 0,
