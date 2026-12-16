@@ -124,13 +124,21 @@ function sql(statement) {
 
   // The seed's messages and documents are handled by the workers when the
   // stack starts: wait for them, so "everything in order" is about this journey.
+  // The fake of Hacienda keeps every document since the stack started, across
+  // the database resets between journeys, so its list alone can be all
+  // answered before this seed's documents are even sent: the database must
+  // also hold documents, none of them still waiting.
   const fake = await request.newContext();
   await until(
     "the seed's documents to be answered",
     async () => {
       const docs = await (await fake.get(`${HACIENDA}/_fake/documents`)).json();
       return (
-        docs.length > 0 && docs.every((d) => d.state === "aceptado" || d.state === "rechazado")
+        docs.length > 0 &&
+        docs.every((d) => d.state === "aceptado" || d.state === "rechazado") &&
+        sql(
+          "select count(*) > 0 and count(*) filter (where status in ('pending', 'sent')) = 0 from public.electronic_invoices",
+        ) === "t"
       );
     },
     120,
@@ -202,9 +210,7 @@ function sql(statement) {
     `update private.notification_deliveries set status = 'dead', last_error_code = 'recipient_invalid',
        last_error = 'La dirección no existe' where id = '${delivery}'`,
   );
-  // The seed's documents are issued and answered by the lane's invoice worker
-  // after each reset (every 2 s, and Hacienda's fake answers on a later poll),
-  // so under load the first one may not be accepted yet: wait for it.
+  // Waited for above; read again in case a document was still on its way.
   const document = await until(
     "the invoice worker to have the seed's delivery document accepted",
     () => {
