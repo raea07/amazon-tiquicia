@@ -111,7 +111,7 @@ const calendar = () =>
   const day = before.latest;
   check(
     shownBefore.cart.endsWith(shownBefore.page.replace(/^(el|entre el) /, "")) ||
-      shownBefore.page.includes(shownBefore.cart.replace(/^Llega el /, "")),
+      shownBefore.page.includes(shownBefore.cart.replace(web.purchaseWords.arrives(""), "")),
     "the cart and the product page give the same date",
   );
 

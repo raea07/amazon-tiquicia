@@ -11,19 +11,13 @@
 
 import { HACIENDA_ID_CODE, type IdentificationType, parseIdentification } from "@yuntera/core";
 import { cleanText, HACIENDA_EMAIL } from "@yuntera/next-kit/fiscal-document";
-import {
-  type ActionState,
-  GENERIC_ERROR,
-  isRedirect,
-  messageOf,
-  typed,
-} from "@yuntera/next-kit/server";
+import { type ActionState, isRedirect, typed } from "@yuntera/next-kit/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { placeOrder } from "@/app/actions";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
-import { actionLocale } from "@/lib/words";
+import { actionLocale, actionMessage, wordsFor } from "@/lib/words";
 
 const FIELDS = [
   // Kept so a refused try comes back with the address and payment method chosen.
@@ -36,58 +30,69 @@ const FIELDS = [
   "facturaCorreo",
 ] as const;
 
+/** The factura fields a refusal can point at (the form's ids are these names). */
+const INVOICE_FIELDS = ["facturaTipo", "facturaNumero", "facturaNombre", "facturaCorreo"] as const;
+
 const ID_KINDS = Object.keys(HACIENDA_ID_CODE) as [IdentificationType, ...IdentificationType[]];
 
+/**
+ * The receiver of the factura. Each check carries a key of the purchase
+ * words (`actions.invoice.*`) as its message, which the action turns into the
+ * sentence of the page's language; zod's own messages are never shown.
+ */
 const receiverSchema = z
   .object({
-    facturaTipo: z.enum(ID_KINDS, "Elija el tipo de identificación para la factura."),
-    facturaNumero: z.string().trim().min(1, "Escriba el número de identificación para la factura."),
+    facturaTipo: z.enum(ID_KINDS, "kind"),
+    facturaNumero: z.string().trim().min(1, "number"),
     // Cleaned as the XML will carry it, so what passes here is what Hacienda receives.
     facturaNombre: z
       .string()
-      .max(1000, "El nombre para la factura puede tener hasta 100 caracteres.")
+      .max(1000, "nameLong")
       .transform((name) => cleanText(name, 1000))
-      .pipe(
-        z
-          .string()
-          .min(3, "Escriba el nombre o la razón social para la factura.")
-          .max(100, "El nombre para la factura puede tener hasta 100 caracteres."),
-      ),
+      .pipe(z.string().min(3, "nameShort").max(100, "nameLong")),
     facturaCorreo: z
-      .union([
-        z.literal(""),
-        z
-          .string()
-          .trim()
-          .max(160, "Revise el correo para la factura; debe ser como nombre@dominio.com.")
-          .regex(
-            HACIENDA_EMAIL,
-            "Revise el correo para la factura; debe ser como nombre@dominio.com.",
-          ),
-      ])
+      .union([z.literal(""), z.string().trim().max(160, "email").regex(HACIENDA_EMAIL, "email")])
       .optional(),
   })
   .refine((v) => parseIdentification(v.facturaNumero, v.facturaTipo) !== null, {
-    message:
-      "Ese número no corresponde al tipo de identificación elegido. La cédula física tiene 9 dígitos (por ejemplo 1-0987-0654); la jurídica, 10 (por ejemplo 3-101-123456).",
+    message: "mismatch",
     path: ["facturaNumero"],
   });
+
+type InvoiceWordKey = "kind" | "number" | "nameLong" | "nameShort" | "email" | "mismatch";
+const INVOICE_WORD_KEYS: readonly string[] = [
+  "kind",
+  "number",
+  "nameLong",
+  "nameShort",
+  "email",
+  "mismatch",
+] satisfies InvoiceWordKey[];
 
 export async function placeOrderWithInvoice(
   previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/pagar", await actionLocale()));
+  const locale = await actionLocale();
+  if (!(await getViewer())) redirect(signInUrl("/pagar", locale));
+  const words = wordsFor(locale).purchase.actions;
   const values = typed(formData, ...FIELDS);
   const key = z.string().min(8).max(80).safeParse(formData.get("idempotencyKey"));
-  if (!key.success) return { error: GENERIC_ERROR, values };
+  if (!key.success) return { error: words.pageExpired, values };
 
   try {
     const api = await sessionApi();
     if (values.factura === "on") {
       const parsed = receiverSchema.safeParse(values);
       if (!parsed.success) {
-        return { error: parsed.error.issues[0]?.message ?? GENERIC_ERROR, values };
+        const issue = parsed.error.issues[0];
+        const message = issue?.message ?? "";
+        const error = INVOICE_WORD_KEYS.includes(message)
+          ? words.invoice[message as InvoiceWordKey]
+          : words.invoice.number;
+        // §5.4, §10.2: the form shows the sentence at this field and in the error summary.
+        const field = INVOICE_FIELDS.find((name) => name === issue?.path[0]) ?? "facturaNumero";
+        return { error, values, data: { field } };
       }
       await api.setCheckoutInvoiceReceiver(key.data, {
         idType: parsed.data.facturaTipo,
@@ -101,7 +106,7 @@ export async function placeOrderWithInvoice(
     }
   } catch (error) {
     if (isRedirect(error)) throw error;
-    return { error: messageOf(error), values };
+    return { error: actionMessage(locale, error), values };
   }
 
   // Places the order exactly as before; on success it redirects to the order page.
