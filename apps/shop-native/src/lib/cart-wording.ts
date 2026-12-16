@@ -1,7 +1,8 @@
 /**
  * What the cart says about a line that can no longer be bought, in the
- * website's words (apps/web/src/app/carrito/page.tsx, `UnavailableLine`), and
- * the delivery date of another shop's offer, as the product page says it.
+ * website's words (packages/i18n/src/web/purchase/es.ts, drawn by
+ * `UnavailableNote` in apps/web/src/app/[lang]/carrito/page.tsx), and the
+ * delivery date of another shop's offer, as the product page says it.
  *
  * Pure, with no React Native import, so `cart-wording.test.ts` checks it.
  */
