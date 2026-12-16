@@ -198,7 +198,7 @@ export const en: Messages<typeof es> = {
     passwordHint: "We ask for it again to confirm it is you.",
     understand: "I understand that my account is deleted forever and cannot be recovered.",
     submit: "Delete my account forever",
-    tickBox: "Tick the box to confirm you understand this cannot be undone.",
+    tickBox: "Check the box to confirm you understand this cannot be undone.",
     wrongPassword: "The password does not match. Type it again to confirm.",
   },
   deleted: {

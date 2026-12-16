@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALES, t } from "../index";
+import { kitWords, LOCALES, t } from "../index";
 import { webWords } from "./index";
 
 /** Every key path of a message object, with the kind of each leaf. */
@@ -214,6 +214,13 @@ const BOTH_LANGUAGES = new Set<string>([
   "yuntera",
 ]);
 
+/**
+ * British spellings and words that American English says otherwise
+ * («cancelled», «tick the box», «e-mail», «licence», «-ise» verbs).
+ */
+const BRITISH =
+  /\b(?:cancell(?:ed|ing)|(?:un)?tick(?:s|ed|ing)?|e-mails?|licence|authoris\w*|organis\w*|recognis\w*|colour\w*|favourite\w*|centre|behaviour)\b/i;
+
 /** The areas of the shop's words; every one is checked in English. */
 const AREAS = ["shell", "shared", "catalogue", "purchase", "orders", "account"] as const;
 
@@ -283,6 +290,26 @@ describe("the shop in English (§19)", () => {
       "language.spanish",
       "language.english",
     ]);
+  });
+
+  it("spells the American way, in the shop's words and next-kit's (decision 84)", () => {
+    const sources = [
+      ...AREAS.map((area) => [area, webWords("en")[area]] as const),
+      ["kit", kitWords("en")] as const,
+    ];
+    const found = sources.flatMap(([area, words]) =>
+      leaves(words)
+        .filter(([, text]) => BRITISH.test(text))
+        .map(([key, text]) => `${area}.${key}: ${text}`),
+    );
+    expect(found).toEqual([]);
+    // The guard itself.
+    for (const british of ["Untick the box", "It was cancelled", "by e-mail", "Authorised"]) {
+      expect(BRITISH.test(british), british).toBe(true);
+    }
+    for (const american of ["Uncheck the box", "Canceled", "by email", "Check your email"]) {
+      expect(BRITISH.test(american), american).toBe(false);
+    }
   });
 
   it("offers the other language in that language, on both sides", () => {

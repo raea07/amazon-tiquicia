@@ -176,9 +176,9 @@ export const en: Messages<typeof es> = {
       "Besides the notices about your orders, we can send you offers and news from Yuntera by email. It is optional: you do not need it to shop, and you can withdraw it whenever you like, here or with the link in every message. Every message will say it is advertising.",
     commercial: "I agree to receive offers and news from Yuntera by email",
     commercialGranted: (day: string) =>
-      `You agreed on ${day}. Untick the box and save to withdraw it.`,
-    commercialNone: "If you do not tick the box, we will not send you advertising.",
-    legal: "The advertising box starts unticked. You can change this whenever you like.",
+      `You agreed on ${day}. Uncheck the box and save to withdraw it.`,
+    commercialNone: "If you do not check the box, we will not send you advertising.",
+    legal: "The advertising box starts unchecked. You can change this whenever you like.",
     save: "Save notices",
     saving: "Saving…",
     saved: "We saved your preferences. They apply from the next notice.",
