@@ -150,7 +150,17 @@ export async function serverScenarios(app: ReportingApp) {
   await sdk.close(2000);
 
   expect(events).toHaveLength(5);
-  const sent = standIn.arrivals.map((arrival) => arrival.body).join("\n");
+  // The SDK's own event ids and clock readings are blanked first: they are
+  // random hex and the time in seconds, and «4821» can turn up in them by
+  // chance (once, all four apps failed together at the same second). Only
+  // values of exactly that shape are blanked, so no text can hide there.
+  const sent = standIn.arrivals
+    .map((arrival) => arrival.body)
+    .join("\n")
+    .replace(/"event_id":"[0-9a-f]{32}"/g, '"event_id":""')
+    .replace(/"timestamp":\d+(?:\.\d+)?(?=[,}])/g, '"timestamp":0')
+    .replace(/"sent_at":"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z"/g, '"sent_at":""');
+  expect(sent).toContain('"timestamp":0');
   for (const word of FORBIDDEN) expect(sent, `"${word}" reached the tracker`).not.toContain(word);
   // Nothing but error events: no sessions, no transactions, no client reports.
   const types = new Set(
