@@ -116,7 +116,7 @@ export function BuyBox({
     <aside
       id="comprar"
       aria-label={words.buy}
-      className="-mx-4 flex flex-col gap-4 bg-(--yt-band) p-4 desk:mx-0 desk:p-6"
+      className="-mx-(--yt-space-4) flex flex-col gap-4 bg-(--yt-band) p-4 desk:mx-0 desk:p-6"
     >
       {featured ? (
         <>

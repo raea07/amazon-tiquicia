@@ -2,6 +2,7 @@ import { localePath } from "@yuntera/i18n";
 import { NewPasswordPage } from "@yuntera/next-kit/account";
 import type { Metadata } from "next";
 import { ClosedHeader } from "@/components/shell/closed-header";
+import { KeptSpanish } from "@/components/shell/kept-spanish";
 import { getLocale, getWords } from "@/lib/words";
 
 /** The last step of a reset (T13). The page and its form are next-kit's, still Spanish only. */
@@ -11,11 +12,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const home = localePath(await getLocale(), "/");
+  const [{ shell }, locale] = await Promise.all([getWords(), getLocale()]);
   return (
     <>
       <ClosedHeader back="shop" />
-      <NewPasswordPage home={home} />
+      <KeptSpanish locale={locale} note={shell.language.keptSpanish}>
+        <NewPasswordPage home={localePath(locale, "/")} />
+      </KeptSpanish>
     </>
   );
 }

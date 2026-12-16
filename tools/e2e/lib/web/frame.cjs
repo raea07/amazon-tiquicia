@@ -115,7 +115,36 @@ async function addToCartWith(page, product) {
 const waitForMain = (page, words) =>
   settledText(page.locator("main"), (shown) => shown.includes(words), { what: "the page" });
 
+/**
+ * The browser's own text size at 200 % (its default font from 16 to 32 px,
+ * as a person sets it in the browser's settings; §17), for this page and
+ * the pages it goes to next. Chromium only (a DevTools session).
+ */
+async function largeText(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.enable");
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+}
+
+/** The body's computed font size in px (32 once largeText is on). */
+const bodyFontPx = (page) =>
+  page.locator("body").evaluate((body) => Number.parseFloat(getComputedStyle(body).fontSize));
+
+/**
+ * The part of an English page that is still Spanish only (next-kit's account
+ * forms): its marker, the language it says it is in, and the English note
+ * above it.
+ */
+const keptSpanish = (page) => page.getByTestId("kept-spanish");
+const keptSpanishLang = (page) => keptSpanish(page).locator("[lang]").first().getAttribute("lang");
+const keptSpanishNote = (page) => text(keptSpanish(page).getByRole("status").first());
+
 module.exports = {
+  largeText,
+  bodyFontPx,
+  keptSpanish,
+  keptSpanishLang,
+  keptSpanishNote,
   pageLang,
   offerVisible,
   offerCount,

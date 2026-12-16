@@ -12,7 +12,9 @@
 //   5. The switch never leaves the shop (/idioma?volver=//other.site).
 //   6. A signed-in shopper's choice on «Mi cuenta» is stored in their profile.
 //   7. The shop's frame: the delivery strip, the closed header, the header's
-//      height at 320, 390 and 1280 px, focus never under the sticky header.
+//      height at 320, 390 and 1280 px, no sideways scroll at 320 px with the
+//      browser's text at 200 %, the Spanish-only account forms marked on an
+//      English page, focus never under the sticky header.
 //   8. The delivery code is on the shopper's own order page only, in both
 //      languages; the cart with one long line fits 390 px.
 //
@@ -277,6 +279,54 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       check(
         height <= 120,
         `320 px (${locale}): the header is ${Math.round(height)} px tall (at most 120)`,
+      );
+      await page.context().close();
+    }
+
+    // §17: 320 px with the browser's own text size at 200 % (not each
+    // element doubled), on the pages that once scrolled sideways (the
+    // product page's buy box and review bars, the recovery page's title)
+    // and the shop's main pages, in both languages.
+    for (const locale of ["es", "en"]) {
+      const page = await pageFor(locale === "en" ? "en-US" : "es-CR", 320);
+      await frame.largeText(page);
+      const prefix = locale === "en" ? "/en" : "";
+      for (const path of [
+        "/",
+        "/p/audifonos-inalambricos-nimbo-aire",
+        "/p/licuadora-volcan-600w",
+        "/buscar?q=cafe",
+        "/carrito",
+        "/ingresar",
+        "/recuperar",
+        "/ayuda",
+      ]) {
+        await go(page, `${prefix}${path === "/" && prefix ? "" : path}`);
+        const font = await frame.bodyFontPx(page);
+        const over = await kit.overflowPx(page);
+        check(
+          font === 32 && over <= 0,
+          `320 px, 200 % text (${locale}) ${path}: ${over} px over (text ${font} px)`,
+        );
+      }
+      await page.context().close();
+    }
+
+    // The account forms that are still Spanish only (next-kit) say so in
+    // English on an English page and are marked Spanish; a Spanish page
+    // draws them as they are.
+    {
+      const page = await pageFor("en-US", 390);
+      await go(page, "/en/recuperar");
+      check(
+        (await frame.keptSpanishLang(page)) === "es-CR" &&
+          (await frame.keptSpanishNote(page)) === SHELL.en.language.keptSpanish,
+        "/en/recuperar: the Spanish-only form is marked es-CR under an English note",
+      );
+      await go(page, "/recuperar");
+      check(
+        (await frame.keptSpanish(page).count()) === 0,
+        "/recuperar: no English note on the Spanish page",
       );
       await page.context().close();
     }

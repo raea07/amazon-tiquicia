@@ -8,12 +8,13 @@ import { ProfileForm } from "@/components/auth-forms";
 import { AddressForm } from "@/components/shared/address-form";
 import { ShopSubmit } from "@/components/shared/forms";
 import { ErrorState, LoadingBlocks } from "@/components/shared/states";
+import { KeptSpanish } from "@/components/shell/kept-spanish";
 import { LanguageChoice } from "@/components/shell/language-choice";
 import Link from "@/components/shell/link";
 import { getDistricts } from "@/lib/data";
 import { requireViewer } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
-import { getWords } from "@/lib/words";
+import { getLocale, getWords } from "@/lib/words";
 
 /**
  * The shopper's account (SISTEMA.md T11, cuenta.html): 720 px wide at most;
@@ -57,7 +58,7 @@ export default async function AccountPage() {
 }
 
 async function Account() {
-  const words = await getWords();
+  const [words, locale] = await Promise.all([getWords(), getLocale()]);
   const t = words.account.account;
   const viewer = await requireViewer("/cuenta");
   let data: Awaited<ReturnType<typeof read>>;
@@ -164,7 +165,9 @@ async function Account() {
       </Section>
 
       <Section id="seguridad" title={t.securityTitle} intro={t.securityBody}>
-        <ChangePasswordForm />
+        <KeptSpanish locale={locale} note={words.shell.language.keptSpanish}>
+          <ChangePasswordForm />
+        </KeptSpanish>
       </Section>
 
       <div className="border-t border-(--yt-rule) pt-8">

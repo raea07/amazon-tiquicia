@@ -5,7 +5,9 @@
  * sign-in, sign-up, the shopper's details and the notification settings. Each
  * takes its words from its server parent (packages/i18n web/account), never
  * a default. The e-mail confirmation step after a sign-up is next-kit's
- * ConfirmEmailPanel (its actions are next-kit's own).
+ * ConfirmEmailPanel (its actions are next-kit's own, still Spanish only): on
+ * an English page the shop's own answer is said first, in English, and the
+ * panel follows marked as Spanish (ConfirmEmailStep).
  *
  * The field names are the Server Actions' contract and the journeys find the
  * fields by them: email, password, siguiente, fullName, acepta, phone, and
@@ -27,6 +29,7 @@ import { useActionState, useId, useState } from "react";
 import { signIn, signUp, updateProfile } from "@/app/account-actions";
 import { saveNotificationSettings } from "@/app/notification-actions";
 import { ShopSubmit } from "@/components/shared/forms";
+import { KeptSpanish } from "@/components/shell/kept-spanish";
 import Link from "@/components/shell/link";
 import { useLocale } from "@/components/shell/locale";
 
@@ -54,6 +57,36 @@ export type DeletionTermsWords = Pick<
 
 const initial: ActionState = {};
 
+/**
+ * «Revise su correo» after a sign-up, or a sign-in before the address is
+ * confirmed. In Spanish, next-kit's panel with the answer inside it, as it
+ * was. In English, the answer (already English: account-actions `inLocale`)
+ * stands alone, and the Spanish-only panel follows inside KeptSpanish, so no
+ * block mixes the two languages.
+ */
+function ConfirmEmailStep({
+  email,
+  message,
+  tone,
+  keptSpanish,
+}: {
+  email: string;
+  message?: string;
+  tone: "success" | "danger";
+  keptSpanish: string;
+}) {
+  const locale = useLocale();
+  if (locale !== "en") return <ConfirmEmailPanel email={email} tone={tone} message={message} />;
+  return (
+    <div className="flex flex-col gap-4">
+      {message ? <Notice kind={tone === "danger" ? "err" : "ok"}>{message}</Notice> : null}
+      <KeptSpanish locale={locale} note={keptSpanish}>
+        <ConfirmEmailPanel email={email} tone={tone} />
+      </KeptSpanish>
+    </div>
+  );
+}
+
 /** The minimum the sign-up rules show (next-kit auth-rules PASSWORD_MIN_LENGTH). */
 const PASSWORD_MIN = 8;
 
@@ -66,6 +99,7 @@ export function SignInForm({
   words,
   sentTo,
   humanCheck,
+  keptSpanish,
 }: {
   returnTo: string;
   /** Why the person is here again (their session ended), already in words. */
@@ -74,16 +108,19 @@ export function SignInForm({
   /** «Lo enviamos a {email}.» */
   sentTo: string;
   humanCheck: string;
+  /** shell.language.keptSpanish (said above the Spanish-only confirmation step on an English page). */
+  keptSpanish: string;
 }) {
   const [state, formAction] = useActionState(signIn, initial);
   const id = useId();
   const t = words;
   if (state.step === "confirm-email" && state.values?.email) {
     return (
-      <ConfirmEmailPanel
+      <ConfirmEmailStep
         email={state.values.email}
         tone="danger"
         message={`${state.error ?? ""} ${fill(sentTo, "email", state.values.email)}`}
+        keptSpanish={keptSpanish}
       />
     );
   }
@@ -170,17 +207,27 @@ export function SignUpForm({
   returnTo,
   words,
   humanCheck,
+  keptSpanish,
 }: {
   returnTo: string;
   words: SignUpWords;
   humanCheck: string;
+  /** shell.language.keptSpanish (see SignInForm). */
+  keptSpanish: string;
 }) {
   const [state, formAction] = useActionState(signUp, initial);
   const [password, setPassword] = useState("");
   const id = useId();
   const t = words;
   if (state.step === "confirm-email" && state.values?.email) {
-    return <ConfirmEmailPanel email={state.values.email} tone="success" message={state.ok} />;
+    return (
+      <ConfirmEmailStep
+        email={state.values.email}
+        tone="success"
+        message={state.ok}
+        keptSpanish={keptSpanish}
+      />
+    );
   }
   return (
     <form action={formAction} className="flex flex-col gap-4" data-testid="sign-up-form">

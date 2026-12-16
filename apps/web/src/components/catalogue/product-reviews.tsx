@@ -61,7 +61,9 @@ export function ProductReviews({
                       )}
                     >
                       <dt className="w-24 shrink-0">{words.stars(stars)}</dt>
-                      <dd className="m-0 flex min-w-0 flex-1 items-center gap-3">
+                      {/* A basis, so with large text the bar wraps under the label
+                          instead of being squeezed past the screen's edge. */}
+                      <dd className="m-0 flex min-w-0 grow basis-32 items-center gap-3">
                         <span
                           aria-hidden="true"
                           className="block h-2 min-w-16 flex-1 border border-(--yt-edge) bg-(--yt-page)"

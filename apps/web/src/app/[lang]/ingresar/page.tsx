@@ -73,6 +73,7 @@ async function Access({ searchParams }: { searchParams: Promise<Query> }) {
   })}`;
   const t = words.account;
   const humanCheck = words.shared.humanCheck.legend;
+  const keptSpanish = words.shell.language.keptSpanish;
   const ended = await endedSessionNotice();
   // next-kit says why the session ended in Spanish; the page says it in its own words.
   const notice = ended
@@ -97,6 +98,7 @@ async function Access({ searchParams }: { searchParams: Promise<Query> }) {
             returnTo={returnTo}
             words={{ ...t.signUp, ruleLength: t.signUp.ruleLength(PASSWORD_MIN_LENGTH) }}
             humanCheck={humanCheck}
+            keptSpanish={keptSpanish}
           />
         ) : (
           <SignInForm
@@ -105,6 +107,7 @@ async function Access({ searchParams }: { searchParams: Promise<Query> }) {
             words={t.signIn}
             sentTo={t.authErrors.sentTo("{email}")}
             humanCheck={humanCheck}
+            keptSpanish={keptSpanish}
           />
         )}
       </section>
