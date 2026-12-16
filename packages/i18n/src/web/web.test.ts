@@ -91,8 +91,9 @@ function leaves(value: unknown, prefix = ""): [string, string][] {
  * A message function's text with sample arguments: a number first and words
  * after; if it needs words where a number was given, words throughout.
  */
-function called(fn: (...a: never[]) => unknown): string {
-  const call = fn as unknown as (...a: unknown[]) => unknown;
+// biome-ignore lint/complexity/noBannedTypes: any message function, whatever it takes
+function called(fn: Function): string {
+  const call = fn as (...a: unknown[]) => unknown;
   const tries = [
     Array.from({ length: fn.length }, (_, i) => (i === 0 ? 2 : `x${i}`)),
     Array.from({ length: fn.length }, (_, i) => `x${i}`),

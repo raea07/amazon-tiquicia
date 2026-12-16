@@ -60,4 +60,3 @@ export function useAddressLocale(): Locale {
   const path = usePathname() ?? "/";
   return path === "/en" || path.startsWith("/en/") ? "en" : "es";
 }
-
