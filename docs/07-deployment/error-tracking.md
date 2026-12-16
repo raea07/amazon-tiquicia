@@ -13,9 +13,11 @@ four test websites on 28 November 2026: one error made to happen in each
 website's browser arrived in its project with only the fields below, an empty
 location, and nothing of the person (the record is in the
 [runbook](runbook-first-deploy.md#the-sentry-account-28-november-2026)).
+The owner confirmed on 16 December 2026 that the four alert e-mails of that
+test arrived, each without anything of the person.
 Not verified: an error on the server of a deployed website (no page fails on
 purpose there; the server path is proven only on this machine with the
-stand-in tracker); that the alert e-mails reach the owner's inbox; the
+stand-in tracker); the
 uptime alert on a real outage; that Sentry refuses a report from another
 website or a storm (set, not attacked). A website without an address set
 stays off.

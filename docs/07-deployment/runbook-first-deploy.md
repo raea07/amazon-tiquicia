@@ -2884,14 +2884,16 @@ settings are in [error tracking](error-tracking.md#what-exists-in-sentry-and-how
    - The bypass secrets were made twice and revoked twice; 0 remain on each
      project; the four addresses answer `302` to the Vercel login without
      one.
-9. **Not verified:** an error on the server of a deployed website (no page
-   fails on purpose on a deployment; `/prueba-de-errores` is a 404 there;
-   the server path is proven only on a development machine with the
-   stand-in tracker); that the alert e-mails reached the owner's inbox (the
-   first test should have sent up to four; the owner checks); the uptime
-   alert on a real outage (none was provoked); that Sentry refuses a report
-   from another website or a storm (Allowed Domains and spike protection
-   are set, not attacked); the phone apps (not part of it yet).
+9. **Verified later:** the owner confirmed on 16 December 2026 that all
+   four alert e-mails of the first test arrived, each with an empty User
+   section.
+10. **Not verified:** an error on the server of a deployed website (no page
+    fails on purpose on a deployment; `/prueba-de-errores` is a 404 there;
+    the server path is proven only on a development machine with the
+    stand-in tracker); the uptime
+    alert on a real outage (none was provoked); that Sentry refuses a report
+    from another website or a storm (Allowed Domains and spike protection
+    are set, not attacked); the phone apps (not part of it yet).
 
 **To repeat for production**: the same steps, with the production websites'
 own addresses in Allowed Domains, the location rule in every project, and,

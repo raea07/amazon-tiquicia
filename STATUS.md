@@ -1,8 +1,8 @@
 # Status
 
 **Stage 2 of the Carreta rebuild, first part, the shopper website, was
-built from 28 November to 16 December 2026 and joined on one branch on 16
-December 2026** (decisions 76 to 85). Every page of the shop (`apps/web`) is
+built from 28 November to 16 December 2026 and is on the main line since
+`cb04920` (16 December 2026)** (decisions 76 to 87). Every page of the shop (`apps/web`) is
 rebuilt in the Carreta look: the header (a closed header on checkout and
 sign-in), the achiote delivery strip, the footer, the home page, search and
 categories, the product page, the shop page, the zone and report pages, the
@@ -111,7 +111,15 @@ the whole fix it passed alone in Spanish), 25 of 37 in a full English run
 with the whole fix (the 12 above fail, `system-health` passes), the selector,
 word and touch-target guards, the compare page (35 of 35 pairs) and the
 19 phone journeys (the shopper app's 7 included). No SQL changed, and the
-database tests were not run then.
+database tests were not run then. Before joining it to the main line the
+supervisor ran everything again from a clean checkout of `cb04920` in lane
+14 on 16 December 2026: lint (0 errors), typecheck (21 of 21), unit tests
+(18 of 18 tasks), the database tests (52 suites), `@yuntera/db` against the
+lane's database twice (254 tests each), all 37 browser journeys in Spanish
+in one full run, 25 of 37 in English (the same 12 fail), the selector, word
+and touch-target guards, the compare page (35 of 35 pairs), the 19 phone
+journeys with their guards, `error-reports` with the stand-in tracker, and
+the websites' story books (60 runs, 0 findings).
 The shopper phone app's zone screen says the website's sentence in its
 source since 16 December 2026 («Con su distrito le decimos la fecha exacta
 y el costo del envío, o si por ahora no entregamos ahí.»); no store build
@@ -120,7 +128,8 @@ real phone or tablet, a screen reader, real payments, search engines, the
 frame-level error page (`global-error.tsx`, drawn only when the shop's
 frame itself fails), and the hosted preview, which still runs the web apps
 of `e7e8cd1` and does not have migration
-`085100`. The shopper phone app and the messages are still in the earlier
+`085100`. Each website goes to its test website when its own stage is
+finished, the shop first (the owner's decision D59 of 16 December 2026). The shopper phone app and the messages are still in the earlier
 look and in Spanish only; they are the next parts of stage 2.
 
 **Stage 1 of the Carreta rebuild, the foundation, was built on 27 November
@@ -223,9 +232,10 @@ The compare table's frame is measured at 200 % text only on the story
 pages; no app page uses that layout yet. Not verified: a real phone or tablet, screen readers,
 the scanner's touch signal on a device, dark mode inside an app, print, and
 English on real pages (only the story pages have it). None of this is on the
-test websites or in a store build: the test websites still run `e7e8cd1`,
-and this step goes there only when the owner agrees, because every page
-would show the new pieces inside today's layouts.
+test websites or in a store build: the test websites still run `e7e8cd1`.
+The owner decided on 16 December 2026 (D59) that this step does not go there
+on its own, because every page would show the new pieces inside today's
+layouts; each website goes there when its own stage is finished.
 
 Wave 9 was joined with this branch, on top of stage 1, on 27 November 2026: the support desk
 inside the staff console (Casos, the customer view, saved answers and the
@@ -244,8 +254,8 @@ the
 alert and an uptime check of the database, and deployed the four web apps
 again from `e7e8cd1` with error reports on.** A test error from each
 website's browser arrived in Sentry with nothing of the person; an error on
-a deployed website's server and the alert e-mails reaching you are not
-verified (the
+a deployed website's server is not verified; the owner confirmed on 16
+December 2026 that all four alert e-mails arrived (the
 [runbook](docs/07-deployment/runbook-first-deploy.md#the-sentry-account-28-november-2026)).
 On 28 November 2026 two decisions the owner made on 27 November were built
 into wave 9. D55: the console's order page shows the delivery phone only
@@ -416,10 +426,9 @@ In the order that unblocks the most.
 0. **Wave 9 is on the hosted preview.** Migrations `084700`, `084800` and
    `085000` were applied there on 28 November 2026. The four web apps run
    `e7e8cd1` since 08:31 UTC that day, with error reports on; nothing is
-   needed from you for that. **Check your e-mail for Sentry's alerts.** The
-   test of 28 November 2026 should have sent up to four e-mails from Sentry
-   titled with "Prueba de despliegue". If none arrived, tell the
-   supervisor: the alert may need your notification settings in Sentry.
+   needed from you for that. The four alert e-mails
+   of the test of 28 November 2026 arrived (you confirmed it on 16 December
+   2026).
    Your decisions D55 and D56 are built in
    wave 9 and recorded in
    [`owner-decisions.md`](docs/00-strategy/owner-decisions.md), with D57,
@@ -862,8 +871,7 @@ the four Vercel projects, and the four web apps deployed again from
   events carry an empty location. The first four test events, sent from
   the build machine, keep a United States location.
 - **Still not verified:** an error on the server of a deployed website
-  (proven only on a development machine with the stand-in tracker); that
-  the alert e-mails reached your inbox ("What needs you", item 0); the
+  (proven only on a development machine with the stand-in tracker); the
   uptime alert on a real outage; that Sentry refuses reports from another
   website or a storm (set, not attacked); the phone apps (not part of it
   yet).
@@ -952,9 +960,9 @@ the hosted project, against real Sentry, on Vercel or on a phone.
   (breaking it on purpose made `support-cases` fail). (5) A contact
   recorded at night or on a Sunday was due that same closed day; minutes
   and "same day" now count from the moment the desk is open (decision 69,
-  customer-service.md). Left for the owner: noon is written «12 p. m.» on
-  Ayuda, as everywhere in the apps (core's `formatTime`); it is owner
-  decision D58. The second walk, at `62e3014`, saw the fixes hold on screen
+  customer-service.md). Left for the owner then: noon was written «12 p. m.»
+  on Ayuda, as everywhere in the apps (core's `formatTime`); the owner
+  decided «al mediodía» on 16 December 2026 (D58), built in stage 2. The second walk, at `62e3014`, saw the fixes hold on screen
   and found one more minor wording point on that card (see "Not built").
 - **The supervisor's own run of part 3** (28 November 2026, lane 14, on
   `62e3014`, nothing replayed from a task cache): lint with 0 errors,
@@ -1562,9 +1570,10 @@ D2 in the decisions and the Android release in the store documents" is done
   por recibir (desde el …)», the warehouse's word, where the order line on
   the same page says «Aprobada. Le contactaremos para recoger el producto»;
   and a closed case without a written answer still ends with «le avisamos
-  si la hay». Noon is written «12 p. m.» in the service hours on Ayuda;
-  owner decision D58 proposes «al mediodía» for that sentence. Both move
-  with the shopper website and the shopper app in stage 2.
+  si la hay». Noon was written «12 p. m.» in the service hours on Ayuda;
+  the owner decided «al mediodía» for that sentence on 16 December 2026
+  (D58), and it is built. The other point moves with the shopper website
+  and the shopper app in stage 2.
 
 **Decided on 24 and 27 November 2026, not built**
 
@@ -1607,9 +1616,9 @@ D2 in the decisions and the Android release in the store documents" is done
   wave 9, off until a Sentry address is set. On 28 November 2026 the
   Sentry account part was set up for the four test websites: four projects,
   one e-mail alert and one uptime check of the database, with reports on
-  since the deploy of `e7e8cd1`. Not verified: an error on a deployed
-  website's server, the alert e-mails reaching you, and the uptime alert on
-  a real outage. For production the same steps are repeated with the
+  since the deploy of `e7e8cd1`. The owner confirmed on 16 December 2026
+  that the four alert e-mails arrived. Not verified: an error on a deployed
+  website's server and the uptime alert on a real outage. For production the same steps are repeated with the
   production addresses. The phone apps get it with store version 0.2.0,
   because it is a native module.
 

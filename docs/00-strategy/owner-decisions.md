@@ -3,7 +3,7 @@
 **What this is.** Every question the strategy documents, the marketing pieces and the November research ask the owner, each asked once, in the order the answers are needed. Written 24 November 2026.
 **How to answer.** Reply like "D4 A, D10 D". "ok" accepts every recommended option of one group, for example "ok before the pilot". An answer is recorded in `docs/02-architecture/decisions.md`.
 **Where they come from.** [Go-to-market](go-to-market.md), [roll-out plan](rollout-plan.md), [team structure](team-structure.md), [pricing strategy](pricing-strategy.md), the [marketing pieces](../../marketing/README.md) and the research in [market and costs](../research/market-and-costs-2026-11.md), [support and system-health tools](../research/support-and-system-health-tools.md) and [English translation](../research/english-translation-plan.md). Those documents point here instead of asking.
-**Count.** 58 numbers: 7 already decided, 5 needed now, 3 the builders do unless you object, 31 before the pilot with real money, 10 before the open launch, 2 later. A number never changes once given, so the list is not in number order.
+**Count.** 59 numbers: 9 already decided, 5 needed now, 2 the builders do unless you object, 31 before the pilot with real money, 10 before the open launch, 2 later. A number never changes once given, so the list is not in number order.
 
 Amounts are colones a month unless stated, from the document named; US dollars at ₡450. Every amount is an estimate or an assumption, as its source says. Questions for the lawyer and the accountant are separate: they are in [compliance](../05-security-compliance/compliance-costa-rica.md) §9 and §10 and in [open questions](../08-open-questions.md) 67 to 82. A decision that waits on one names it.
 
@@ -24,6 +24,10 @@ Amounts are colones a month unless stated, from the document named; US dollars a
 **D56. What are the service hours, and does Saturday count as a working day?** Decided 27 November 2026: A. Monday to Friday 08:00 to 17:00 and Saturday 08:00 to 12:00, Costa Rica time, with Saturday a working day for the answer targets; Sunday and public holidays closed. The legal withdrawal and warranty periods keep counting Monday to Friday. From: [customer service](../06-operations/customer-service.md), "Service hours" and "Response targets"; the support desk build (wave 9). Built in wave 9: the desk's own calendar in `private.case_due`, the hours on the shop's and the shopper app's Ayuda (the app's text reaches phones with the next store build); recorded as decision 69 in `docs/02-architecture/decisions.md`.
 
 **D57. In what order is the look rebuilt?** Decided 27 November 2026: shoppers first, in four stages. 1, the foundation. 2, the shopper website and the shopper phone app, with English, released as store version 0.2.0. 3, the seller website and the seller phone app. 4, the staff console, the field website, the driver app and the warehouse app. From: the design review (the Carreta look, decision 58) and its specification, `docs/brand/system/SISTEMA.md`. Waits on it: every stage of the rebuild after the foundation.
+
+**D58. How is noon written in the service hours?** Decided 16 December 2026: A. The hours sentence says "los sábados de 8 a. m. al mediodía" on the shop's and the shopper app's Ayuda and in the console's monthly report. The sentence read "12 p. m." before, which some people read as midnight. Every other time keeps the clock form ("2 p. m."). The other options were "12 m. d." and leaving "12 p. m.". From: the second outside walk of the support desk build (wave 9), 28 November 2026. Built (16 December 2026): the sentence comes from one place in `packages/core`, so the shop website's Ayuda, the shopper phone app's Ayuda and the console's monthly report all say «los sábados de 8 a. m. al mediodía»; the shop's English page says «Saturdays 8 am to noon». The testers' store build 0.1.0 (4) still says «12 p. m.».
+
+**D59. When does the rebuilt look reach the test websites?** Decided 16 December 2026: A. The foundation (stage 1) does not go to the test websites on its own, because every page would show new pieces inside the earlier layouts. Each website goes to its test website when its own stage is finished: the shop first, with stage 2. Until then a test website keeps the code it runs. From: the supervisor's question after stage 1 of the rebuild. Waits on it: every deploy to the test websites during the rebuild.
 
 ---
 
@@ -84,10 +88,6 @@ Built while unanswered (16 December 2026): option A on the shop website (America
 **D8. English web addresses.** English pages keep today's addresses with `/en` in front, so every link already sent keeps working. The other option was translated addresses, which needs a second set of links. From: English research §7, question 4.
 
 Built (16 December 2026): the shop website's English pages are today's addresses with `/en` in front (`/en/p/<product>`); every Spanish address is unchanged, and `/es/…` leads to the address without it.
-
-**D58. How is noon written in the service hours?** The builders write "los sábados de 8 a. m. al mediodía" in the hours sentence on the shop's and the shopper app's Ayuda and in the console's monthly report, together with the shopper pages of stage 2 of the rebuild. Today the sentence reads "12 p. m.", which some people read as midnight. Every other time keeps the clock form ("2 p. m."). The other options were "12 m. d." and leaving "12 p. m.". From: the second outside walk of the support desk build (wave 9), 28 November 2026.
-
-Built (16 December 2026): the sentence comes from one place in `packages/core`, so the shop website's Ayuda, the shopper phone app's Ayuda and the console's monthly report all say «los sábados de 8 a. m. al mediodía»; the shop's English page says «Saturdays 8 am to noon». The testers' store build 0.1.0 (4) still says «12 p. m.».
 
 ---
 
