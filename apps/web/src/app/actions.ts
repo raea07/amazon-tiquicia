@@ -1,7 +1,10 @@
 "use server";
 
 /**
- * Everything a shopper can change, as Server Actions.
+ * What a shopper changes in the cart and at checkout, as Server Actions:
+ * a cart line's quantity and placing the order. Owned by the purchase pages
+ * (the catalogue's, the account's, the address's and the order page's actions
+ * are in their own files beside this one).
  *
  * Each action re-reads the session itself rather than trusting the page that
  * rendered the form, validates its input, and calls the API. Authorization
@@ -9,65 +12,21 @@
  * and a sensible redirect. Errors come back as text safe to show the user.
  */
 
-import { parsePhone, returnRequestedText } from "@yuntera/core";
 import { ApiError } from "@yuntera/db";
-import { tagsForOffers, tagsForProducts } from "@yuntera/next-kit/cache-tags";
-import {
-  type ActionState,
-  endSession,
-  GENERIC_ERROR,
-  isRedirect,
-  messageOf,
-  passwordSignIn,
-  passwordSignUp,
-  typed,
-} from "@yuntera/next-kit/server";
+import { localePath } from "@yuntera/i18n";
+import { tagsForOffers } from "@yuntera/next-kit/cache-tags";
+import { type ActionState, GENERIC_ERROR, messageOf } from "@yuntera/next-kit/server";
 import type { Route } from "next";
-import { refresh, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import {
-  type CartItem,
-  MAX_LINES,
-  MAX_UNITS_PER_LINE,
-  readCart,
-  writeCart,
-  writeLocation,
-} from "@/lib/cart";
+import { MAX_UNITS_PER_LINE, readCart, writeCart } from "@/lib/cart";
 import { describeCartProblem } from "@/lib/cart-problems";
-import { getViewer, safeReturnPath, signInUrl } from "@/lib/session";
+import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const GENERIC = GENERIC_ERROR;
-
-// ── Cart ────────────────────────────────────────────────────────────────────
-
-const addSchema = z.object({
-  offerId: z.uuid(),
-  quantity: z.coerce.number().int().min(1).max(MAX_UNITS_PER_LINE),
-});
-
-export async function addToCart(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = addSchema.safeParse({
-    offerId: formData.get("offerId"),
-    quantity: formData.get("quantity") ?? 1,
-  });
-  if (!parsed.success) return { error: "Elija una cantidad válida." };
-
-  const cart = await readCart();
-  const existing = cart.find((line) => line.offerId === parsed.data.offerId);
-  if (!existing && cart.length >= MAX_LINES) {
-    return { error: "Su carrito está lleno. Complete este pedido antes de agregar más productos." };
-  }
-  const quantity = Math.min((existing?.quantity ?? 0) + parsed.data.quantity, MAX_UNITS_PER_LINE);
-  const next: CartItem[] = existing
-    ? cart.map((line) => (line === existing ? { ...line, quantity } : line))
-    : [...cart, { offerId: parsed.data.offerId, quantity }];
-  await writeCart(next);
-
-  if (formData.get("intent") === "buy") redirect("/pagar");
-  return { ok: "Agregado al carrito." };
-}
 
 export async function updateCartLine(formData: FormData): Promise<void> {
   const parsed = z
@@ -85,103 +44,6 @@ export async function updateCartLine(formData: FormData): Promise<void> {
   );
 }
 
-export async function setLocation(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const postalCode = String(formData.get("postalCode") ?? "");
-  if (!/^[1-7]\d{4}$/.test(postalCode))
-    return { error: "Elija la provincia, el cantón y el distrito." };
-  await writeLocation(postalCode);
-  redirect(safeReturnPath(String(formData.get("siguiente") ?? "/")) as Route);
-}
-
-// ── Session ─────────────────────────────────────────────────────────────────
-
-export async function signIn(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  return passwordSignIn(formData);
-}
-
-export async function signUp(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  return passwordSignUp(formData);
-}
-
-export async function signOut(): Promise<void> {
-  await endSession("/");
-}
-
-// ── Addresses ───────────────────────────────────────────────────────────────
-
-const addressSchema = z.object({
-  recipientName: z.string().trim().min(3, "Escriba el nombre completo de quien recibe.").max(120),
-  phone: z.string().trim(),
-  postalCode: z.string().regex(/^[1-7]\d{4}$/, "Elija la provincia, el cantón y el distrito."),
-  senas: z
-    .string()
-    .trim()
-    .min(15, "Agregue más detalle a las señas: referencias, color de la casa, portón.")
-    .max(500),
-  lat: z.coerce.number().min(8, "Marque la ubicación de entrega.").max(11.25),
-  lng: z.coerce.number().min(-86).max(-82.5),
-  plusCode: z.string().trim().optional(),
-  label: z.string().trim().max(40).optional(),
-});
-
-export async function saveAddress(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const returnTo = safeReturnPath(String(formData.get("siguiente") ?? "/cuenta"));
-  if (!(await getViewer())) redirect(signInUrl(returnTo));
-
-  const values = typed(formData, "recipientName", "phone", "senas");
-  const parsed = addressSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return {
-      error:
-        issue?.path[0] === "lat" || issue?.path[0] === "lng"
-          ? "Marque la ubicación de entrega: use su ubicación actual o escriba su código Plus."
-          : (issue?.message ?? GENERIC),
-      values,
-    };
-  }
-  const phone = parsePhone(parsed.data.phone);
-  if (!phone) return { error: "Escriba un teléfono costarricense de 8 dígitos.", values };
-
-  try {
-    const api = await sessionApi();
-    await api.saveAddress({
-      recipientName: parsed.data.recipientName,
-      phone: phone.e164,
-      postalCode: parsed.data.postalCode,
-      senas: parsed.data.senas,
-      lat: parsed.data.lat,
-      lng: parsed.data.lng,
-      plusCode: parsed.data.plusCode || null,
-      label: parsed.data.label || null,
-      makeDefault: true,
-    });
-  } catch (error) {
-    return { error: messageOf(error), values };
-  }
-  await writeLocation(parsed.data.postalCode);
-  redirect(returnTo as Route);
-}
-
-export async function deleteAddress(formData: FormData): Promise<void> {
-  const id = z.uuid().safeParse(formData.get("addressId"));
-  if (!id.success || !(await getViewer())) return;
-  try {
-    await (await sessionApi()).deleteAddress(id.data);
-    refresh();
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// ── Checkout ────────────────────────────────────────────────────────────────
-
 const orderSchema = z.object({
   addressId: z.uuid("Elija la dirección de entrega."),
   paymentMethod: z.enum(["sinpe_movil", "card", "cash_on_delivery"], "Elija cómo desea pagar."),
@@ -192,7 +54,8 @@ const orderSchema = z.object({
 });
 
 export async function placeOrder(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/pagar"));
+  const locale = await actionLocale();
+  if (!(await getViewer())) redirect(signInUrl("/pagar", locale));
 
   const parsed = orderSchema.safeParse({
     addressId: formData.get("addressId"),
@@ -226,149 +89,5 @@ export async function placeOrder(_previous: ActionState, formData: FormData): Pr
   // Stock changed for the offers bought: those product pages, nothing else
   // (WEB-3: an action any shopper can repeat must not empty the whole cache).
   for (const tag of tagsForOffers(cart.map((line) => line.offerId))) updateTag(tag);
-  redirect(`/pedidos/${orderNumber}?nuevo=1` as Route);
-}
-
-// ── Orders ──────────────────────────────────────────────────────────────────
-
-/** Runs an order action for the signed-in shopper and reports the outcome as form state. */
-async function orderAction(
-  orderNumber: string,
-  run: (api: Awaited<ReturnType<typeof sessionApi>>) => Promise<string>,
-): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${orderNumber}`));
-  try {
-    const ok = await run(await sessionApi());
-    refresh(); // the page behind the form shows the order: redraw it with the new state
-    return { ok };
-  } catch (error) {
-    if (isRedirect(error)) throw error;
-    return { error: messageOf(error) };
-  }
-}
-
-export async function simulatePayment(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const orderNumber = String(formData.get("orderNumber") ?? "");
-  const orderId = z.uuid().safeParse(formData.get("orderId"));
-  if (!orderId.success) return { error: GENERIC };
-  return orderAction(orderNumber, async (api) => {
-    await api.confirmSandboxPayment(orderId.data);
-    return "Pago de prueba registrado. Ya estamos preparando su pedido.";
-  });
-}
-
-export async function cancelOrder(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const orderNumber = String(formData.get("orderNumber") ?? "");
-  const orderId = z.uuid().safeParse(formData.get("orderId"));
-  if (!orderId.success) return { error: GENERIC };
-  const state = await orderAction(orderNumber, async (api) => {
-    const result = await api.cancelOrder(orderId.data, "Cancelado por el cliente");
-    return result.status === "refunded"
-      ? "Pedido cancelado. El reembolso va por el mismo medio con el que usted pagó."
-      : "Pedido cancelado. No se le cobró nada.";
-  });
-  if (state.ok) await forgetProductsOf(orderNumber);
-  return state;
-}
-
-/**
- * The stock or the reviews of an order's products changed: drop those
- * product pages only (WEB-3). Best effort: they refresh within the minute anyway.
- */
-async function forgetProductsOf(orderNumber: string, itemId?: string): Promise<void> {
-  try {
-    const order = await (await sessionApi()).getOrder(orderNumber);
-    const items = itemId ? order.items.filter((item) => item.id === itemId) : order.items;
-    for (const tag of tagsForProducts(items.map((item) => item.product_slug))) updateTag(tag);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-  }
-}
-
-export async function submitReview(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const parsed = z
-    .object({
-      orderItemId: z.uuid(),
-      rating: z.coerce.number().int().min(1, "Elija de 1 a 5 estrellas.").max(5),
-      body: z.string().trim().max(4000).optional(),
-    })
-    .safeParse({
-      orderItemId: formData.get("orderItemId"),
-      rating: formData.get("rating"),
-      body: formData.get("body") ?? undefined,
-    });
-  const values = typed(formData, "rating", "body");
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC, values };
-
-  const orderNumber = String(formData.get("orderNumber") ?? "");
-  const state = await orderAction(orderNumber, async (api) => {
-    await api.submitReview({ ...parsed.data, body: parsed.data.body || null });
-    return "Gracias por su reseña. Ya está publicada.";
-  });
-  if (state.ok) await forgetProductsOf(orderNumber, parsed.data.orderItemId);
-  return state.error ? { ...state, values } : state;
-}
-
-export async function requestReturn(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const parsed = z
-    .object({
-      orderItemId: z.uuid(),
-      kind: z.enum(["withdrawal", "warranty", "damaged", "wrong_item"], "Elija el motivo."),
-      quantity: z.coerce.number().int().min(1),
-      reason: z.string().trim().max(2000).optional(),
-    })
-    .safeParse({
-      orderItemId: formData.get("orderItemId"),
-      kind: formData.get("kind"),
-      quantity: formData.get("quantity") ?? 1,
-      reason: formData.get("reason") ?? undefined,
-    });
-  const values = typed(formData, "kind", "quantity", "reason");
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC, values };
-
-  const state = await orderAction(String(formData.get("orderNumber") ?? ""), async (api) => {
-    await api.requestReturn({ ...parsed.data, reason: parsed.data.reason || null });
-    return parsed.data.kind === "withdrawal"
-      ? "Devolución aprobada. Le contactaremos para recoger el producto, sin costo para usted; cuando llegue a nuestra bodega le reembolsamos por el mismo medio de pago."
-      : returnRequestedText(parsed.data.kind);
-  });
-  return state.error ? { ...state, values } : state;
-}
-
-export async function updateProfile(
-  _previous: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl("/cuenta"));
-  const values = typed(formData, "fullName", "phone");
-  const fullName = String(formData.get("fullName") ?? "").trim();
-  if (fullName.length < 3) return { error: "Escriba su nombre completo.", values };
-
-  const rawPhone = String(formData.get("phone") ?? "").trim();
-  const phone = rawPhone ? parsePhone(rawPhone) : null;
-  if (rawPhone && !phone)
-    return { error: "Escriba un teléfono costarricense de 8 dígitos.", values };
-
-  try {
-    await (await sessionApi()).updateProfile({
-      fullName,
-      phone: phone?.e164 ?? null,
-    });
-    refresh(); // the header greets the person by name
-    return { ok: "Datos guardados.", values };
-  } catch (error) {
-    return { error: messageOf(error), values };
-  }
+  redirect(localePath(locale, `/pedidos/${orderNumber}?nuevo=1`) as Route);
 }

@@ -4,8 +4,8 @@ import type { District } from "@yuntera/db";
 import { type ActionState, DistrictPicker } from "@yuntera/next-kit/client";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { setLocation } from "@/app/actions";
-import { FormMessage, SubmitButton } from "./forms";
+import { setLocation } from "@/app/catalogue-actions";
+import { FormMessage, SubmitButton } from "@/components/shared/forms";
 import { markZonePending, ZONE_UPDATING } from "./zone-freshness";
 
 const initial: ActionState = {};

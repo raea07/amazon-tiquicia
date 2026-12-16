@@ -2,7 +2,7 @@ import { MY_CASE_KIND, myCaseDueText, myCaseNoAnswerText, myCaseStatusWord } fro
 import type { MyCase } from "@yuntera/db";
 import { Badge, formatDate, formatDateTime } from "@yuntera/ui";
 import type { Route } from "next";
-import Link from "next/link";
+import Link from "@/components/shell/link";
 
 /**
  * The shopper's cases with the answers staff wrote to them (my_cases): in

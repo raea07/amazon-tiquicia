@@ -5,7 +5,7 @@ import { SelectField, TextField } from "@yuntera/ui";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { startCardPayment, startSinpePayment } from "@/app/payment-actions";
-import { FormMessage, SubmitButton } from "./forms";
+import { FormMessage, SubmitButton } from "@/components/shared/forms";
 
 const initial: ActionState = {};
 

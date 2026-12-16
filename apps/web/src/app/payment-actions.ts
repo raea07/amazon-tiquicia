@@ -12,6 +12,7 @@
  */
 
 import type { OrderPayment } from "@yuntera/db";
+import { localePath } from "@yuntera/i18n";
 import { type ActionState, isRedirect, messageOf, typed } from "@yuntera/next-kit/server";
 import type { Route } from "next";
 import { refresh } from "next/cache";
@@ -19,6 +20,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
+import { actionLocale } from "@/lib/words";
 
 const orderFields = z.object({
   orderId: z.uuid(),
@@ -78,7 +80,8 @@ export async function startCardPayment(
     orderNumber: formData.get("orderNumber"),
   });
   if (!parsed.success) return { error: "No pudimos leer el pedido. Recargue la página." };
-  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${parsed.data.orderNumber}`));
+  const locale = await actionLocale();
+  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${parsed.data.orderNumber}`, locale));
 
   let page: string | null = null;
   let stage: OrderPayment["stage"] | null = null;
@@ -92,7 +95,7 @@ export async function startCardPayment(
     if (isRedirect(error)) throw error;
     return { error: messageOf(error) };
   }
-  if (page) redirect(page as Route);
+  if (page) redirect(localePath(locale, page) as Route);
   refresh();
   if (stage === "error") {
     return {
@@ -119,7 +122,9 @@ export async function startSinpePayment(
     phone: formData.get("phone"),
   });
   if (!payer.success) return { error: payer.error.issues[0]?.message, values };
-  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${order.data.orderNumber}`));
+  if (!(await getViewer())) {
+    redirect(signInUrl(`/pedidos/${order.data.orderNumber}`, await actionLocale()));
+  }
 
   try {
     const api = await sessionApi();

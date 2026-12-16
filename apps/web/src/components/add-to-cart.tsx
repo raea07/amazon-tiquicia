@@ -2,8 +2,8 @@
 
 import type { ActionState } from "@yuntera/next-kit/client";
 import { useActionState } from "react";
-import { addToCart } from "@/app/actions";
-import { FormMessage, SubmitButton } from "./forms";
+import { addToCart } from "@/app/catalogue-actions";
+import { FormMessage, SubmitButton } from "@/components/shared/forms";
 
 const initial: ActionState = {};
 

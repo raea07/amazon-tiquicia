@@ -3,9 +3,9 @@
 import { COMPLAINT_CATEGORIES, COMPLAINT_DESCRIPTION_MAX } from "@yuntera/core";
 import { type ActionState, FormMessage, SubmitButton } from "@yuntera/next-kit/client";
 import { SelectField, TextAreaField, TextField, touchLinkClass } from "@yuntera/ui";
-import Link from "next/link";
 import { useActionState } from "react";
 import { fileComplaint } from "@/app/complaint-actions";
+import Link from "@/components/shell/link";
 
 const initial: ActionState = {};
 
