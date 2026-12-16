@@ -72,7 +72,11 @@ describe("channel choices", () => {
   });
 
   it("use the websites' words", () => {
-    const shopperActions = source("../../../../apps/web/src/app/notification-actions.ts");
+    // The shop keeps its sentences in packages/i18n (web/account) since the
+    // Carreta rebuild; its action reads them from there.
+    const shopperActions =
+      source("../../../../apps/web/src/app/notification-actions.ts") +
+      source("../../../i18n/src/web/account/es.ts");
     const shopActions = source("../../../../apps/seller/src/app/notification-actions.ts");
     const webForm = source("../../../next-kit/src/client/notification-settings.tsx");
     const appForm = source("./notifications.tsx");
