@@ -172,10 +172,15 @@ describe("the fake payment gateway", () => {
     expect(await (await send({ identification: "01-1393-1919", amount: 500_000 })).json()).toEqual({
       matched: payment.reference,
     });
-    await until("succeeded", () =>
-      hook.received.some((e) => e.type === "payment_intent.succeeded"),
+    // Each event is delivered on its own and in no guaranteed order (as ONVO
+    // does), so wait for all three rather than only for the payment's.
+    const transfers = () => hook.received.filter((e) => e.type === "mobile_transfer.received");
+    await until(
+      "succeeded and both transfers",
+      () =>
+        hook.received.some((e) => e.type === "payment_intent.succeeded") && transfers().length >= 2,
     );
-    expect(hook.received.filter((e) => e.type === "mobile_transfer.received")).toHaveLength(2);
+    expect(transfers()).toHaveLength(2);
   });
 
   it("can lose the answer to a refund it did create", async () => {
