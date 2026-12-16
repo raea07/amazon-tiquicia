@@ -1,5 +1,62 @@
 # Status
 
+**Stage 2 of the Carreta rebuild, first part, the shopper website, was
+built from 28 November to 16 December 2026 and joined on one branch on 16
+December 2026** (decisions 76 to 82). Every page of the shop (`apps/web`) is
+rebuilt in the Carreta look: the header (a closed header on checkout and
+sign-in), the achiote delivery strip, the footer, the home page, search and
+categories, the product page, the shop page, the zone and report pages, the
+cart and checkout, the orders and order page, the documents, complaints and
+cases, sign-in, sign-up and password recovery, the account and its settings,
+Ayuda and the not-found page. Every page also reads in English at its
+address with `/en` in front (`/en/p/<product>`); every Spanish address is
+unchanged, `/es/…` leads to the address without it, and the browser's
+language never switches anything. A Spanish page offers English in one line
+above the header only to a browser that prefers English; every page offers
+the other language in the footer, and «Mi cuenta» has the choice. The choice
+is kept in a cookie that holds only the language and decides only the bare
+home page, and for a signed-in shopper in their profile (`set_locale`).
+Amounts read `₡25 000` in both languages, English is American. Public pages
+list both versions for search engines, and `/sitemap.xml` and `/robots.txt`
+exist. Pages the shop does not have answer 404 with the shop's own
+not-found page in their language. The service hours say «los sábados de 8
+a. m. al mediodía» on the shop, the phone app's Ayuda and the console report
+(D58). Migration `085100` is in: `update_profile` without a language keeps
+the stored one, `set_locale` sets it, and a shopper's code is masked anywhere
+inside a run of digits. Still Spanish on an English page: the sign-up
+confirmation and password-recovery steps drawn by `packages/next-kit` («Revise
+su correo», «Abra el enlace…»), next-kit's error page, the district picker's
+labels, the second-step and «session ended» addresses (they lead to Spanish
+pages), and the fiscal documents, Hacienda, SINPE Móvil and CABYS as the
+specification keeps them. Not built, because no database read exists: «Quién
+le vende» on the home page, «Reportar esta tienda», the reported item's row on
+the report form, the price and rating filters, and the strip's cut-off hour
+from the database (decision 81). Verified in lane 12 on 16 December 2026:
+lint (0 errors), typecheck (21 of 21), the 52 SQL suites, the database
+client's tests twice (45 files, 254 tests, including the store build
+3f251c3's own client against the new database), all 36 browser journeys in
+Spanish (the new journey `language` among them), 6 journeys in English (`E2E_LOCALE=en`: web,
+status-codes, language, product-photos, closure-single-day and listing-edit;
+console-catalogue passes all but one console check), the 7 phone journeys of the shopper app through its
+web export, the selector, word and touch-target guards, the web ratchet at 0
+for every pattern, and the compare page (35 of 35 pairs). Measured on 14
+pages in both languages: no sideways scroll at 390, 1280, and 320 px with
+200 % text (emulated by doubling each element's text size), one h1 on each;
+the header is 119 px tall at 320 and 390 px and 122 px at 1280 px; 25 Tab
+stops from the top of the home page at 390 px leave no focused control under
+the header. Not passing in English yet: web-followups, account-deletion,
+password-reset and notifications (the next-kit steps above, and a shared
+sign-in helper of the journeys that presses «Ingresar»), and the journeys
+that compare Spanish words of the console or of order histories. Not
+passing: four tests of the shopper phone app (`report`, `wording`,
+`brand-filter`, `cart-wording`) still read the website's old page files for
+Spanish words; they must read `packages/i18n` instead (that app is another
+job). Not checked: a real phone or tablet, a screen reader, a browser's own
+text-size setting, real payments, search engines, and the hosted preview,
+which still runs the web apps of `e7e8cd1` and does not have migration
+`085100`. The shopper phone app and the messages are still in the earlier
+look and in Spanish only; they are the next parts of stage 2.
+
 **Stage 1 of the Carreta rebuild, the foundation, was built on 27 November
 2026 and is on the main line since `b3b9347`** (decisions
 [58](docs/02-architecture/decisions.md#58-the-look-is-carreta-added-beside-todays-names-and-switched-app-by-app),
@@ -688,8 +745,11 @@ were deployed from `4e2ac0f` with error reports off.
   both sides reaches staff inside that longer number, where nothing marks
   which four digits are the code. Only the shopper can cause it, with their
   own code. Closing it needs a new migration (the mask reading every
-  four-digit window, as the staff guard does); it goes with the next
-  database change. The attacker left one more cancelled and refunded
+  four-digit window, as the staff guard does). Closed in `085100` (not yet
+  on the hosted preview): `private.mask_shopper_codes` reads every
+  four-digit window of a run of digits and masks the whole run;
+  `update_profile` without a language keeps the stored one; `public.set_locale`
+  sets it. The attacker left one more cancelled and refunded
   throwaway order, one look at a contact and the one refusal it was allowed
   as `central` on the audit trail, and one throwaway account without any
   data that it could not delete.
