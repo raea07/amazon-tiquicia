@@ -30,15 +30,22 @@ function hook() {
   });
 }
 
-let dates;
-/** core's dates module, loaded once. */
-function core() {
+/**
+ * A module of packages/core/src by its file name ("dates", "complaints"),
+ * loaded once, with the hook above for its imports.
+ */
+function coreModule(name) {
   hook();
-  dates ??= require(path.join(CORE_SRC, "dates.ts"));
-  return dates;
+  return require(path.join(CORE_SRC, `${name}.ts`));
 }
 
-/** core `formatDay(value, options)`: «lunes 23 de noviembre de 2026». */
+/** core's dates module, loaded once. */
+const core = () => coreModule("dates");
+
+/**
+ * core `formatDay(value, options)`: «lunes 23 de noviembre de 2026». Spanish
+ * unless `options.locale` names another language.
+ */
 const formatDay = (value, options) => core().formatDay(value, { locale: "es", ...options });
 
-module.exports = { formatDay };
+module.exports = { formatDay, coreModule };
