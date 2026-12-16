@@ -335,6 +335,30 @@ select pg_temp.remember('tecnocasa_stock',
 -- database may hold one the shop changed since).
 select pg_temp.remember('tecnocasa_iban',
   (select payout_iban from public.seller_private where seller_id = current_setting('t.tecnocasa')::uuid));
+-- A sale of TecnoCasa's placed and paid now, so its last 30 days have one
+-- however long ago the seed was loaded (all the seed's orders were placed in
+-- the month before it ran), and what those 30 days should count, from the
+-- orders themselves.
+do $$
+declare
+  v_user uuid := (select id from auth.users where email = 'comprador2@yuntera.example');
+  v_order uuid;
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  v_order := (public.place_order(
+    jsonb_build_array(jsonb_build_object('offer_id', pg_temp.offer('cargador-usb-c-30w-nimbo'), 'quantity', 1)),
+    (select a.id from public.addresses a where a.user_id = v_user and a.is_default and a.deleted_at is null),
+    'card', 'test-070-recent-sale') ->> 'order_id')::uuid;
+  perform public.confirm_sandbox_payment(v_order);
+  perform set_config('request.jwt.claims', '', true);
+end
+$$;
+select pg_temp.remember('tecnocasa_orders_30d', (
+  select count(distinct o.id)::text
+  from public.order_items i join public.orders o on o.id = i.order_id
+  where i.seller_id = current_setting('t.tecnocasa')::uuid and o.placed_at > now() - interval '30 days'
+    and o.status not in ('pending_payment', 'payment_review', 'cancelled', 'refunded')));
 
 select pg_temp.login('vendedor@yuntera.example');
 
@@ -353,7 +377,8 @@ begin
      and v #>> '{account,payout_iban_masked}' not like '%' || substr(current_setting('t.tecnocasa_iban'), 5, 10) || '%',
     'the bank account is masked';
   assert (v ->> 'payable_minor')::bigint > 0, 'amount owed comes from the ledger';
-  assert (v #>> '{sales_30d,orders}')::integer > 0, 'recent sales';
+  assert (v #>> '{sales_30d,orders}')::integer = current_setting('t.tecnocasa_orders_30d')::integer
+     and (v #>> '{sales_30d,orders}')::integer > 0, format('recent sales: %s', v -> 'sales_30d');
 
   assert current_setting('t.tecnocasa_offers')::integer >= 9 and current_setting('t.tecnocasa_stock')::integer >= 9,
     'the seed''s nine offers and stock rows are there';
