@@ -3042,3 +3042,46 @@ other address keeps its own language. A new account's profile starts in
 Spanish, so signing in from an English page does not turn the cookie to
 English until the shopper chooses English (the `account-english` journey
 checks both).
+
+## 88. A shop journey reads every sentence from the words the page draws
+
+**Context.** Twelve browser journeys failed in an English run
+(`E2E_LOCALE=en`) because they wrote the shop's Spanish sentences as
+literals («Falta el pago», «Estamos cancelando su pedido»). The pages were
+right in both languages.
+
+**Decision.** A check on a shop page reads its words from the source the page
+draws them from, in the run's language, through the helpers in
+`tools/e2e/lib`: `packages/i18n` (`web.orderWords`, `purchaseWords`,
+`catalogueWords`), core's sentences passed through `orderWords.fromCore` as
+the shop does (`web.coreSentences`), and core's status words
+(`web.shopWord`, which reads a SCREEN_ONLY word at its `packages/i18n` path
+in English). A journey never branches on the language. Where a check looked
+for part of a sentence, it now looks for the whole sentence; a negative
+check keeps a word run that, in Spanish, is the old literal or shorter (each
+helper says how it derives it). The seller centre, the console and the field
+app are Spanish, so checks on them keep their Spanish words.
+
+**Consequences.** A Spanish run is at least as strict as before: each
+rewritten Spanish expectation contains the old literal, and each negative is
+contained in it. `check-words.cjs` checks that every SCREEN_ONLY Spanish word
+is the one at its `packages/i18n` path and has an English word.
+
+## 89. The card gateway's way back keeps the shopper's language
+
+**Context.** The payments worker gives the gateway one return address per
+order, without a language: the database keeps no language for a payment.
+A shopper who paid by card from an English page came back to the Spanish
+order page.
+
+**Decision.** `startCardPayment` writes a cookie, `yt_pago_idioma`, that holds
+only the language of the page that posted, scoped to that order's return
+address (`/pedidos/<number>/pago/retorno`) for an hour: HttpOnly, SameSite
+Lax (the gateway's way back is a top-level GET), Secure in production. The
+return route reads it when it is reached at the Spanish address and sends
+the shopper to the order page in that language. No database change.
+
+**Consequences.** The `payments` journey checks the way back in both
+languages. A payment started on another browser than the one that comes
+back returns in Spanish, as before. The shopper phone app has its own way
+back and is not affected.
