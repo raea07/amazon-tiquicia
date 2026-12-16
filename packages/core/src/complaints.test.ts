@@ -6,11 +6,16 @@ import {
   COMPLAINT_DESCRIPTION_MAX,
   COMPLAINT_DESCRIPTION_MIN,
   checkComplaint,
+  complaintCategories,
   complaintFiledText,
+  MY_CASE_WITHDRAWN_NOTE,
+  myCaseAnswers,
   myCaseDueText,
+  myCaseKind,
   myCaseNoAnswerText,
   myCaseResponded,
   myCaseStatusWord,
+  myCaseWithdrawn,
 } from "./complaints";
 
 const MIGRATIONS = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
@@ -106,11 +111,40 @@ describe("myCaseDueText", () => {
   });
 });
 
+describe("complaintCategories, checkComplaint and complaintFiledText in English", () => {
+  it("keeps the values and order and translates the words", () => {
+    expect(complaintCategories().map(([v]) => v)).toEqual(
+      complaintCategories("en").map(([v]) => v),
+    );
+    expect(complaintCategories()).toBe(COMPLAINT_CATEGORIES);
+    expect(complaintCategories("en")[0]).toEqual(["delivery", "The delivery"]);
+    expect(checkComplaint({ category: "", description: "x" }, "en")).toEqual({
+      error: "Choose what your complaint is about.",
+      field: "category",
+    });
+    const text = complaintFiledText({ reference: "0D3DE240", answerBy: "Monday 7 December" }, "en");
+    expect(text).toContain("0D3DE240");
+    expect(text).toContain("by Monday 7 December at the latest");
+    expect(myCaseKind("return", "en")).toBe("Return");
+    expect(myCaseKind("x")).toBe("Consulta");
+    expect(myCaseDueText("complaint", "Wednesday 2 December", "en")).toBe(
+      "we will answer by Wednesday 2 December at the latest",
+    );
+  });
+});
+
 describe("myCaseStatusWord", () => {
-  it("says where a shopper's case stands in the case words of status-words.ts", () => {
-    expect(myCaseStatusWord({ status: "open", answers: [] })).toBe("Por responder");
+  it("says where a shopper's case stands in the shopper's case words of status-words.ts", () => {
+    // Never «Por responder», which read as if the shopper had to answer.
+    expect(myCaseStatusWord({ status: "open", answers: [] })).toBe("Esperando nuestra respuesta");
+    expect(myCaseStatusWord({ status: "open", answers: [] }, "en")).toBe("Waiting for our answer");
     expect(myCaseStatusWord({ status: "open", answers: [{}] })).toBe("En revisión");
-    expect(myCaseStatusWord({ status: "closed", answers: [] })).toBe("Respondido");
+    expect(myCaseStatusWord({ status: "closed", answers: [{}] })).toBe("Respondido");
+    // Closed without a written answer: not «Respondido».
+    expect(myCaseStatusWord({ status: "closed", answers: [] })).toBe("Cerrado");
+    expect(
+      myCaseStatusWord({ status: "closed", answers: [], responded_at: "2026-11-28T04:15:00Z" }),
+    ).toBe("Cerrado");
     // A value the module does not know is shown as it came.
     expect(myCaseStatusWord({ status: "archived", answers: [] })).toBe("archived");
   });
@@ -127,7 +161,7 @@ describe("myCaseStatusWord", () => {
     expect(myCaseStatusWord(approved)).toBe("En revisión");
     expect(myCaseResponded({ answers: [], responded_at: null })).toBe(false);
     // The old answer without the field still reads as before.
-    expect(myCaseStatusWord({ status: "open", answers: [] })).toBe("Por responder");
+    expect(myCaseStatusWord({ status: "open", answers: [] })).toBe("Esperando nuestra respuesta");
   });
 });
 
@@ -140,7 +174,23 @@ describe("myCaseNoAnswerText", () => {
         "27 de noviembre",
       ),
     ).toBe(
-      "Aprobada: por recibir (desde el 27 de noviembre). Todavía no hay una respuesta escrita; le avisamos si la hay.",
+      "Aprobada: le contactaremos para recogerlo (desde el 27 de noviembre). Todavía no hay una respuesta escrita; le avisamos si la hay.",
+    );
+    // The warehouse's word is never the shopper's.
+    expect(
+      myCaseNoAnswerText(
+        { ...base, kind: "return", decision: { status: "approved" } },
+        "27 de noviembre",
+      ),
+    ).not.toContain("por recibir");
+    expect(
+      myCaseNoAnswerText(
+        { ...base, kind: "return", decision: { status: "approved" } },
+        "Friday 27 November",
+        "en",
+      ),
+    ).toBe(
+      "Approved: we will contact you to pick it up (since Friday 27 November). There is no written answer yet; we will let you know if there is one.",
     );
     expect(
       myCaseNoAnswerText(
@@ -158,5 +208,77 @@ describe("myCaseNoAnswerText", () => {
     expect(myCaseNoAnswerText({ kind: "complaint", answers: [], responded_at: null }, null)).toBe(
       "Todavía no hay respuesta. Le avisamos cuando la haya.",
     );
+  });
+
+  it("never promises an answer on a closed case", () => {
+    const closed = { status: "closed", answers: [], responded_at: "2026-11-28T04:15:00Z" };
+    expect(
+      myCaseNoAnswerText(
+        { ...closed, kind: "return", decision: { status: "rejected" } },
+        "1 de diciembre",
+      ),
+    ).toBe("Rechazada (desde el 1 de diciembre). Cerramos el caso sin una respuesta escrita.");
+    expect(myCaseNoAnswerText({ ...closed, kind: "contact" }, null)).toBe(
+      "Cerramos el caso sin una respuesta escrita.",
+    );
+    expect(myCaseNoAnswerText({ ...closed, kind: "complaint", responded_at: null }, null)).toBe(
+      "Cerramos el caso sin una respuesta escrita.",
+    );
+    for (const text of [
+      myCaseNoAnswerText({ ...closed, kind: "contact" }, null),
+      myCaseNoAnswerText({ ...closed, kind: "contact" }, null, "en"),
+    ]) {
+      expect(text).not.toMatch(/le avisamos|let you know/);
+    }
+  });
+});
+
+describe("a return the shopper withdrew", () => {
+  const withdrawn = {
+    kind: "return",
+    status: "closed",
+    responded_at: "2026-11-28T04:15:00Z",
+    decision: { status: "rejected" },
+    answers: [
+      { body: MY_CASE_WITHDRAWN_NOTE, author: "María", created_at: "2026-11-28T04:15:00Z" },
+    ],
+  };
+
+  it("matches the note the database writes when the shopper withdraws", () => {
+    let body = "";
+    for (const file of readdirSync(MIGRATIONS).sort()) {
+      const sql = readFileSync(`${MIGRATIONS}${file}`, "utf8");
+      const match =
+        /create or replace function public\.withdraw_return_request\([\s\S]*?\n\$\$;/.exec(sql);
+      if (match) body = match[0];
+    }
+    expect(body).toContain(`resolution_note = '${MY_CASE_WITHDRAWN_NOTE}'`);
+  });
+
+  it("reads «Retirada», shows no answer of its own and says when", () => {
+    expect(myCaseWithdrawn(withdrawn)).toBe(true);
+    expect(myCaseStatusWord(withdrawn)).toBe("Retirada");
+    expect(myCaseStatusWord(withdrawn, "en")).toBe("Withdrawn");
+    expect(myCaseAnswers(withdrawn)).toEqual([]);
+    expect(myCaseNoAnswerText(withdrawn, "28 de noviembre")).toBe(
+      "Usted retiró esta solicitud el 28 de noviembre.",
+    );
+    expect(myCaseNoAnswerText(withdrawn, "Saturday 28 November", "en")).toBe(
+      "You withdrew this request on Saturday 28 November.",
+    );
+  });
+
+  it("keeps a written answer staff added, and reads a decided return as before", () => {
+    const answered = {
+      ...withdrawn,
+      answers: [...withdrawn.answers, { body: "Le escribimos por correo.", author: "Ana" }],
+    };
+    expect(myCaseAnswers(answered)).toEqual([answered.answers[1]]);
+    expect(myCaseStatusWord(answered)).toBe("Retirada");
+    const rejected = { ...withdrawn, answers: [{ body: "No aplica la garantía." }] };
+    expect(myCaseWithdrawn(rejected)).toBe(false);
+    expect(myCaseStatusWord(rejected)).toBe("Respondido");
+    // The note on another kind of case is not a withdrawal.
+    expect(myCaseWithdrawn({ ...withdrawn, kind: "complaint" })).toBe(false);
   });
 });

@@ -4,53 +4,56 @@
  * What a shopper does on one of their orders, as Server Actions: the sandbox
  * payment, cancelling, a review and a return. Owned by the order pages. Each
  * action re-reads the session itself, validates its input, calls the API and
- * redraws the order page (refresh) when the order changed.
+ * redraws the order page (refresh) when the order changed. Every word comes
+ * from the shop's messages in the language of the page that posted.
  */
 
-import { returnRequestedText } from "@yuntera/core";
 import { tagsForProducts } from "@yuntera/next-kit/cache-tags";
-import {
-  type ActionState,
-  GENERIC_ERROR,
-  isRedirect,
-  messageOf,
-  typed,
-} from "@yuntera/next-kit/server";
+import { type ActionState, isRedirect, typed } from "@yuntera/next-kit/server";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { returnRequested } from "@/components/orders/core-words";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
-import { actionLocale } from "@/lib/words";
+import { actionLocale, actionMessage, wordsFor } from "@/lib/words";
 
-const GENERIC = GENERIC_ERROR;
+const ORDER_NUMBER = /^YT-\d{4,12}$/;
 
 /** Runs an order action for the signed-in shopper and reports the outcome as form state. */
 async function orderAction(
   orderNumber: string,
   run: (api: Awaited<ReturnType<typeof sessionApi>>) => Promise<string>,
 ): Promise<ActionState> {
-  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${orderNumber}`, await actionLocale()));
+  const locale = await actionLocale();
+  const back = ORDER_NUMBER.test(orderNumber) ? `/pedidos/${orderNumber}` : "/pedidos";
+  if (!(await getViewer())) redirect(signInUrl(back, locale));
   try {
     const ok = await run(await sessionApi());
     refresh(); // the page behind the form shows the order: redraw it with the new state
     return { ok };
   } catch (error) {
     if (isRedirect(error)) throw error;
-    return { error: messageOf(error) };
+    return { error: actionMessage(locale, error) };
   }
 }
+
+const orderFields = z.object({ orderId: z.uuid(), orderNumber: z.string().regex(ORDER_NUMBER) });
 
 export async function simulatePayment(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const orderNumber = String(formData.get("orderNumber") ?? "");
-  const orderId = z.uuid().safeParse(formData.get("orderId"));
-  if (!orderId.success) return { error: GENERIC };
-  return orderAction(orderNumber, async (api) => {
-    await api.confirmSandboxPayment(orderId.data);
-    return "Pago de prueba registrado. Ya estamos preparando su pedido.";
+  const locale = await actionLocale();
+  const words = wordsFor(locale).orders;
+  const fields = orderFields.safeParse({
+    orderId: formData.get("orderId"),
+    orderNumber: formData.get("orderNumber"),
+  });
+  if (!fields.success) return { error: words.payment.errors.order };
+  return orderAction(fields.data.orderNumber, async (api) => {
+    await api.confirmSandboxPayment(fields.data.orderId);
+    return words.payment.simulated;
   });
 }
 
@@ -58,16 +61,18 @@ export async function cancelOrder(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const orderNumber = String(formData.get("orderNumber") ?? "");
-  const orderId = z.uuid().safeParse(formData.get("orderId"));
-  if (!orderId.success) return { error: GENERIC };
-  const state = await orderAction(orderNumber, async (api) => {
-    const result = await api.cancelOrder(orderId.data, "Cancelado por el cliente");
-    return result.status === "refunded"
-      ? "Pedido cancelado. El reembolso va por el mismo medio con el que usted pagó."
-      : "Pedido cancelado. No se le cobró nada.";
+  const words = wordsFor(await actionLocale()).orders;
+  const fields = orderFields.safeParse({
+    orderId: formData.get("orderId"),
+    orderNumber: formData.get("orderNumber"),
   });
-  if (state.ok) await forgetProductsOf(orderNumber);
+  if (!fields.success) return { error: words.payment.errors.order };
+  const state = await orderAction(fields.data.orderNumber, async (api) => {
+    // The fixed reason the order page reads back (core CANCEL_REASON.shopper).
+    const result = await api.cancelOrder(fields.data.orderId, "Cancelado por el cliente");
+    return result.status === "refunded" ? words.cancel.doneRefund : words.cancel.doneNothing;
+  });
+  if (state.ok) await forgetProductsOf(fields.data.orderNumber);
   return state;
 }
 
@@ -89,26 +94,40 @@ export async function submitReview(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const words = wordsFor(await actionLocale()).orders;
+  const values = typed(formData, "rating", "body");
   const parsed = z
     .object({
       orderItemId: z.uuid(),
-      rating: z.coerce.number().int().min(1, "Elija de 1 a 5 estrellas.").max(5),
+      orderNumber: z.string().regex(ORDER_NUMBER),
+      rating: z.coerce.number().int().min(1).max(5),
       body: z.string().trim().max(4000).optional(),
     })
     .safeParse({
       orderItemId: formData.get("orderItemId"),
+      orderNumber: formData.get("orderNumber"),
       rating: formData.get("rating"),
       body: formData.get("body") ?? undefined,
     });
-  const values = typed(formData, "rating", "body");
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC, values };
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return {
+      error:
+        field === "body"
+          ? words.review.errors.body
+          : field === "rating"
+            ? words.review.errors.rating
+            : words.payment.errors.order,
+      values,
+    };
+  }
 
-  const orderNumber = String(formData.get("orderNumber") ?? "");
+  const { orderNumber, ...review } = parsed.data;
   const state = await orderAction(orderNumber, async (api) => {
-    await api.submitReview({ ...parsed.data, body: parsed.data.body || null });
-    return "Gracias por su reseña. Ya está publicada.";
+    await api.submitReview({ ...review, body: review.body || null });
+    return words.review.done;
   });
-  if (state.ok) await forgetProductsOf(orderNumber, parsed.data.orderItemId);
+  if (state.ok) await forgetProductsOf(orderNumber, review.orderItemId);
   return state.error ? { ...state, values } : state;
 }
 
@@ -116,27 +135,38 @@ export async function requestReturn(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const words = wordsFor(await actionLocale()).orders;
+  const values = typed(formData, "kind", "quantity", "reason");
   const parsed = z
     .object({
       orderItemId: z.uuid(),
-      kind: z.enum(["withdrawal", "warranty", "damaged", "wrong_item"], "Elija el motivo."),
+      orderNumber: z.string().regex(ORDER_NUMBER),
+      kind: z.enum(["withdrawal", "warranty", "damaged", "wrong_item"]),
       quantity: z.coerce.number().int().min(1),
       reason: z.string().trim().max(2000).optional(),
     })
     .safeParse({
       orderItemId: formData.get("orderItemId"),
+      orderNumber: formData.get("orderNumber"),
       kind: formData.get("kind"),
       quantity: formData.get("quantity") ?? 1,
       reason: formData.get("reason") ?? undefined,
     });
-  const values = typed(formData, "kind", "quantity", "reason");
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC, values };
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    const error =
+      field === "kind" || field === "quantity" || field === "reason"
+        ? words.returns.errors[field]
+        : words.payment.errors.order;
+    return { error, values };
+  }
 
-  const state = await orderAction(String(formData.get("orderNumber") ?? ""), async (api) => {
-    await api.requestReturn({ ...parsed.data, reason: parsed.data.reason || null });
-    return parsed.data.kind === "withdrawal"
-      ? "Devolución aprobada. Le contactaremos para recoger el producto, sin costo para usted; cuando llegue a nuestra bodega le reembolsamos por el mismo medio de pago."
-      : returnRequestedText(parsed.data.kind);
+  const { orderNumber, ...request } = parsed.data;
+  const state = await orderAction(orderNumber, async (api) => {
+    await api.requestReturn({ ...request, reason: request.reason || null });
+    return request.kind === "withdrawal"
+      ? words.returns.withdrawalDone
+      : returnRequested(words, request.kind);
   });
   return state.error ? { ...state, values } : state;
 }

@@ -8,19 +8,20 @@
  * creates it at the gateway, and the shop then sends the shopper to the
  * gateway's own page (card) or shows where to transfer (SINPE Móvil). The
  * order is paid when the gateway's signed notification says so; nothing the
- * browser does or says makes it paid.
+ * browser does or says makes it paid. Every word comes from the shop's
+ * messages in the language of the page that posted.
  */
 
 import type { OrderPayment } from "@yuntera/db";
 import { localePath } from "@yuntera/i18n";
-import { type ActionState, isRedirect, messageOf, typed } from "@yuntera/next-kit/server";
+import { type ActionState, isRedirect, typed } from "@yuntera/next-kit/server";
 import type { Route } from "next";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getViewer, signInUrl } from "@/lib/session";
 import { sessionApi } from "@/lib/supabase";
-import { actionLocale } from "@/lib/words";
+import { actionLocale, actionMessage, wordsFor } from "@/lib/words";
 
 const orderFields = z.object({
   orderId: z.uuid(),
@@ -28,20 +29,15 @@ const orderFields = z.object({
 });
 
 const sinpeFields = z.object({
-  kind: z.enum(["national", "resident", "legal_entity"], {
-    error: "Elija el tipo de identificación de quien paga.",
-  }),
+  kind: z.enum(["national", "resident", "legal_entity"]),
   number: z
     .string()
     .trim()
-    .regex(/^[0-9\s-]{9,16}$/, "Escriba el número de identificación tal como lo tiene su banco."),
+    .regex(/^[0-9\s-]{9,16}$/),
   phone: z
     .string()
     .trim()
-    .regex(
-      /^(\+?506)?[\s-]?[5-8]\d{3}[\s-]?\d{4}$/,
-      "Escriba el celular con SINPE Móvil, de 8 dígitos.",
-    ),
+    .regex(/^(\+?506)?[\s-]?[5-8]\d{3}[\s-]?\d{4}$/),
 });
 
 /** Gives the worker a moment to prepare the attempt at the gateway (about a second locally). */
@@ -75,12 +71,13 @@ export async function startCardPayment(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const locale = await actionLocale();
+  const words = wordsFor(locale).orders.payment;
   const parsed = orderFields.safeParse({
     orderId: formData.get("orderId"),
     orderNumber: formData.get("orderNumber"),
   });
-  if (!parsed.success) return { error: "No pudimos leer el pedido. Recargue la página." };
-  const locale = await actionLocale();
+  if (!parsed.success) return { error: words.errors.order };
   if (!(await getViewer())) redirect(signInUrl(`/pedidos/${parsed.data.orderNumber}`, locale));
 
   let page: string | null = null;
@@ -93,46 +90,50 @@ export async function startCardPayment(
     stage = payment.stage;
   } catch (error) {
     if (isRedirect(error)) throw error;
-    return { error: messageOf(error) };
+    return { error: actionMessage(locale, error) };
   }
+  // The gateway's own page (an absolute address: localePath leaves it as it is).
   if (page) redirect(localePath(locale, page) as Route);
   refresh();
-  if (stage === "error") {
-    return {
-      error:
-        "No pudimos conectar con el procesador de pagos. No se le cobró nada; inténtelo de nuevo en un momento.",
-    };
-  }
-  return { ok: "Estamos preparando la página de pago. Esta página se actualiza sola." };
+  if (stage === "error") return { error: words.errors.gateway };
+  return { ok: words.preparingPage };
 }
 
 export async function startSinpePayment(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const locale = await actionLocale();
+  const words = wordsFor(locale).orders.payment;
   const values = typed(formData, "kind", "number", "phone");
   const order = orderFields.safeParse({
     orderId: formData.get("orderId"),
     orderNumber: formData.get("orderNumber"),
   });
-  if (!order.success) return { error: "No pudimos leer el pedido. Recargue la página.", values };
+  if (!order.success) return { error: words.errors.order, values };
   const payer = sinpeFields.safeParse({
     kind: formData.get("kind") || undefined,
     number: formData.get("number"),
     phone: formData.get("phone"),
   });
-  if (!payer.success) return { error: payer.error.issues[0]?.message, values };
-  if (!(await getViewer())) {
-    redirect(signInUrl(`/pedidos/${order.data.orderNumber}`, await actionLocale()));
+  if (!payer.success) {
+    const field = payer.error.issues[0]?.path[0];
+    const error =
+      field === "kind" || field === "number" || field === "phone"
+        ? words.errors[field]
+        : words.errors.order;
+    return { error, values };
   }
+  if (!(await getViewer())) redirect(signInUrl(`/pedidos/${order.data.orderNumber}`, locale));
 
   try {
     const api = await sessionApi();
     await api.startPayment(order.data.orderId, { payer: payer.data, returnTo: "web" });
     await waitFor(api, order.data.orderNumber, (p) => p.stage !== "preparing");
   } catch (error) {
-    return { error: messageOf(error), values };
+    if (isRedirect(error)) throw error;
+    return { error: actionMessage(locale, error), values };
   }
   refresh();
-  return { ok: "Listo: ya puede hacer la transferencia con los datos de arriba." };
+  return { ok: words.transferReady };
 }
