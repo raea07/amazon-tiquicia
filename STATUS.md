@@ -33,8 +33,10 @@ Spanish: the district picker's labels, the second-step and «session ended» add
 pages), and the fiscal documents, Hacienda, SINPE Móvil and CABYS as the
 specification keeps them. Not built, because no database read exists: «Quién
 le vende» on the home page, «Reportar esta tienda», the reported item's row on
-the report form, the price and rating filters, and the strip's cut-off hour
-from the database (decision 81). Verified in lane 12 on 16 December 2026,
+the report form, the price and rating filters, the strip's cut-off hour
+from the database (decision 81), and the product card's unit price («₡1 456
+por 100 g») and «Vendido por <tienda>» of the reference cards
+(`search_products` returns neither the offer's size nor its seller). Verified in lane 12 on 16 December 2026,
 after the fixes of the outside checks: lint (0 errors), typecheck (21 of
 21), the unit tests of every package but the shopper phone app (17 of 18
 tasks; `packages/i18n` 4 files, 36 tests, now refusing Spanish words in
