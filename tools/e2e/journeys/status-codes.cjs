@@ -68,9 +68,9 @@ async function rpcAs(email) {
   // ── 1. Status codes ───────────────────────────────────────────────────────
   // The not-found screen as rendered markup. (Every page also carries its text
   // inside a script, as the template the browser would use; that does not count.)
-  // The title is the page's h1 (T14); an h2 was accepted while the shop moved.
+  // The title is the page's h1 (T14).
   const screenOf = (title) => ({
-    includes: (text) => new RegExp(`<h[12][^>]*>${title}</h[12]>`).test(text),
+    includes: (text) => new RegExp(`<h1[^>]*>${title}</h1>`).test(text),
   });
   const NOT_FOUND_SCREEN = screenOf("No encontramos esa página");
   const NOT_FOUND_SCREEN_EN = screenOf(

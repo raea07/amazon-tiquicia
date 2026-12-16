@@ -38,8 +38,8 @@ describe("the shop's words (apps/web)", () => {
     expect(shell.header.cart).toBe("Carrito");
     expect(shell.header.departments).toBe("Categorías");
     expect(shell.footer.help.complaint).toBe("Presentar un reclamo");
-    // apps/web/src/app/not-found.tsx writes these out for the shopper app's
-    // test (apps/shop-native/src/lib/wording.test.ts): they must stay equal.
+    // The shopper app keeps its own not-found words equal to these
+    // (apps/shop-native/src/lib/wording.test.ts, to read them from here).
     expect(shell.states.notFoundTitle).toBe("No encontramos esa página");
     expect(shell.states.notFoundBody).toBe(
       "Puede que el enlace esté mal escrito o que el producto ya no esté a la venta.",
@@ -81,23 +81,52 @@ describe("the shop's words (apps/web)", () => {
 /** Each leaf of a message object as [key path, text] (functions called with sample arguments). */
 function leaves(value: unknown, prefix = ""): [string, string][] {
   if (typeof value === "string") return [[prefix, value]];
-  if (typeof value === "function") {
-    const args = Array.from({ length: value.length }, (_, i) => (i === 0 ? 2 : `x${i}`));
-    return [[prefix, String((value as (...a: unknown[]) => unknown)(...args))]];
-  }
+  if (typeof value === "function") return [[prefix, called(value)]];
   return Object.entries(value as Record<string, unknown>).flatMap(([key, inner]) =>
     leaves(inner, prefix ? `${prefix}.${key}` : key),
   );
 }
 
 /**
- * What an English page of the shell may still write in Spanish (§19.3,
- * §19.7): proper nouns, the legal name of the company number, place names,
+ * A message function's text with sample arguments: a number first and words
+ * after; if it needs words where a number was given, words throughout.
+ */
+function called(fn: (...a: never[]) => unknown): string {
+  const call = fn as unknown as (...a: unknown[]) => unknown;
+  const tries = [
+    Array.from({ length: fn.length }, (_, i) => (i === 0 ? 2 : `x${i}`)),
+    Array.from({ length: fn.length }, (_, i) => `x${i}`),
+    Array.from({ length: fn.length }, () => 2),
+  ];
+  for (const args of tries) {
+    try {
+      return String(call(...args));
+    } catch {
+      // try the next set of arguments
+    }
+  }
+  throw new Error(`no sample arguments fit ${fn.name || "a message function"}`);
+}
+
+/**
+ * What an English page of the shop may still write in Spanish (§19.3,
+ * §19.7): the fiscal documents' and identity numbers' legal names and the
+ * consumer authority's name (each with its English beside it), proper nouns,
+ * the legal name of the company number, place names,
  * the apps' names, the offer of Spanish (written in Spanish on purpose), the
  * name of the Spanish language, and «señas», the Costa Rican word for
  * directions to a house, given beside its English.
  */
 const KEPT_IN_SPANISH = [
+  // The fiscal and legal names, each given beside its English (§19.3).
+  "(factura)",
+  "(factura electrónica)",
+  "(tiquete electrónico)",
+  "Cédula física",
+  "cédula física",
+  "cédula jurídica",
+  "Cédula de identidad",
+  "(Comisión Nacional del Consumidor)",
   "Ver esta página en español",
   "(señas)",
   "SINPE Móvil",
@@ -110,14 +139,29 @@ const KEPT_IN_SPANISH = [
   "bodega",
 ];
 
-/** Letters and words that give Spanish away; none may stay on an English page of the shell. */
-const SPANISH =
-  /[ñáéíóú¿¡]|\b(su|sus|usted|el|la|los|las|del|que|por|para|con|una?|es|está|más|aquí|pedido|pedidos|carrito|cuenta|ayuda|ingresar|buscar|volver|inicio|zona|entrega)\b/i;
+/**
+ * Letters and words that give Spanish away; none may stay on an English page.
+ * Besides accents and the most common Spanish words, it knows the verbs the
+ * shop says to a shopper in the usted form («pague», «escriba», «elija»…), so
+ * a sentence half translated («Pague as you like», «Pay como prefiera») fails.
+ */
+const SPANISH = new RegExp(
+  [
+    "[ñáéíóú¿¡]",
+    "\\b(?:su|sus|usted|ustedes|el|la|los|las|del|al|lo|le|les|se|que|qué|por|para|con|sin|una?|unos|unas|es|son|está|están|fue|hay|muy|ya|más|menos|aquí|como|pero|también|todo|toda|todos|todas|este|esta|esto|estos|estas|ese|esa|hoy|ayer|nuestro|nuestra|nuestros|nuestras|mi|mis|de|en|y|o|si|cuando|donde|desde|hasta|entre|sobre|gracias)\\b",
+    "\\b(?:pedido|pedidos|carrito|cuenta|ayuda|ingresar|buscar|volver|inicio|zona|entrega|tienda|tiendas|contraseña|correo|compra|compras|precio|precios|producto|productos|vendedor|vendedores|dirección|direcciones|reseña|reseñas|factura|devolución|reclamo|consulta|consultas|aviso|avisos)\\b",
+    "\\b(?:pague|escriba|elija|revise|pulse|compre|reciba|quite|agregue|prefiera|intente|ingrese|abra|marque|vuelva|siga|guarde|cambie|confirme|cancele|pida|espere|llame|cuéntenos|díganos|mire|vea|lea|busque|deje|ponga|haga|tenga|puede|pueden|quiere|necesita|ocupa)\\b",
+  ].join("|"),
+  "i",
+);
 
-describe("the shell in English (§19)", () => {
-  it("writes no Spanish word in the shell's words or the shared pieces' words", () => {
+/** The areas of the shop's words; every one is checked in English. */
+const AREAS = ["shell", "shared", "catalogue", "purchase", "orders", "account"] as const;
+
+describe("the shop in English (§19)", () => {
+  it("writes no Spanish word in any area's words", () => {
     const found: string[] = [];
-    for (const area of ["shell", "shared"] as const) {
+    for (const area of AREAS) {
       for (const [key, text] of leaves(webWords("en")[area])) {
         let rest = text;
         for (const kept of KEPT_IN_SPANISH) rest = rest.split(kept).join(" ");
@@ -125,6 +169,25 @@ describe("the shell in English (§19)", () => {
       }
     }
     expect(found).toEqual([]);
+  });
+
+  it("catches a sentence that is half Spanish (the guard itself)", () => {
+    for (const half of [
+      "Pague as you like:",
+      "Pay como prefiera:",
+      "Paying with su card:",
+      "Your tienda is ready.",
+    ]) {
+      expect(SPANISH.test(half), half).toBe(true);
+    }
+    for (const english of [
+      "Pay as you prefer:",
+      "Your order is on its way.",
+      "Delivered by Yuntera",
+      "Cash on delivery",
+    ]) {
+      expect(SPANISH.test(english), english).toBe(false);
+    }
   });
 
   it("is not a copy of the Spanish, except for names", () => {

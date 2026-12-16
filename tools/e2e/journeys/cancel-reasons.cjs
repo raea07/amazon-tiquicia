@@ -180,9 +180,16 @@ async function as(email) {
       shown.includes(web.purchaseWords.cart.summary.nothingToBuy),
       "the summary says what to do",
     );
+    // The sentence both footers end with («El total cambia cuando lo haga.»):
+    // no other summary sentence may say it either.
+    const totalChanges = web.purchaseWords.cart.unavailableFooter.withoutOther
+      .split(". ")
+      .pop()
+      .replace(/\.$/, "");
     check(
       !shown.includes(web.purchaseWords.cart.unavailableFooter.withOther) &&
         !shown.includes(web.purchaseWords.cart.unavailableFooter.withoutOther) &&
+        !shown.includes(totalChanges) &&
         !shown.includes(web.purchaseWords.cart.summary.continue),
       "the summary says what to do once, and speaks of no total",
     );
