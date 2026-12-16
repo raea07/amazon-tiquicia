@@ -2942,3 +2942,36 @@ take words (STATUS.md). The product page shows the rating as words («3 de
 exports its star drawing (`RatingStars`), hidden from assistive technology
 and shown at every width there (the product card still hides it under
 900 px, §5.7).
+
+## 84. English status words use American spelling, in the specification too
+
+**Context.** The shop's English is American (D45 A), but the status words of
+the specification (SISTEMA.md §4.3, `docs/brand/system/migration.json`) and
+of `packages/core/src/status-words.ts`, which a test keeps equal to them,
+said «Cancelled» and «Authorised», and the orders' English said «cancelled»
+and «cancelling».
+
+**Decision.** Every English word on screen is spelled the American way:
+«Canceled», «canceling», «Authorized». The specification's table and its
+JSON change with core, so the parity test stays. Object keys in code
+(`cancelling:`) keep their names; they are not words on screen.
+
+**Consequences.** The shopper phone app and the other apps read the same
+core words, so their English, once built, is American as well.
+
+## 85. A focused control is never under the shop's sticky header or buy bar
+
+**Context.** At 390 px a Tab press could land on the English offer above the
+header while the hidden header was still sliding over it, and on the product
+page the buy bar could cover a focused footer link before its observer ran.
+
+**Decision.** The English offer is a labelled region («Idioma de la página»).
+When focus moves into the header, onto anything before it, or anywhere near
+the top of the page, the header shows at once, without its slide. When focus
+moves on the product page, the buy bar decides at once whether it shows, and
+a focused control it would cover is scrolled into view. The `language`
+journey presses Tab through two full rounds on three pages and fails on any
+focused control whose centre is covered.
+
+**Consequences.** The header's slide still runs when the page scrolls; only
+a focus change skips it.
