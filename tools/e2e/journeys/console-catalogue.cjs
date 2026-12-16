@@ -12,6 +12,14 @@ const { chromium } = require("playwright");
 const web = require("../lib/web.cjs");
 const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
+// The shop's words in the run's language (E2E_LOCALE): «Todavía no tiene
+// reseñas» / «No reviews yet», and the end of «… de Volcán» / «… from Volcán».
+const NO_REVIEWS = web.catalogueWords.product.noReviews.split(".")[0];
+const BRAND_SUMMARY_END = web.catalogueWords.list
+  .brandSummary("", "Volcán")
+  .split(" ")
+  .slice(-2)
+  .join(" ");
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const WEB = web.BASE;
 const log = (...a) => console.log(...a);
@@ -99,7 +107,10 @@ const log = (...a) => console.log(...a);
 
   const empty = await shop("/c/regalos-ticos");
   log("shop /c/regalos-ticos:", await web.heading(empty));
-  check((await web.mainText(empty)).includes("Todavía no hay productos aquí"), "new category page");
+  check(
+    (await web.mainText(empty)).includes(web.catalogueWords.list.emptyTitle),
+    "new category page",
+  );
   check(
     !(await menu((items) => !items.includes("Regalos ticos"))).includes("Regalos ticos"),
     "an empty department is in the menu",
@@ -332,7 +343,7 @@ const log = (...a) => console.log(...a);
   const summary = await web.brandFilterSummary(oldAddress);
   log("?marca=luma selects:", selected, "|", summary);
   check(
-    selected === "volcan" && summary.includes("de Volcán"),
+    selected === "volcan" && summary.includes(BRAND_SUMMARY_END),
     `the merged brand's old address: ${selected} ${summary}`,
   );
 
@@ -364,7 +375,7 @@ const log = (...a) => console.log(...a);
   const product = await shop("/p/hamaca-algodon-doble");
   const ratingBefore = await web.reviewsSection(product);
   log("hamaca reviews before:", ratingBefore.slice(0, 90));
-  check(!ratingBefore.includes("Todavía no tiene reseñas"), "the hamaca has no review to hide");
+  check(!ratingBefore.includes(NO_REVIEWS), "the hamaca has no review to hide");
   await ops.openCatalogue(staff, "/resenas");
   const card = ops.reviewCard(staff, "Hamaca de algodón");
   log("review card:", (await ops.text(card)).slice(0, 160));
@@ -384,15 +395,12 @@ const log = (...a) => console.log(...a);
   const productHidden = await shop("/p/hamaca-algodon-doble");
   const ratingHidden = await web.reviewsSection(productHidden);
   log("hamaca reviews after hiding:", ratingHidden.slice(0, 90));
-  check(
-    ratingHidden.includes("Todavía no tiene reseñas"),
-    "the hidden review still counts on the product page",
-  );
+  check(ratingHidden.includes(NO_REVIEWS), "the hidden review still counts on the product page");
   const results = await shop("/buscar?q=hamaca");
   const resultCard = await web.resultCard(results, "Hamaca");
   log("hamaca in search:", resultCard.slice(0, 120));
   check(
-    resultCard.includes("Sin reseñas todavía"),
+    resultCard.includes(web.shellWords.card.noReviews),
     "the hidden review still counts in search results",
   );
 
@@ -423,7 +431,7 @@ const log = (...a) => console.log(...a);
   const productShown = await shop("/p/hamaca-algodon-doble");
   const ratingShown = await web.reviewsSection(productShown);
   log("hamaca reviews after showing:", ratingShown.slice(0, 90));
-  check(!ratingShown.includes("Todavía no tiene reseñas"), "the review shown again does not count");
+  check(!ratingShown.includes(NO_REVIEWS), "the review shown again does not count");
 
   // ── 9. Every catalogue screen on a phone ─────────────────────────────────────
   const phone = await browser.newContext({

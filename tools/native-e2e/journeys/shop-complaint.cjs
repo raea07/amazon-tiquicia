@@ -105,7 +105,7 @@ async function as(email) {
   const hours = await shop.helpServiceHours(page);
   check(
     hours ===
-      "Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m. a 12 p. m.",
+      "Atendemos de lunes a viernes de 8 a. m. a 5 p. m. y los sábados de 8 a. m. al mediodía.",
     `Ayuda says the service hours: ${hours}`,
   );
 

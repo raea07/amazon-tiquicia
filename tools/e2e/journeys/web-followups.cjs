@@ -37,6 +37,10 @@ const { spawn, spawnSync } = require("node:child_process");
 const { createHmac } = require("node:crypto");
 const { chromium, request } = require("playwright");
 const web = require("../lib/web.cjs");
+// The shop's sign-in answers in the run's language (E2E_LOCALE).
+const SIGN_IN_WORDS = require(`../../../packages/i18n/src/web/account/${web.LOCALE}.ts`)[
+  web.LOCALE
+];
 const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
 
@@ -140,10 +144,7 @@ const overflow = (page) => kit.overflowPx(page);
   const attacker = await visitor("203.0.113.10");
   for (let attempt = 1; attempt <= 5; attempt++) {
     const answer = await tryPassword(attacker.page, WEB, comprador, wrong);
-    check(
-      answer === "El correo o la contraseña no coinciden.",
-      `wrong password ${attempt} is refused`,
-    );
+    check(answer === SIGN_IN_WORDS.authErrors.noMatch, `wrong password ${attempt} is refused`);
   }
   const limited = await tryPassword(attacker.page, WEB, comprador, PASSWORD);
   log("   limit message:", limited);

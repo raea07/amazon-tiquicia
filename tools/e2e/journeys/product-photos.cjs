@@ -415,9 +415,9 @@ const REASON = "Se ve la caja de otra marca junto al producto; tómela sin ella.
   check(shown[1]?.loading === "lazy", "second photo is not lazy");
   // keyboard: arrow right moves to the second photo
   await web.nextPhotoByKeyboard(shop);
-  await web.waitForGalleryAt(shop, "Foto 2 de 2");
+  await web.waitForGalleryAt(shop, web.catalogueWords.product.gallery.counter(2, 2));
   await web.showPhoto(shop, 1);
-  await web.waitForGalleryAt(shop, "Foto 1 de 2");
+  await web.waitForGalleryAt(shop, web.catalogueWords.product.gallery.counter(1, 2));
   // the fake photo's file never reached the public bucket
   const fakePath = files[0].path;
   check(

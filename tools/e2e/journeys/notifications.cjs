@@ -67,7 +67,7 @@ async function until(what, fn, seconds = 40) {
   const shopper = await (await browser.newContext(desktop)).newPage();
   watch(shopper);
   await web.signIn(shopper, SHOPPER, { next: "/cuenta/notificaciones" });
-  await shopper.waitForURL((u) => new URL(u).pathname === "/cuenta/notificaciones");
+  await shopper.waitForURL((u) => web.plainPath(u) === "/cuenta/notificaciones");
   await web.waitForNotificationSettings(shopper);
   check(
     (await web.channelState(shopper, "email")).disabled,
@@ -102,7 +102,7 @@ async function until(what, fn, seconds = 40) {
   const shopperPhone = await (await browser.newContext(phone)).newPage();
   watch(shopperPhone);
   await web.signIn(shopperPhone, SHOPPER, { next: "/cuenta/notificaciones" });
-  await shopperPhone.waitForURL((u) => new URL(u).pathname === "/cuenta/notificaciones");
+  await shopperPhone.waitForURL((u) => web.plainPath(u) === "/cuenta/notificaciones");
   await web.waitForNotificationSettings(shopperPhone);
   check((await overflow(shopperPhone)) <= 0, "settings fit 390 px");
   const box = await web.channelLabel(shopperPhone, "whatsapp").boundingBox();

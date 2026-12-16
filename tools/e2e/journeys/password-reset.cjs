@@ -89,7 +89,7 @@ async function refreshTokenOf(context) {
   // 1. The same person is signed in somewhere else.
   const other = await newPage();
   await signIn(other.page, EMAIL, PASSWORD);
-  await other.page.waitForURL((u) => new URL(u).pathname === "/");
+  await other.page.waitForURL((u) => web.plainPath(u) === "/");
   const otherRefresh = await refreshTokenOf(other.context);
   log("other session signed in");
 
@@ -128,7 +128,7 @@ async function refreshTokenOf(context) {
   log("link page:", await web.heading(page));
   await page.screenshot({ path: SHOTS + "/r2-link.png", fullPage: true });
   await web.continueFromLink(page);
-  await page.waitForURL((u) => new URL(u).pathname === "/recuperar/nueva");
+  await page.waitForURL((u) => web.plainPath(u) === "/recuperar/nueva");
   check(!page.url().includes("token"), "no token left in the address bar");
 
   // 4. New password: the rules are shown before sending; a mismatch is explained.
@@ -150,13 +150,13 @@ async function refreshTokenOf(context) {
   // Not only its renewal: the page it still has open stops working at once
   // (the database refuses the token of an ended session) and goes to sign-in.
   await web.open(other.page, "/cuenta", "load");
-  await other.page.waitForURL((u) => new URL(u).pathname === "/ingresar");
+  await other.page.waitForURL((u) => web.plainPath(u) === "/ingresar");
   log("other session, next page:", new URL(other.page.url()).pathname);
   const fresh = await newPage();
   await signIn(fresh.page, EMAIL, PASSWORD);
   log("old password:", await web.alertText(fresh.page));
   await signIn(fresh.page, EMAIL, "nueva-clave-2026");
-  await fresh.page.waitForURL((u) => new URL(u).pathname === "/");
+  await fresh.page.waitForURL((u) => web.plainPath(u) === "/");
   log("new password: signed in");
   // An ordinary session (no reset link or code) cannot set a password without
   // the current one: the reset page sends it to the account page instead.
@@ -181,7 +181,7 @@ async function refreshTokenOf(context) {
   log("wrong code:", await web.alertText(page));
   const second = await mail(EMAIL, "recovery");
   await web.continueWithCode(page, `${second.token.slice(0, 3)} ${second.token.slice(3)}`);
-  await page.waitForURL((u) => new URL(u).pathname === "/recuperar/nueva");
+  await page.waitForURL((u) => web.plainPath(u) === "/recuperar/nueva");
   await web.saveNewPassword(page, "otra-clave-2026");
   log("with the code:", await web.statusText(page));
 

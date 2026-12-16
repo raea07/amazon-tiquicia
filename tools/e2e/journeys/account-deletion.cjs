@@ -111,13 +111,13 @@ const overflow = (page) => kit.overflowPx(page);
   const confirmation = await mail(email, "confirmation");
   log("e-mail:", confirmation.subject, "| link:", new URL(confirmation.link).pathname);
   await web.confirmEmail(page, confirmation.token);
-  await page.waitForURL((u) => new URL(u).pathname === "/cuenta");
+  await page.waitForURL((u) => web.plainPath(u) === "/cuenta");
   log("confirmed, now on:", path(page), "|", (await web.heading(page)).slice(0, 30));
 
   // The same person is also signed in on another device.
   const device = await newPage();
   await signIn(device.page, email, "mi-clave-nueva-1");
-  await device.page.waitForURL((u) => new URL(u).pathname === "/");
+  await device.page.waitForURL((u) => web.plainPath(u) === "/");
   const deviceToken = await accessTokenOf(device.context);
 
   // 4. Delete the account.
@@ -134,13 +134,13 @@ const overflow = (page) => kit.overflowPx(page);
   // The form starts over after a refusal: the box has to be ticked again on purpose.
   check(!(await web.deletionTicked(page)), "the box is unticked again");
   await web.deleteAccount(page, "mi-clave-nueva-1");
-  await page.waitForURL((u) => new URL(u).pathname === "/cuenta-eliminada");
+  await page.waitForURL((u) => web.plainPath(u) === "/cuenta-eliminada");
   log("deleted:", (await web.mainText(page)).slice(0, 160));
   await page.screenshot({ path: SHOTS + "/d3-deleted.png", fullPage: true });
   await web.openReady(page, "/cuenta");
   // The redirect streams in after the page loaded.
   await page
-    .waitForURL((u) => new URL(u).pathname === "/ingresar", { timeout: 10000 })
+    .waitForURL((u) => web.plainPath(u) === "/ingresar", { timeout: 10000 })
     .catch(() => {});
   log("account page afterwards ->", path(page));
   check(path(page) === "/ingresar", "signed out");
@@ -163,7 +163,7 @@ const overflow = (page) => kit.overflowPx(page);
   log("other device, direct API call:", late.status, late.body?.message);
   check(late.status >= 400 && late.body?.message === "session_ended", "the stale token is refused");
   await web.open(device.page, "/cuenta", "load");
-  await device.page.waitForURL((u) => new URL(u).pathname === "/ingresar");
+  await device.page.waitForURL((u) => web.plainPath(u) === "/ingresar");
   log("other device, next page ->", path(device.page));
   await device.context.close();
 
@@ -174,7 +174,7 @@ const overflow = (page) => kit.overflowPx(page);
   const again = await mail(email, "confirmation");
   check(again.token !== confirmation.token, "a new confirmation code");
   await web.confirmEmail(page, again.token);
-  await page.waitForURL((u) => new URL(u).pathname === "/cuenta");
+  await page.waitForURL((u) => web.plainPath(u) === "/cuenta");
   await web.open(page, "/pedidos", "load");
   log("the new account's orders:", (await web.mainText(page)).slice(0, 120));
   await context.close();
@@ -182,7 +182,7 @@ const overflow = (page) => kit.overflowPx(page);
   // 6. A shopper with an order on its way is refused, with the reason.
   const busy = await newPage();
   await signIn(busy.page, "comprador@yuntera.example", PASSWORD);
-  await busy.page.waitForURL((u) => new URL(u).pathname === "/");
+  await busy.page.waitForURL((u) => web.plainPath(u) === "/");
   await web.openReady(busy.page, "/cuenta/eliminar");
   const refused = await web.statusText(busy.page);
   log("shopper with an order in progress:", refused);
