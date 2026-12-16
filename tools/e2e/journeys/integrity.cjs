@@ -176,7 +176,7 @@ async function as(email) {
     (web.LOCALE === "en" ? /Pay or cancel/ : /Pague o cancele/).test(refusal),
     "the refusal says what to do next",
   );
-  check(new URL(s.url()).pathname === "/pagar", "the shopper stays on checkout");
+  check(web.plainPath(s.url()) === "/pagar", "the shopper stays on checkout");
   await s.screenshot({ path: SHOTS + "/i1-checkout-limit.png", fullPage: true });
 
   // The withdrawal on the shopper's order: what happens next, in their words.
