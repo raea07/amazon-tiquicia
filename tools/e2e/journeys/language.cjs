@@ -227,6 +227,35 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
     );
   }
 
+  // Without `volver` (a link followed before its script ran) the switch goes
+  // back to the page it came from, only when that page is on this site.
+  for (const [referer, expected] of [
+    [`${WEB}/p/${SLUG}?x=1`, `/en/p/${SLUG}?x=1`],
+    ["https://evil.example/p/otra", "/en"],
+    [`${WEB}//evil.example/x`, "/en"],
+  ]) {
+    const answer = await get("/idioma?a=en", { referer });
+    const location = answer.headers.get("location") ?? "";
+    check(
+      answer.status === 303 && location === expected,
+      `/idioma?a=en from ${referer} → ${answer.status} ${location}`,
+    );
+  }
+  {
+    // A browser that runs no scripts follows the footer link as the server drew it.
+    const context = await browser.newContext({ locale: "es-CR", javaScriptEnabled: false });
+    const page = await context.newPage();
+    watch(page);
+    await go(page, `/p/${SLUG}`);
+    await frame.followFooterLanguage(page);
+    await page.waitForURL((u) => new URL(u).pathname === `/en/p/${SLUG}`);
+    check(
+      (await lang(page)) === "en",
+      "without scripts the footer link opens the same page in English",
+    );
+    await context.close();
+  }
+
   // ── 6. A signed-in shopper's choice is stored in their profile ────────────
   log("6. the account's language choice");
   {

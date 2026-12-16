@@ -9,6 +9,8 @@ const ONE_YEAR = 365 * 24 * 60 * 60;
 
 /**
  * The language switch (owner decision D7 A): `/idioma?a=en&volver=/en/carrito`.
+ * Without `volver` (a link followed before its script ran) it returns to the
+ * page named by the request's `Referer`, when that page is on this site.
  * The one-line offer and the account's language choice link here. It
  * remembers the choice in a cookie that holds only the language (and, for a
  * signed-in shopper, in their profile), then opens `volver` in the chosen
@@ -29,7 +31,10 @@ export async function GET(request: NextRequest) {
   // safeReturnPath refuses another site's address; switchedPath takes the
   // language off and refuses what that leaves of another site ("/en//x" →
   // "//x"); the last check holds the answer to the same rule once more.
-  const switched = switchedPath(safeReturnPath(searchParams.get("volver")), locale);
+  const switched = switchedPath(
+    safeReturnPath(searchParams.get("volver") ?? sameSiteReferrer(request)),
+    locale,
+  );
   const back = safeReturnPath(switched) === switched ? switched : localePath(locale, "/");
 
   const headers = new Headers({ location: back, "cache-control": "private, no-store" });
@@ -47,4 +52,26 @@ export async function GET(request: NextRequest) {
     await rememberShopperLanguage(locale);
   }
   return new Response(null, { status: 303, headers });
+}
+
+/**
+ * The page the link was followed from, when the link names none: the
+ * prepared shell draws the language links without the page's address, and a
+ * browser without scripts follows them as drawn (language-link.tsx). Only an
+ * address of this same site counts (its path and query); anything else is
+ * null, and the chosen language's home page opens.
+ */
+function sameSiteReferrer(request: NextRequest): string | null {
+  const referrer = request.headers.get("referer");
+  if (!referrer) return null;
+  try {
+    const from = new URL(referrer);
+    const host = request.headers.get("host") ?? request.nextUrl.host;
+    if (from.host !== host || (from.protocol !== "http:" && from.protocol !== "https:")) {
+      return null;
+    }
+    return `${from.pathname}${from.search}`;
+  } catch {
+    return null;
+  }
 }

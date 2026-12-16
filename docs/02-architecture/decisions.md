@@ -2851,8 +2851,12 @@ to `/idioma?a=<es|en>&volver=<page>`, a route that writes an `HttpOnly`
 cookie holding only `es` or `en` (`yt_idioma`), stores a signed-in
 shopper's choice in their profile with `set_locale` (migration `085100`), and
 answers 303 to the page in the chosen language. `volver` goes through
-`safeReturnPath` before and after the language is taken off it. The cookie
-decides only which home page `/` opens.
+`safeReturnPath` before and after the language is taken off it. The links
+sit in the prepared shell, which does not know the page's address: they are
+drawn without `volver` and take it from their script once the page has
+loaded; a link followed before that (no scripts) returns to the page in its
+`Referer` when that page is on the same site, and otherwise to the chosen
+language's home page. The cookie decides only which home page `/` opens.
 
 **Consequences.** A third-party page can make a signed-in shopper's browser
 switch their language (a GET that changes a preference); the impact is

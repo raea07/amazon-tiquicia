@@ -1,6 +1,6 @@
 "use client";
 
-import { htmlLang, otherLocale, type ShopLocale, switchHref } from "@yuntera/i18n";
+import { htmlLang, otherLocale, type ShopLocale, SWITCH_PATH, switchHref } from "@yuntera/i18n";
 import { type SyntheticEvent, useEffect, useRef } from "react";
 
 /** Points the link at the page the shopper is on now, in the other language. */
@@ -14,11 +14,12 @@ function aimAt(link: HTMLAnchorElement, to: ShopLocale) {
  * (owner decision D7 A). Its words are written in the language it offers.
  *
  * It is drawn in the prepared shell, which cannot know the page's address, so
- * the link starts at the other language's home page and takes the address of
- * the page the shopper is on once the page has loaded, and again whenever it
- * is pointed at, focused or followed (the shell stays while a shopper moves
- * between pages). A plain <a>: never prefetched, so showing a page never
- * switches the language.
+ * the link starts without a return address (the switch then returns to the
+ * page the browser says it came from, its `Referer`, or else to the other
+ * language's home page) and takes the address of the page the shopper is on
+ * once the page has loaded, and again whenever it is pointed at, focused or
+ * followed (the shell stays while a shopper moves between pages). A plain
+ * <a>: never prefetched, so showing a page never switches the language.
  */
 export function LanguageSwitchLink({
   locale,
@@ -40,7 +41,7 @@ export function LanguageSwitchLink({
   return (
     <a
       ref={ref}
-      href={switchHref(to, "/")}
+      href={`${SWITCH_PATH}?a=${to}`}
       lang={htmlLang(to)}
       hrefLang={htmlLang(to)}
       onPointerDown={aim}
