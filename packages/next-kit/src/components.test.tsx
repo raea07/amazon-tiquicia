@@ -6,6 +6,7 @@
  * by tools/e2e/stories/run.cjs on the story pages.
  */
 
+import type { InvoiceDetail } from "@yuntera/db";
 import {
   ErrorSummary,
   invoiceStatusTagProps,
@@ -23,7 +24,12 @@ import { DateField, FormResult, isoToTyped, PasswordField, typedToIso } from "./
 import { FormMessage, SubmitButton } from "./client/forms";
 import { ConfirmDialog, Menu, Overlay } from "./client/overlays";
 import { fitPadding } from "./client/slide-frame";
-import { formatInvoiceAmount, InvoiceStatusBadge, invoiceCentimos } from "./fiscal-document";
+import {
+  FiscalDocumentView,
+  formatInvoiceAmount,
+  InvoiceStatusBadge,
+  invoiceCentimos,
+} from "./fiscal-document";
 import { AppBar, PageHeader, Stat } from "./heads";
 import { AppShell } from "./shell";
 import { DataTable, type DataTableColumn, sortChoices } from "./table";
@@ -723,5 +729,75 @@ describe("Fiscal document amounts (§3 rules 5 and 8, §19.1)", () => {
     expect(invoiceCentimos(".5")).toBe(50);
     expect(() => invoiceCentimos("1e5")).toThrow(RangeError);
     expect(() => invoiceCentimos("")).toThrow(RangeError);
+  });
+
+  // Decision 86: each amount is rounded on its own and no line is adjusted;
+  // the totals show what the document says. An invented document with two
+  // tax rates whose five-decimal lines round up one céntimo each.
+  it("shows each line and each total rounded on its own, with two tax rates (decision 86)", () => {
+    const line = (number: number, tarifa: "08" | "04", rate: string, tax: string) => ({
+      number,
+      cabys: "0000000000000",
+      quantity: "1.000",
+      unit: "Unid",
+      description: `Línea ${number}`,
+      unit_price: "1.00500",
+      total: "1.00500",
+      subtotal: "1.00500",
+      base: "1.00500",
+      tax: { code: "01", tarifa_code: tarifa, rate, amount: tax },
+      net_tax: tax,
+      line_total: (1.005 + Number(tax)).toFixed(5),
+    });
+    const doc = {
+      id: "00000000-0000-4000-8000-000000000002",
+      kind: "delivery",
+      document_type: "04",
+      clave: "50601012700310100000000100001040000000002100000002",
+      consecutivo: "00100001040000000002",
+      issued_at: "2027-01-01T09:00:00-06:00",
+      status: "accepted",
+      receiver: null,
+      issuer: {
+        name: "Emisor de prueba",
+        commercial_name: null,
+        id_type: "02",
+        id_number: "3101000000",
+      },
+      sale_condition: "01",
+      payments: [{ code: "01", other: null, amount: "2.18085" }],
+      lines: [line(1, "08", "13.00", "0.13065"), line(2, "04", "4.00", "0.04020")],
+      summary: {
+        total_sale: "2.01000",
+        total_net: "2.01000",
+        total_tax: "0.17085",
+        total: "2.18085",
+        breakdown: [
+          { code: "01", tarifa_code: "08", amount: "0.13065" },
+          { code: "01", tarifa_code: "04", amount: "0.04020" },
+        ],
+      },
+      references: [],
+      hacienda_message: null,
+      rejection_source: null,
+      replaces: null,
+      replaced_by: null,
+    } as unknown as InvoiceDetail;
+    const text = html(<FiscalDocumentView doc={doc} filesBase="/comprobantes/x" />)
+      .replace(/<[^>]+>/g, "|")
+      .replace(/\|+/g, "|");
+    // Each line on its own: ₡1,01 net (1.005 rounds up), its tax and its total.
+    expect(text).toContain(
+      "|Precio sin IVA|₡1,01|IVA tarifa general 13\u00a0%|₡0,13|Total de la línea|₡1,14|",
+    );
+    expect(text).toContain(
+      "|Precio sin IVA|₡1,01|IVA tarifa reducida 4\u00a0%|₡0,04|Total de la línea|₡1,05|",
+    );
+    // The totals are the document's, not a sum of the rounded lines (₡2,02, ₡2,19).
+    expect(text).toContain(
+      "|Total de la venta neta|₡2,01|Total de impuestos|₡0,17|Total del comprobante|₡2,18|",
+    );
+    expect(text).not.toContain("₡2,02");
+    expect(text).not.toContain("₡2,19");
   });
 });
