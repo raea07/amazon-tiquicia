@@ -1209,18 +1209,143 @@ $$;
 reset role;
 rollback to savepoint invalid_account;
 
--- What the seed's history should give, worked out from the orders themselves:
--- per seller, what was earned on orders delivered at least ten days ago.
+-- The history the checks below need, made here so that they hold however long
+-- ago the seed was loaded (the seed spreads its deliveries over the month
+-- before it ran; on a database seeded weeks ago every one of them is long out
+-- of its hold) and with what a used database holds:
+--   * one of TecnoCasa's delivered orders (one it still has money on) was
+--     delivered twelve days ago: out of its hold today, not at a cut-off
+--     nine days earlier;
+--   * another such order was delivered three days ago: still in its hold,
+--     so the seller is shown a day when it is released;
+--   * another was delivered twenty days ago, and one unit of TecnoCasa's on
+--     it was claimed as damaged and refunded (as YT-100114 was on the hosted
+--     preview): the refund carries the order's id, so it comes off the money
+--     released with that order;
+--   * an order of the shop was paid and cancelled before delivery, so it was
+--     refunded in full (as YT-101556, YT-102947 and YT-102948 on the hosted
+--     preview): never delivered, it is never released.
+-- What TecnoCasa still has on an order (what it earned, less what went back).
+create function pg_temp.seller_net(p_order uuid, p_seller uuid) returns bigint
+language sql as $$
+  select coalesce(-sum(e.amount_minor), 0)::bigint
+  from public.ledger_entries e
+  join public.ledger_accounts a on a.id = e.account_id
+  join public.ledger_transactions t on t.id = e.transaction_id
+  where t.order_id = p_order and a.seller_id = p_seller
+$$;
+-- What was given back to the shopper out of a seller's share of an order.
+create function pg_temp.given_back(p_order uuid, p_seller uuid) returns bigint
+language sql as $$
+  select coalesce(sum(e.amount_minor), 0)::bigint
+  from public.ledger_entries e
+  join public.ledger_accounts a on a.id = e.account_id
+  join public.ledger_transactions t on t.id = e.transaction_id
+  where t.order_id = p_order and a.seller_id = p_seller and t.kind in ('order_refund', 'return_refund')
+$$;
+-- A delivered order of TecnoCasa, paid, with nothing back at the warehouse.
+create temp table tecnocasa_delivered on commit drop as
+select o.id as order_id, o.delivered_at, o.user_id
+from public.orders o
+where o.delivered_at is not null
+  and exists (select 1 from public.order_items i
+              where i.order_id = o.id and i.seller_id = current_setting('t.tecnocasa')::uuid)
+  and exists (select 1 from public.payments p
+              where p.order_id = o.id and p.status in ('captured', 'partially_refunded'))
+  and not exists (select 1 from public.shipments s where s.order_id = o.id and s.status = 'returned');
+select pg_temp.remember('order_12_days', (
+  select d.order_id::text from tecnocasa_delivered d
+  where pg_temp.seller_net(d.order_id, current_setting('t.tecnocasa')::uuid) > 0
+  order by d.delivered_at desc, d.order_id limit 1));
+select pg_temp.remember('order_3_days', (
+  select d.order_id::text from tecnocasa_delivered d
+  where pg_temp.seller_net(d.order_id, current_setting('t.tecnocasa')::uuid) > 0
+    and d.order_id <> current_setting('t.order_12_days')::uuid
+  order by d.delivered_at desc, d.order_id limit 1));
+select pg_temp.remember('returned_item', (
+  select i.id::text from tecnocasa_delivered d
+  join public.order_items i on i.order_id = d.order_id and i.seller_id = current_setting('t.tecnocasa')::uuid
+  where d.order_id not in (current_setting('t.order_12_days')::uuid, current_setting('t.order_3_days')::uuid)
+    and exists (select 1 from auth.users u where u.id = d.user_id)
+    and private.delivered_units(i.id) > (select coalesce(sum(r.quantity), 0) from public.return_requests r
+                                         where r.order_item_id = i.id and r.status <> 'rejected')
+  order by d.delivered_at desc, d.order_id, i.id limit 1));
+select pg_temp.remember('order_20_days', (
+  select order_id::text from public.order_items where id = current_setting('t.returned_item')::uuid));
+update public.orders set delivered_at = now() - interval '12 days'
+where id = current_setting('t.order_12_days')::uuid;
+update public.orders set delivered_at = now() - interval '3 days'
+where id = current_setting('t.order_3_days')::uuid;
+update public.orders set delivered_at = now() - interval '20 days'
+where id = current_setting('t.order_20_days')::uuid;
+do $$
+declare
+  v_return uuid;
+begin
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', (select user_id from public.orders where id = current_setting('t.order_20_days')::uuid),
+    'role', 'authenticated', 'aal', 'aal2')::text, true);
+  v_return := public.request_return(current_setting('t.returned_item')::uuid, 'damaged', 1,
+                                    'Llegó con la carcasa quebrada.');
+  perform pg_temp.logout();
+  perform pg_temp.receive(v_return);
+  perform pg_temp.act('central@yuntera.example');
+  perform public.ops_complete_return(v_return);
+  perform pg_temp.logout();
+end
+$$;
+do $$
+declare
+  v_order uuid;
+begin
+  perform pg_temp.shopper('cancela085@yuntera.example', 'Prueba Pedido Cancelado');
+  v_order := pg_temp.place('cancela085@yuntera.example',
+    pg_temp.items('cargador-usb-c-30w-nimbo:1'), 'card', 'test-085-cancelled');
+  perform pg_temp.pay(v_order);
+  perform pg_temp.act('cancela085@yuntera.example');
+  perform public.cancel_order(v_order, 'Ya no lo necesito.');
+  perform pg_temp.logout();
+  perform pg_temp.remember('cancelled_order', v_order::text);
+end
+$$;
+do $$
+declare
+  v_tecnocasa uuid := current_setting('t.tecnocasa')::uuid;
+  v_cancelled uuid := current_setting('t.cancelled_order')::uuid;
+  v_returned uuid := current_setting('t.order_20_days')::uuid;
+begin
+  assert pg_temp.given_back(v_returned, v_tecnocasa) > 0,
+    'TecnoCasa gave money back on the order delivered twenty days ago';
+  -- (Refunded at once in the sandbox; with a gateway, cancelled until the
+  -- gateway confirms. The ledger has the reversal either way.)
+  assert (select o.status in ('cancelled', 'refunded') and o.delivered_at is null
+          from public.orders o where o.id = v_cancelled)
+     and (select f.payout_minor > 0 from public.seller_order_fees f
+          where f.order_id = v_cancelled and f.seller_id = v_tecnocasa)
+     and pg_temp.seller_net(v_cancelled, v_tecnocasa) = 0,
+    'the cancelled order: earned on paper, refunded, never delivered, nothing left on it';
+end
+$$;
+
+-- What that history should give, worked out from the orders themselves: per
+-- seller, what was earned on orders delivered at least ten days ago, less
+-- what was given back on those orders.
 select pg_temp.remember('expected_tecnocasa', (
-  select coalesce(sum(f.payout_minor), 0)::text
+  select coalesce(sum(f.payout_minor - pg_temp.given_back(f.order_id, f.seller_id)), 0)::text
   from public.seller_order_fees f join public.orders o on o.id = f.order_id
   where f.seller_id = current_setting('t.tecnocasa')::uuid
     and private.cr_local(o.delivered_at)::date + 10 <= private.cr_local(now())::date));
 select pg_temp.remember('expected_cafetal', (
-  select coalesce(sum(f.payout_minor), 0)::text
+  select coalesce(sum(f.payout_minor - pg_temp.given_back(f.order_id, f.seller_id)), 0)::text
   from public.seller_order_fees f join public.orders o on o.id = f.order_id
   where f.seller_id = current_setting('t.cafetal')::uuid
     and private.cr_local(o.delivered_at)::date + 10 <= private.cr_local(now())::date));
+-- The first day a payout run could pay anyone: the hold after the earliest
+-- day a seller's share of an order was settled.
+select pg_temp.remember('before_any_release', (
+  select least(current_setting('t.today')::date - 60,
+               min(private.cr_local(private.seller_order_settled_at(f.order_id, f.seller_id))::date) + 10 - 1)::text
+  from public.seller_order_fees f));
 
 select pg_temp.remember('shops_with_money', (
   select count(*)::text from private.seller_balances(current_setting('t.today')::date, 10) b
@@ -1272,7 +1397,7 @@ begin
   -- An earlier cut-off releases less; a later one than today is refused.
   assert (public.ops_payout_preview(v_today - 9) ->> 'to_pay_minor')::bigint < (p ->> 'to_pay_minor')::bigint,
     'an earlier cut-off pays less';
-  assert (public.ops_payout_preview(v_today - 60) ->> 'to_pay_count')::integer = 0,
+  assert (public.ops_payout_preview(current_setting('t.before_any_release')::date) ->> 'to_pay_count')::integer = 0,
     'before any delivery, nobody';
   begin
     perform public.ops_payout_preview(v_today + 1);
@@ -1287,7 +1412,7 @@ begin
     if sqlerrm <> 'invalid_cutoff' then raise; end if;
   end;
   begin
-    perform public.ops_create_payout_run(v_today - 60);
+    perform public.ops_create_payout_run(current_setting('t.before_any_release')::date);
     raise exception 'created a run that pays nobody';
   exception when others then
     if sqlerrm <> 'nothing_to_pay' then raise; end if;
