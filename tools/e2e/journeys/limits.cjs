@@ -192,7 +192,15 @@ async function rpcAs(email, fn, args = {}) {
   await fillReport("ana@correo.example");
   const missing = await web.firstMessage(visitor, "alert");
   log("report about a listing that does not exist:", missing);
-  expect(missing.includes("No encontramos eso en la tienda"), "it is refused, politely");
+  // packages/db/src/areas/limits.ts: report_target_not_found, in the run's language.
+  expect(
+    missing.includes(
+      web.LOCALE === "en"
+        ? "We could not find that in the shop"
+        : "No encontramos eso en la tienda",
+    ),
+    "it is refused, politely",
+  );
   expect(!/report_target|not_found/.test(missing), "and no code is shown");
   expect((await web.reportReason(visitor)) === "counterfeit", "what was typed is kept");
   await visitor.screenshot({ path: SHOTS + "/l6-report-refused.png", fullPage: true });

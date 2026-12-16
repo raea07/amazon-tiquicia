@@ -158,8 +158,8 @@ async function buy(page, slug, method) {
   await radio.waitFor();
   await radio.check();
   await confirmOrder(page);
-  await page.waitForURL((u) => /^\/pedidos\/YT-/.test(plainPath(u)));
-  await page.getByRole("heading", { level: 1, name: "Pedido YT-" }).first().waitFor();
+  // The order page at its address in the run's language, with its «Pedido YT-» / «Order YT-» h1.
+  await waitForOrderPage(page);
   return plainPath(page.url()).split("/")[2];
 }
 

@@ -29,7 +29,7 @@ const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
 const { word } = require("../lib/words.cjs");
 // The invoice's stamp, from packages/core.
-const ACCEPTED = word("invoice_status", "accepted", { viewer: "shopper" });
+const ACCEPTED = word("invoice_status", "accepted", { viewer: "shopper", locale: web.LOCALE });
 
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const WEB = web.BASE;
@@ -140,7 +140,7 @@ const mode = (value) =>
     }
     await web.choosePayment(shopper, method);
     await web.confirmOrder(shopper);
-    await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(new URL(u).pathname), {
+    await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(web.plainPath(u)), {
       timeout: 30000,
     });
     return new URL(shopper.url()).pathname;

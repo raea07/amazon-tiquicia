@@ -208,7 +208,7 @@ const EMAIL = "o'brien+factura@example.com";
   });
   await web.choosePayment(shopper, "sinpe_movil");
   await web.confirmOrder(shopper);
-  await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(new URL(u).pathname), { timeout: 30000 });
+  await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(web.plainPath(u)), { timeout: 30000 });
   const orderPath = new URL(shopper.url()).pathname;
   await web.simulatePayment(shopper);
 
@@ -278,7 +278,7 @@ const EMAIL = "o'brien+factura@example.com";
   await until("the order page to show the factura", async () => {
     await web.openOrderPath(shopper, orderPath);
     return (await web.orderDocuments(shopper)).includes(
-      word("invoice_status", "accepted", { viewer: "shopper" }),
+      word("invoice_status", "accepted", { viewer: "shopper", locale: web.LOCALE }),
     );
   });
   check(

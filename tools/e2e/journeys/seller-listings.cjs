@@ -85,7 +85,8 @@ const DESCRIPTION =
     } else {
       watch(page);
     }
-    const response = await page.goto(WEB + path, { waitUntil: "networkidle" });
+    // A shop page at its address in the run's language.
+    const response = await page.goto(WEB + web.localPath(path), { waitUntil: "networkidle" });
     return { page, context, status: response?.status() ?? 0 };
   };
 

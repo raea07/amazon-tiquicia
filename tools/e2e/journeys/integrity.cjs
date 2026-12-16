@@ -171,7 +171,11 @@ async function as(email) {
   await web.checkoutSignedOut(s, "libreta-tapa-dura-a5", "comprador@yuntera.example");
   const refusal = await web.confirmRefusedForUnpaid(s);
   log("checkout refusal:", refusal);
-  check(/Pague o cancele/.test(refusal), "the refusal says what to do next");
+  // packages/db/src/areas/integrity.ts, in the run's language.
+  check(
+    (web.LOCALE === "en" ? /Pay or cancel/ : /Pague o cancele/).test(refusal),
+    "the refusal says what to do next",
+  );
   check(new URL(s.url()).pathname === "/pagar", "the shopper stays on checkout");
   await s.screenshot({ path: SHOTS + "/i1-checkout-limit.png", fullPage: true });
 

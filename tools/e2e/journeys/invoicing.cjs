@@ -20,8 +20,8 @@ const ops = require("../lib/ops.cjs");
 const kit = require("../lib/kit.cjs");
 const { word } = require("../lib/words.cjs");
 // The invoice's stamp, from packages/core (the same words for every viewer).
-const ACCEPTED = word("invoice_status", "accepted", { viewer: "shopper" });
-const VOIDED = word("invoice_status", "voided", { viewer: "shopper" });
+const ACCEPTED = word("invoice_status", "accepted", { viewer: "shopper", locale: web.LOCALE });
+const VOIDED = word("invoice_status", "voided", { viewer: "shopper", locale: web.LOCALE });
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 
 // The readable sheet shows every amount rounded to the céntimo (two decimals
@@ -155,7 +155,7 @@ async function until(what, fn, seconds = 60) {
   check(kept.method, "and the payment method");
   await web.typeFacturaNumber(shopper, "1-0987-0654");
   await web.confirmOrder(shopper);
-  await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(new URL(u).pathname), { timeout: 30000 });
+  await shopper.waitForURL((u) => /^\/pedidos\/YT-/.test(web.plainPath(u)), { timeout: 30000 });
   const orderPath = new URL(shopper.url()).pathname;
   const orderNumber = orderPath.split("/").pop();
   log("order:", orderNumber);

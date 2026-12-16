@@ -333,11 +333,13 @@ async function settle(page, expected) {
   check(deletion.body?.message === "second_factor_required", "deletion needs the second step");
   const shopper = await newPage();
   await web.submitSignIn(shopper.page, SHOPPER, PASSWORD);
-  await shopper.page.waitForURL((u) => new URL(u).pathname === "/verificar");
+  // The shop's addresses in the run's language: the second step keeps /en.
+  const verify = web.localPath("/verificar");
+  await shopper.page.waitForURL((u) => new URL(u).pathname === verify);
   for (const page of ["/cuenta", "/cuenta/eliminar"]) {
-    await shopper.page.goto(WEB + page, { waitUntil: "load" });
-    log(`shop ${page} before the second step ->`, await settle(shopper.page, "/verificar"));
-    check(path(shopper.page) === "/verificar", `${page} waits for the second step`);
+    await shopper.page.goto(WEB + web.localPath(page), { waitUntil: "load" });
+    log(`shop ${page} before the second step ->`, await settle(shopper.page, verify));
+    check(path(shopper.page) === verify, `${page} waits for the second step`);
   }
   await shopper.context.close();
 

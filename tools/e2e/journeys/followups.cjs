@@ -129,7 +129,10 @@ async function as(email) {
   const second = await web.firstAlert(b);
   log("second request:", second);
   check(
-    /ya están en otra solicitud de devolución/.test(second) && !/carrito|máximo/.test(second),
+    // packages/db/src/areas/followups.ts, in the run's language.
+    web.LOCALE === "en"
+      ? /already in another return request/.test(second) && !/cart|maximum/i.test(second)
+      : /ya están en otra solicitud de devolución/.test(second) && !/carrito|máximo/.test(second),
     "the second request says the units are already in a return",
   );
   await b.screenshot({ path: SHOTS + "/fu1-second-request.png", fullPage: true });
