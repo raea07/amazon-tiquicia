@@ -419,9 +419,7 @@ const log = (...a) => console.log(...a);
   const noticeText = await web.reviewWithdrawnNotice(author);
   log("the author reads:", noticeText);
   // The reason, word for word in the shop's language (packages/i18n/src/web/orders).
-  const orderWords = require(`../../../packages/i18n/src/web/orders/${web.LOCALE}.ts`)[
-    web.LOCALE
-  ];
+  const orderWords = require(`../../../packages/i18n/src/web/orders/${web.LOCALE}.ts`)[web.LOCALE];
   check(
     noticeText.includes(orderWords.products.hiddenReason.personal_data),
     "the author is not told why",
