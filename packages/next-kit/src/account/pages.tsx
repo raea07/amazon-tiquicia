@@ -15,6 +15,14 @@ import {
   SecondFactorBadge,
   SecondFactorForm,
 } from "../client/account-forms";
+import {
+  dbLocale,
+  type KitLocale,
+  kitWords,
+  type Language,
+  language,
+  type PathOf,
+} from "../language";
 import { safeReturnPath, signInPath } from "../paths";
 import { getSecurity, isRecoverySession, recoveryJustFinished } from "../server/account";
 import { redirectTo, requireViewer } from "../server/session";
@@ -25,10 +33,17 @@ import { sessionApi } from "../server/supabase";
  * file renders one of these (see apps/<app>/src/app/recuperar/page.tsx and the
  * others). Anything that reads the session or the address sits inside
  * <Suspense>, as Cache Components require.
+ *
+ * Each page takes the language (`locale`, Spanish unless "en") and the way to
+ * write an address in it (`path`; by default Spanish addresses as they are,
+ * English ones under /en). Without them a page reads and links exactly as it
+ * always did, which is what the seller centre, the console and the field app
+ * rely on (decision 86).
  */
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 type SignOut = () => Promise<void>;
+type Where = { locale: KitLocale; path: PathOf };
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -45,7 +60,8 @@ function AuthCard({
   return (
     <div className="shell flex justify-center py-10">
       <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-sm">
-        <h1 className="text-2xl font-bold">{title}</h1>
+        {/* A title longer than the line may break (SISTEMA §3 rule 6). */}
+        <h1 className="text-2xl font-bold [overflow-wrap:anywhere]">{title}</h1>
         {intro ? (
           <div className="mt-1 mb-5 text-sm text-ink-muted">{intro}</div>
         ) : (
@@ -57,7 +73,7 @@ function AuthCard({
   );
 }
 
-function SignOutButton({ signOut, label = "Salir" }: { signOut: SignOut; label?: string }) {
+function SignOutButton({ signOut, label }: { signOut: SignOut; label: string }) {
   return (
     <form action={signOut} className="mt-5 border-t border-border pt-4">
       <button type="submit" className={buttonClass({ variant: "ghost", size: "sm" })}>
@@ -69,42 +85,45 @@ function SignOutButton({ signOut, label = "Salir" }: { signOut: SignOut; label?:
 
 // ── Password reset ──────────────────────────────────────────────────────────
 
-export function RecoveryPage() {
+export function RecoveryPage(given: Language = {}) {
+  const { locale, path } = language(given);
+  const words = kitWords(locale).recovery;
   return (
-    <AuthCard
-      title="Restablecer su contraseña"
-      intro="Escriba el correo con el que ingresa. Le enviaremos un enlace y un código para elegir una contraseña nueva."
-    >
-      <RecoveryForm />
+    <AuthCard title={words.title} intro={words.intro}>
+      <RecoveryForm locale={locale} />
       <p className="mt-5 border-t border-border pt-4 text-sm">
-        ¿Se acordó?{" "}
-        <Link href="/ingresar" className="font-semibold text-link underline">
-          Volver a ingresar
+        {words.remembered}{" "}
+        <Link href={path("/ingresar") as never} className="font-semibold text-link underline">
+          {words.backToSignIn}
         </Link>
       </p>
     </AuthCard>
   );
 }
 
-export function NewPasswordPage({ home = "/" }: { home?: string }) {
+/** `home` is where «Continuar» goes at the end, already in the page's language. */
+export function NewPasswordPage({ home, ...given }: { home?: string } & Language) {
+  const where = language(given);
   return (
-    <AuthCard title="Elija una contraseña nueva">
+    <AuthCard title={kitWords(where.locale).newPassword.title}>
       <Suspense fallback={<Skeleton className="h-64" />}>
-        <NewPassword home={home} />
+        <NewPassword home={home ?? where.path("/")} where={where} />
       </Suspense>
     </AuthCard>
   );
 }
 
-async function NewPassword({ home }: { home: string }) {
+async function NewPassword({ home, where }: { home: string; where: Where }) {
+  const { locale, path } = where;
+  const words = kitWords(locale);
   const security = await getSecurity();
   if (!security) {
     return (
-      <Alert tone="danger" title="El enlace ya no sirve">
-        <p>Venció o ya se usó. Pida un correo nuevo para restablecer su contraseña.</p>
+      <Alert tone="danger" title={words.newPassword.linkDeadTitle}>
+        <p>{words.newPassword.linkDead}</p>
         <p className="mt-2">
-          <Link href="/recuperar" className="font-semibold underline">
-            Pedir otro correo
+          <Link href={path("/recuperar") as never} className="font-semibold underline">
+            {words.newPassword.askAgain}
           </Link>
         </p>
       </Alert>
@@ -113,12 +132,11 @@ async function NewPassword({ home }: { home: string }) {
   if (await recoveryJustFinished()) {
     return (
       <div className="flex flex-col gap-4">
-        <Alert tone="success" title="Contraseña cambiada">
-          Listo: su contraseña cambió. Cerramos las demás sesiones abiertas de su cuenta, en
-          cualquier aparato; ahí tendrá que ingresar de nuevo.
+        <Alert tone="success" title={words.newPassword.doneTitle}>
+          {words.newPassword.done}
         </Alert>
         <Link href={home as never} className={buttonClass({ block: true })}>
-          Continuar
+          {words.common.continue}
         </Link>
       </div>
     );
@@ -127,18 +145,14 @@ async function NewPassword({ home }: { home: string }) {
   // asked for on the account page instead.
   if (!(await isRecoverySession())) {
     return (
-      <Alert tone="warning" title="Esta página es para restablecer la contraseña">
-        <p>
-          Solo funciona justo después de abrir el enlace o escribir el código del correo de
-          restablecimiento. Para cambiar la contraseña estando dentro de su cuenta, hágalo en Mi
-          cuenta: ahí le pedimos la contraseña actual.
-        </p>
+      <Alert tone="warning" title={words.newPassword.wrongPageTitle}>
+        <p>{words.newPassword.wrongPage}</p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          <Link href="/cuenta" className="font-semibold underline">
-            Ir a Mi cuenta
+          <Link href={path("/cuenta") as never} className="font-semibold underline">
+            {words.newPassword.toAccount}
           </Link>
-          <Link href="/recuperar" className="font-semibold underline">
-            Pedir un correo de restablecimiento
+          <Link href={path("/recuperar") as never} className="font-semibold underline">
+            {words.newPassword.askReset}
           </Link>
         </p>
       </Alert>
@@ -148,29 +162,30 @@ async function NewPassword({ home }: { home: string }) {
     <NewPasswordForm
       needsCode={Boolean(security.factorId) && security.aal !== "aal2"}
       home={home}
+      locale={locale}
     />
   );
 }
 
 // ── E-mail links ────────────────────────────────────────────────────────────
 
-const LINK_COPY: Record<string, { title: string; intro: string; button: string }> = {
-  recovery: {
-    title: "Restablecer su contraseña",
-    intro: "Pulse el botón para continuar y elegir una contraseña nueva.",
-    button: "Continuar",
-  },
-  email_change: {
-    title: "Confirmar su nuevo correo",
-    intro: "Pulse el botón para empezar a usar la dirección nueva en su cuenta.",
-    button: "Confirmar el cambio",
-  },
-  default: {
-    title: "Confirmar su correo",
-    intro: "Pulse el botón para confirmar su correo y entrar a su cuenta.",
-    button: "Confirmar mi correo",
-  },
-};
+function linkCopy(
+  locale: KitLocale,
+  type: unknown,
+): { title: string; intro: string; button: string } {
+  const words = kitWords(locale).links;
+  if (type === "recovery") {
+    return { title: words.recoveryTitle, intro: words.recoveryIntro, button: words.recoveryButton };
+  }
+  if (type === "email_change") {
+    return {
+      title: words.emailChangeTitle,
+      intro: words.emailChangeIntro,
+      button: words.emailChangeButton,
+    };
+  }
+  return { title: words.confirmTitle, intro: words.confirmIntro, button: words.confirmButton };
+}
 
 /**
  * Where every e-mail link lands (`/auth/confirm?token_hash=…&type=…`). The
@@ -178,7 +193,10 @@ const LINK_COPY: Record<string, { title: string; intro: string; button: string }
  * server, which then sets the session cookie. Opening the link — as mail
  * scanners do — uses nothing up.
  */
-export function ConfirmLinkPage({ searchParams }: { searchParams: SearchParams }) {
+export function ConfirmLinkPage({
+  searchParams,
+  ...given
+}: { searchParams: SearchParams } & Language) {
   return (
     <Suspense
       fallback={
@@ -187,32 +205,30 @@ export function ConfirmLinkPage({ searchParams }: { searchParams: SearchParams }
         </div>
       }
     >
-      <ConfirmLink searchParams={searchParams} />
+      <ConfirmLink searchParams={searchParams} where={language(given)} />
     </Suspense>
   );
 }
 
-async function ConfirmLink({ searchParams }: { searchParams: SearchParams }) {
+async function ConfirmLink({ searchParams, where }: { searchParams: SearchParams; where: Where }) {
+  const { locale, path } = where;
+  const words = kitWords(locale);
   const query = await searchParams;
   const tokenHash = one(query.token_hash);
   const type = one(query.type);
-  const copy = (isLinkType(type) && LINK_COPY[type]) || LINK_COPY.default;
-  if (!copy) return null;
+  const copy = linkCopy(locale, type);
   if (!isTokenHash(tokenHash) || !isLinkType(type)) {
     return (
-      <AuthCard title="Este enlace no está completo">
+      <AuthCard title={words.links.incompleteTitle}>
         <Alert tone="danger">
-          <p>
-            Puede que se haya cortado al copiarlo. Ábralo de nuevo desde el correo, o pida uno
-            nuevo.
-          </p>
+          <p>{words.links.incomplete}</p>
           <p className="mt-2">
-            <Link href="/recuperar" className="font-semibold underline">
-              Restablecer la contraseña
+            <Link href={path("/recuperar") as never} className="font-semibold underline">
+              {words.links.resetPassword}
             </Link>{" "}
             ·{" "}
-            <Link href="/ingresar" className="font-semibold underline">
-              Ingresar
+            <Link href={path("/ingresar") as never} className="font-semibold underline">
+              {words.common.signIn}
             </Link>
           </p>
         </Alert>
@@ -221,7 +237,7 @@ async function ConfirmLink({ searchParams }: { searchParams: SearchParams }) {
   }
   return (
     <AuthCard title={copy.title} intro={copy.intro}>
-      <ConfirmLinkForm tokenHash={tokenHash} type={type} button={copy.button} />
+      <ConfirmLinkForm tokenHash={tokenHash} type={type} button={copy.button} locale={locale} />
     </AuthCard>
   );
 }
@@ -232,35 +248,33 @@ async function ConfirmLink({ searchParams }: { searchParams: SearchParams }) {
 export function VerifyPage({
   searchParams,
   signOut,
+  ...given
 }: {
   searchParams: SearchParams;
   signOut: SignOut;
-}) {
+} & Language) {
+  const where = language(given);
+  const words = kitWords(where.locale).secondFactor;
   return (
-    <AuthCard
-      title="Verificación en dos pasos"
-      intro="Su cuenta está protegida con una aplicación de autenticación."
-    >
+    <AuthCard title={words.title} intro={words.verifyIntro}>
       <Suspense fallback={<Skeleton className="h-40" />}>
-        <Verify searchParams={searchParams} />
+        <Verify searchParams={searchParams} where={where} />
       </Suspense>
-      <SignOutButton signOut={signOut} label="Salir e ingresar con otra cuenta" />
+      <SignOutButton signOut={signOut} label={words.signOutOther} />
     </AuthCard>
   );
 }
 
-async function Verify({ searchParams }: { searchParams: SearchParams }) {
-  const returnTo = safeReturnPath(one((await searchParams).siguiente));
+async function Verify({ searchParams, where }: { searchParams: SearchParams; where: Where }) {
+  const { locale, path } = where;
+  const returnTo = safeReturnPath(path(safeReturnPath(one((await searchParams).siguiente))));
   const security = await getSecurity();
-  if (!security) redirectTo(signInPath(returnTo));
+  if (!security) redirectTo(signInPath(returnTo, path));
   if (security.aal === "aal2" || !security.factorId) redirectTo(returnTo);
   return (
     <>
-      <SecondFactorForm returnTo={returnTo} />
-      <p className="mt-4 text-sm text-ink-muted">
-        ¿Perdió el teléfono o la aplicación? Pida a una persona administradora de Yuntera que
-        reinicie su verificación; después podrá configurarla de nuevo.
-      </p>
+      <SecondFactorForm returnTo={returnTo} locale={locale} />
+      <p className="mt-4 text-sm text-ink-muted">{kitWords(locale).secondFactor.lostPhone}</p>
     </>
   );
 }
@@ -269,61 +283,59 @@ async function Verify({ searchParams }: { searchParams: SearchParams }) {
 export function SecondFactorPage({
   searchParams,
   signOut,
+  ...given
 }: {
   searchParams: SearchParams;
   signOut: SignOut;
-}) {
+} & Language) {
+  const where = language(given);
+  const words = kitWords(where.locale);
   return (
-    <AuthCard
-      title="Verificación en dos pasos"
-      intro="Además de la contraseña, al ingresar le pediremos un código que cambia cada 30 segundos en una aplicación de su teléfono. Así, una contraseña robada no basta para entrar."
-    >
+    <AuthCard title={words.secondFactor.title} intro={words.secondFactor.setupIntro}>
       <Suspense fallback={<Skeleton className="h-64" />}>
-        <SecondFactor searchParams={searchParams} />
+        <SecondFactor searchParams={searchParams} where={where} />
       </Suspense>
-      <SignOutButton signOut={signOut} />
+      <SignOutButton signOut={signOut} label={words.common.signOut} />
     </AuthCard>
   );
 }
 
-const OUTCOME: Record<string, { tone: "success" | "info"; text: string }> = {
-  activada: {
-    tone: "success",
-    text: "Listo: la verificación en dos pasos quedó activada. Le pediremos un código cada vez que ingrese.",
-  },
-  quitada: { tone: "info", text: "Quitamos la verificación en dos pasos de su cuenta." },
-  cambiar: {
-    tone: "info",
-    text: "Quitamos la aplicación anterior. Configure ahora la nueva para seguir protegido.",
-  },
-};
+function outcomeOf(
+  locale: KitLocale,
+  state: string | undefined,
+): { tone: "success" | "info"; text: string } | null {
+  const words = kitWords(locale).secondFactor;
+  if (state === "activada") return { tone: "success", text: words.activated };
+  if (state === "quitada") return { tone: "info", text: words.removed };
+  if (state === "cambiar") return { tone: "info", text: words.replace };
+  return null;
+}
 
-async function SecondFactor({ searchParams }: { searchParams: SearchParams }) {
+async function SecondFactor({ searchParams, where }: { searchParams: SearchParams; where: Where }) {
+  const { locale, path } = where;
+  const words = kitWords(locale);
   const query = await searchParams;
   const next = one(query.siguiente);
-  const outcome = OUTCOME[one(query.estado) ?? ""];
+  const outcome = outcomeOf(locale, one(query.estado));
   const notice = outcome ? <Alert tone={outcome.tone}>{outcome.text}</Alert> : null;
   const security = await getSecurity();
-  if (!security) redirectTo(signInPath("/dos-pasos"));
+  if (!security) redirectTo(signInPath("/dos-pasos", path));
   if (security.factorId && security.aal !== "aal2") {
-    redirectTo(`/verificar?siguiente=${encodeURIComponent("/dos-pasos")}`);
+    redirectTo(path(`/verificar?siguiente=${encodeURIComponent(path("/dos-pasos"))}`));
   }
   if (security.factorId) {
     return (
       <div className="flex flex-col gap-4">
         {notice}
         <p className="flex items-center gap-2 text-sm">
-          Estado: <SecondFactorBadge active />
+          {words.secondFactor.state} <SecondFactorBadge active locale={locale} />
         </p>
-        <RemoveFactorForm />
+        <RemoveFactorForm locale={locale} />
         {security.mfaRequired ? (
-          <p className="text-sm text-ink-muted">
-            Su puesto exige la verificación: si la quita, tendrá que configurarla de nuevo antes de
-            seguir usando la consola.
-          </p>
+          <p className="text-sm text-ink-muted">{words.secondFactor.requiredRemove}</p>
         ) : null}
-        <Link href="/cuenta" className={buttonClass({ variant: "secondary" })}>
-          Volver a su cuenta
+        <Link href={path("/cuenta") as never} className={buttonClass({ variant: "secondary" })}>
+          {words.common.backToAccount}
         </Link>
       </div>
     );
@@ -332,12 +344,14 @@ async function SecondFactor({ searchParams }: { searchParams: SearchParams }) {
     <div className="flex flex-col gap-4">
       {notice}
       {security.mfaRequired ? (
-        <Alert tone="warning" title="Su puesto requiere este paso">
-          Para usar la consola interna, configure ahora la verificación en dos pasos. Toma un
-          minuto.
+        <Alert tone="warning" title={words.secondFactor.requiredTitle}>
+          {words.secondFactor.required}
         </Alert>
       ) : null}
-      <EnrolFactor returnTo={next ? safeReturnPath(next) : undefined} />
+      <EnrolFactor
+        returnTo={next ? safeReturnPath(path(safeReturnPath(next))) : undefined}
+        locale={locale}
+      />
     </div>
   );
 }
@@ -348,15 +362,20 @@ async function SecondFactor({ searchParams }: { searchParams: SearchParams }) {
  * Password change, the second factor (where `secondFactor` is offered) and the
  * way to delete the account, for an app's account page.
  */
-export function AccountSecuritySection({ secondFactor = false }: { secondFactor?: boolean }) {
+export function AccountSecuritySection({
+  secondFactor = false,
+  ...given
+}: { secondFactor?: boolean } & Language) {
   return (
     <Suspense fallback={<Skeleton className="h-96" />}>
-      <AccountSecurity secondFactor={secondFactor} />
+      <AccountSecurity secondFactor={secondFactor} where={language(given)} />
     </Suspense>
   );
 }
 
-async function AccountSecurity({ secondFactor }: { secondFactor: boolean }) {
+async function AccountSecurity({ secondFactor, where }: { secondFactor: boolean; where: Where }) {
+  const { locale, path } = where;
+  const words = kitWords(locale);
   const security = secondFactor ? await getSecurity() : null;
   return (
     <div className="flex flex-col gap-6">
@@ -365,12 +384,10 @@ async function AccountSecurity({ secondFactor }: { secondFactor: boolean }) {
         className="rounded-lg border border-border bg-surface p-5"
       >
         <h2 id="contrasena" className="text-lg font-bold">
-          Contraseña
+          {words.change.title}
         </h2>
-        <p className="mt-1 mb-4 text-sm text-ink-muted">
-          Al cambiarla, cerramos las demás sesiones abiertas de su cuenta.
-        </p>
-        <ChangePasswordForm />
+        <p className="mt-1 mb-4 text-sm text-ink-muted">{words.change.intro}</p>
+        <ChangePasswordForm locale={locale} />
       </section>
 
       {secondFactor ? (
@@ -380,17 +397,18 @@ async function AccountSecurity({ secondFactor }: { secondFactor: boolean }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="dos-pasos" className="text-lg font-bold">
-              Verificación en dos pasos
+              {words.secondFactor.title}
             </h2>
-            <SecondFactorBadge active={Boolean(security?.factorId)} />
+            <SecondFactorBadge active={Boolean(security?.factorId)} locale={locale} />
           </div>
           <p className="mt-1 mb-4 text-sm text-ink-muted">
-            {security?.factorId
-              ? "Al ingresar le pedimos un código de su aplicación de autenticación."
-              : "Proteja su cuenta con un código de una aplicación de su teléfono, además de la contraseña."}
+            {security?.factorId ? words.secondFactor.onBody : words.secondFactor.offBody}
           </p>
-          <Link href={"/dos-pasos" as never} className={buttonClass({ variant: "secondary" })}>
-            {security?.factorId ? "Administrar la verificación" : "Activar la verificación"}
+          <Link
+            href={path("/dos-pasos") as never}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {security?.factorId ? words.secondFactor.manage : words.secondFactor.activate}
           </Link>
         </section>
       ) : null}
@@ -400,14 +418,14 @@ async function AccountSecurity({ secondFactor }: { secondFactor: boolean }) {
         className="rounded-lg border border-border bg-surface p-5"
       >
         <h2 id="eliminar" className="text-lg font-bold">
-          Eliminar su cuenta
+          {words.deletion.title}
         </h2>
-        <p className="mt-1 mb-4 text-sm text-ink-muted">
-          Borra sus datos personales de Yuntera. Antes de hacerlo le explicamos qué se borra y qué
-          debemos conservar por ley.
-        </p>
-        <Link href="/cuenta/eliminar" className={buttonClass({ variant: "ghost" })}>
-          Eliminar mi cuenta
+        <p className="mt-1 mb-4 text-sm text-ink-muted">{words.deletion.sectionBody}</p>
+        <Link
+          href={path("/cuenta/eliminar") as never}
+          className={buttonClass({ variant: "ghost" })}
+        >
+          {words.deletion.link}
         </Link>
       </section>
     </div>
@@ -417,52 +435,41 @@ async function AccountSecurity({ secondFactor }: { secondFactor: boolean }) {
 // ── Account deletion ────────────────────────────────────────────────────────
 
 /** What deleting an account erases and what the law makes Yuntera keep. Also on the public page. */
-export function DeletionTerms() {
+export function DeletionTerms({ locale }: { locale?: KitLocale } = {}) {
+  const words = kitWords(locale).deletion;
   return (
     <div className="flex flex-col gap-4 text-sm">
       <div>
-        <h2 className="text-base font-bold">Qué borramos</h2>
+        <h2 className="text-base font-bold">{words.erasedTitle}</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>Su nombre, teléfono y correo, y la contraseña: ya no podrá ingresar.</li>
-          <li>Sus direcciones de entrega y la ubicación marcada en el mapa.</li>
-          <li>Sus consentimientos y preferencias de comunicación.</li>
-          <li>
-            En sus pedidos anteriores, el nombre, el teléfono y las señas de entrega; la ubicación
-            queda solo aproximada (cerca de un kilómetro).
-          </li>
-          <li>Su verificación en dos pasos y todas sus sesiones abiertas.</li>
-          <li>Su nombre en las reseñas que escribió: quedan publicadas como «Cliente».</li>
+          {words.erased.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
         </ul>
       </div>
       <div>
-        <h2 className="text-base font-bold">Qué conservamos y por qué</h2>
-        <p className="mt-2">
-          Los pedidos, sus pagos, los comprobantes electrónicos y los registros contables se
-          conservan durante el plazo que exige la ley tributaria (cinco años para los comprobantes
-          electrónicos), porque Yuntera y los vendedores deben poder demostrar cada venta ante
-          Hacienda. Quedan sin su nombre ni sus datos de contacto: ya no se pueden relacionar con
-          usted. Guardamos además que hubo una eliminación, con la fecha, sin datos de quién fue.
-        </p>
+        <h2 className="text-base font-bold">{words.keptTitle}</h2>
+        <p className="mt-2">{words.kept}</p>
       </div>
       <div>
-        <h2 className="text-base font-bold">Después</h2>
-        <p className="mt-2">
-          La eliminación es inmediata y no se puede deshacer. Si más adelante quiere volver, puede
-          crear una cuenta nueva con el mismo correo; empezará desde cero.
-        </p>
+        <h2 className="text-base font-bold">{words.afterTitle}</h2>
+        <p className="mt-2">{words.after}</p>
       </div>
     </div>
   );
 }
 
-export function DeleteAccountPage() {
+export function DeleteAccountPage(given: Language = {}) {
+  const where = language(given);
   return (
     <div className="shell flex justify-center py-10">
       <div className="w-full max-w-2xl rounded-lg border border-border bg-surface p-6 shadow-sm">
-        <h1 className="text-2xl font-bold">Eliminar su cuenta</h1>
+        <h1 className="text-2xl font-bold [overflow-wrap:anywhere]">
+          {kitWords(where.locale).deletion.title}
+        </h1>
         <div className="mt-5">
           <Suspense fallback={<Skeleton className="h-96" />}>
-            <DeleteAccount />
+            <DeleteAccount where={where} />
           </Suspense>
         </div>
       </div>
@@ -470,55 +477,54 @@ export function DeleteAccountPage() {
   );
 }
 
-async function DeleteAccount() {
-  await requireViewer("/cuenta/eliminar");
+async function DeleteAccount({ where }: { where: Where }) {
+  const { locale, path } = where;
+  const words = kitWords(locale);
+  await requireViewer("/cuenta/eliminar", where);
   const check = await (await sessionApi()).accountDeletionCheck();
   return (
     <div className="flex flex-col gap-6">
-      <DeletionTerms />
+      <DeletionTerms locale={locale} />
       {check.blockers.length > 0 ? (
-        <Alert tone="warning" title="Todavía no podemos eliminar su cuenta">
+        <Alert tone="warning" title={words.deletion.blockedTitle}>
           <ul className="list-disc space-y-1 pl-5">
             {check.blockers.map((code) => (
-              <li key={code}>{messageFor(code)}</li>
+              <li key={code}>{messageFor(code, dbLocale(locale))}</li>
             ))}
           </ul>
-          <p className="mt-2">Cuando se resuelva, vuelva a esta página.</p>
+          <p className="mt-2">{words.deletion.blockedNext}</p>
         </Alert>
       ) : (
         <section aria-labelledby="confirmar" className="border-t border-border pt-5">
           <h2 id="confirmar" className="text-base font-bold">
-            Confirmar
+            {words.deletion.confirmTitle}
           </h2>
           <p className="mt-1 mb-4 text-sm text-ink-muted">
             {check.orders_kept > 0
-              ? `Conservaremos ${check.orders_kept} ${check.orders_kept === 1 ? "pedido" : "pedidos"} sin sus datos, como se explica arriba.`
-              : "No tiene pedidos que debamos conservar."}
+              ? words.deletion.keptOrders(check.orders_kept)
+              : words.deletion.noOrders}
           </p>
-          <DeleteAccountForm />
+          <DeleteAccountForm locale={locale} />
         </section>
       )}
-      <Link href="/cuenta" className={buttonClass({ variant: "secondary" })}>
-        Volver a su cuenta sin eliminarla
+      <Link href={path("/cuenta") as never} className={buttonClass({ variant: "secondary" })}>
+        {words.deletion.keep}
       </Link>
     </div>
   );
 }
 
-/** Shown once the account is gone. Needs no session. */
-export function AccountDeletedPage({ home = "/" }: { home?: string }) {
+/** Shown once the account is gone. Needs no session. `home` is already in the page's language. */
+export function AccountDeletedPage({ home, ...given }: { home?: string } & Language) {
+  const { locale, path } = language(given);
+  const words = kitWords(locale).deleted;
   return (
-    <AuthCard title="Su cuenta fue eliminada">
+    <AuthCard title={words.title}>
       <div className="flex flex-col gap-4 text-sm">
-        <p>
-          Borramos sus datos personales y cerramos todas sus sesiones. Los pedidos y comprobantes
-          que la ley nos obliga a guardar quedaron sin su nombre ni sus datos de contacto.
-        </p>
-        <p>
-          Si quiere volver, puede crear una cuenta nueva con cualquier correo, también el mismo.
-        </p>
-        <Link href={home as never} className={buttonClass({ block: true })}>
-          Ir al inicio
+        <p>{words.body}</p>
+        <p>{words.again}</p>
+        <Link href={(home ?? path("/")) as never} className={buttonClass({ block: true })}>
+          {words.home}
         </Link>
       </div>
     </AuthCard>

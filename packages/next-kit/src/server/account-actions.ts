@@ -11,11 +11,16 @@
  * Every call that changes the session (verifying a link or code, a second
  * factor, a new password) runs here, in an action, because only actions and
  * route handlers may write the session cookie.
+ *
+ * Each answer and redirect is in the request's language (requestLanguage):
+ * Spanish and today's addresses everywhere, English and /en addresses on the
+ * shop's English pages, whose proxy sets the language header (decision 86).
  */
 
 import { ApiError, authErrorMessage, waitText } from "@yuntera/db";
 import { isEmail, isLinkType, isTokenHash, normaliseCode, passwordProblem } from "../auth-rules";
-import { safeReturnPath } from "../paths";
+import { dbLocale, type KitLocale, kitWords } from "../language";
+import { safeReturnPath, signInPath } from "../paths";
 import type { ActionState } from "../types";
 import {
   clearRecoverySession,
@@ -26,13 +31,16 @@ import {
   passwordIsCorrect,
   qrDataUri,
 } from "./account";
-import { GENERIC_ERROR, isRedirect, messageOf } from "./actions";
+import { genericError, isRedirect, messageOf } from "./actions";
 import { captchaToken, reserveAttempt } from "./auth-guard";
+import { requestLanguage } from "./language";
 import { getViewer, redirectTo } from "./session";
 import { apiFor, sessionApi, sessionClient } from "./supabase";
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
-const returnTo = (formData: FormData) => safeReturnPath(field(formData, "siguiente") || "/");
+/** The form's `siguiente`, made safe, in the request's language. */
+const returnTo = (formData: FormData, path: (to: string) => string) =>
+  safeReturnPath(path(safeReturnPath(field(formData, "siguiente") || "/")));
 
 /**
  * After the first sign-in of a confirmed account: records the consent given on
@@ -63,10 +71,11 @@ export async function requestPasswordReset(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, words } = await requestLanguage();
   const email = field(formData, "email").toLowerCase();
-  if (!isEmail(email)) return { error: "Escriba un correo válido.", values: { email } };
+  if (!isEmail(email)) return { error: words.common.emailInvalid, values: { email } };
   // Counted per visitor and per address typed, whether or not it has an account.
-  const attempt = await reserveAttempt("email", { email });
+  const attempt = await reserveAttempt("email", { email }, locale);
   if ("error" in attempt) return { error: attempt.error, values: { email } };
   const supabase = await sessionClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -77,7 +86,7 @@ export async function requestPasswordReset(
   // else would tell a stranger whether the address has an account here.
   if (error && error.code !== "over_email_send_rate_limit") console.error(error.code);
   return {
-    ok: "Si esa dirección tiene una cuenta en Yuntera, le acabamos de enviar un correo con un enlace y un código de 6 dígitos. Si no le llega en unos minutos, revise el correo no deseado.",
+    ok: words.recovery.sent,
     step: "code",
     values: { email },
   };
@@ -88,23 +97,21 @@ export async function verifyRecoveryCode(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, path, words } = await requestLanguage();
   const email = field(formData, "email").toLowerCase();
   const code = normaliseCode(formData.get("code"));
   const values = { email };
-  if (!isEmail(email)) return { error: "Escriba un correo válido.", values, step: "code" };
-  if (!code) return { error: "El código tiene 6 dígitos.", values, step: "code" };
-  const attempt = await reserveAttempt("code", { email });
+  if (!isEmail(email)) return { error: words.common.emailInvalid, values, step: "code" };
+  if (!code) return { error: words.code.wrongLength, values, step: "code" };
+  const attempt = await reserveAttempt("code", { email }, locale);
   if ("error" in attempt) return { error: attempt.error, values, step: "code" };
   const supabase = await sessionClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "recovery" });
-  if (error) return { error: authErrorMessage(error), values, step: "code" };
+  if (error) return { error: authErrorMessage(error, dbLocale(locale)), values, step: "code" };
   await attempt.succeeded();
   await markRecoverySession(data.session?.access_token);
-  redirectTo("/recuperar/nueva");
+  redirectTo(path("/recuperar/nueva"));
 }
-
-const NOT_A_RECOVERY =
-  "Para elegir una contraseña nueva aquí hace falta el enlace o el código del correo de restablecimiento, usado en la última media hora. Pida otro correo, o, si está dentro de su cuenta, cámbiela en «Mi cuenta», donde le pedimos la actual.";
 
 /**
  * Sets the new password at the end of a reset. Ends every other session of
@@ -116,12 +123,14 @@ export async function setNewPassword(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, words } = await requestLanguage();
   const viewer = await getViewer();
-  if (!viewer || !(await isRecoverySession())) return { error: NOT_A_RECOVERY };
+  if (!viewer || !(await isRecoverySession())) return { error: words.newPassword.notARecovery };
   const password = String(formData.get("password") ?? "");
   const problem = passwordProblem(password, {
     repeat: String(formData.get("repeat") ?? ""),
     email: viewer.email,
+    locale,
   });
   if (problem) return { error: problem };
 
@@ -130,16 +139,13 @@ export async function setNewPassword(
   // passes it here, or Auth refuses the change (insufficient_aal).
   const security = await getSecurity();
   if (security?.factorId && security.aal !== "aal2") {
-    const failure = await passSecondStep(security.factorId, formData.get("code"));
+    const failure = await passSecondStep(security.factorId, formData.get("code"), locale);
     if (failure) return failure;
   }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: authErrorMessage(error) };
+  if (error) return { error: authErrorMessage(error, dbLocale(locale)) };
   await clearRecoverySession();
-  return {
-    ok: "Listo: su contraseña cambió. Cerramos las demás sesiones abiertas de su cuenta, en cualquier aparato; ahí tendrá que ingresar de nuevo.",
-    step: "done",
-  };
+  return { ok: words.newPassword.done, step: "done" };
 }
 
 // ── E-mail confirmation ─────────────────────────────────────────────────────
@@ -153,26 +159,28 @@ export async function confirmEmailLink(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, path } = await requestLanguage();
+  const db = dbLocale(locale);
   const tokenHash = formData.get("token_hash");
   const type = formData.get("type");
   if (!isTokenHash(tokenHash) || !isLinkType(type)) {
-    return { error: authErrorMessage({ code: "otp_expired" }), data: { type: String(type) } };
+    return { error: authErrorMessage({ code: "otp_expired" }, db), data: { type: String(type) } };
   }
   // A link's token cannot be guessed; this counts the visitor's address only,
   // so one visitor cannot spend Auth's limit on verifications for everyone.
-  const attempt = await reserveAttempt("code", {});
+  const attempt = await reserveAttempt("code", {}, locale);
   if ("error" in attempt) return { error: attempt.error, data: { type } };
   const supabase = await sessionClient();
   // Exactly these two keys: anything else in the body makes Auth refuse it.
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-  if (error) return { error: authErrorMessage(error), data: { type } };
+  if (error) return { error: authErrorMessage(error, db), data: { type } };
   await attempt.succeeded();
 
   if (type === "recovery") {
     await markRecoverySession(data.session?.access_token);
-    redirectTo("/recuperar/nueva");
+    redirectTo(path("/recuperar/nueva"));
   }
-  if (type === "email_change") redirectTo("/cuenta");
+  if (type === "email_change") redirectTo(path("/cuenta"));
   redirectTo(await settleSignUp(data.user?.user_metadata));
 }
 
@@ -181,15 +189,18 @@ export async function confirmEmailCode(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, words } = await requestLanguage();
   const email = field(formData, "email").toLowerCase();
   const code = normaliseCode(formData.get("code"));
   const values = { email };
-  if (!code) return { error: "El código tiene 6 dígitos.", values, step: "confirm-email" };
-  const attempt = await reserveAttempt("code", { email });
+  if (!code) return { error: words.code.wrongLength, values, step: "confirm-email" };
+  const attempt = await reserveAttempt("code", { email }, locale);
   if ("error" in attempt) return { error: attempt.error, values, step: "confirm-email" };
   const supabase = await sessionClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
-  if (error) return { error: authErrorMessage(error), values, step: "confirm-email" };
+  if (error) {
+    return { error: authErrorMessage(error, dbLocale(locale)), values, step: "confirm-email" };
+  }
   await attempt.succeeded();
   redirectTo(await settleSignUp(data.user?.user_metadata));
 }
@@ -199,10 +210,12 @@ export async function resendConfirmation(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, words } = await requestLanguage();
+  const db = dbLocale(locale);
   const email = field(formData, "email").toLowerCase();
   const values = { email };
-  if (!isEmail(email)) return { error: "Escriba un correo válido.", values, step: "confirm-email" };
-  const attempt = await reserveAttempt("email", { email });
+  if (!isEmail(email)) return { error: words.common.emailInvalid, values, step: "confirm-email" };
+  const attempt = await reserveAttempt("email", { email }, locale);
   if ("error" in attempt) return { error: attempt.error, values, step: "confirm-email" };
   const supabase = await sessionClient();
   const { error } = await supabase.auth.resend({
@@ -210,9 +223,9 @@ export async function resendConfirmation(
     email,
     options: { emailRedirectTo: confirmUrl(), captchaToken: captchaToken(formData) },
   });
-  if (error) return { error: authErrorMessage(error), values, step: "confirm-email" };
+  if (error) return { error: authErrorMessage(error, db), values, step: "confirm-email" };
   return {
-    ok: `Le enviamos otro correo a ${email}. Si no le llega, puede pedir otro en ${waitText(60)}.`,
+    ok: words.confirmEmail.sentAgain(email, waitText(60, db)),
     values,
     step: "confirm-email",
   };
@@ -224,30 +237,30 @@ export async function changePassword(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, words } = await requestLanguage();
   const viewer = await getViewer();
-  if (!viewer?.email) return { error: "Inicie sesión para continuar." };
+  if (!viewer?.email) return { error: words.common.signInToContinue };
   const current = String(formData.get("current") ?? "");
   const password = String(formData.get("password") ?? "");
-  if (!current) return { error: "Escriba su contraseña actual." };
+  if (!current) return { error: words.change.currentMissing };
   const problem = passwordProblem(password, {
     repeat: String(formData.get("repeat") ?? ""),
     email: viewer.email,
+    locale,
   });
   if (problem) return { error: problem };
-  const attempt = await reserveAttempt("reauth", { userId: viewer.id });
+  const attempt = await reserveAttempt("reauth", { userId: viewer.id }, locale);
   if ("error" in attempt) return { error: attempt.error };
   if (!(await passwordIsCorrect(viewer.email, current, captchaToken(formData)))) {
-    return { error: "La contraseña actual no coincide." };
+    return { error: words.change.currentWrong };
   }
   await attempt.succeeded();
   const supabase = await sessionClient();
   // `current_password` is ignored unless the project requires it; sent so the
   // form keeps working if that setting is switched on.
   const { error } = await supabase.auth.updateUser({ password, current_password: current });
-  if (error) return { error: authErrorMessage(error) };
-  return {
-    ok: "Listo: su contraseña cambió. Cerramos las demás sesiones abiertas de su cuenta.",
-  };
+  if (error) return { error: authErrorMessage(error, dbLocale(locale)) };
+  return { ok: words.change.done };
 }
 
 // ── Second factor ───────────────────────────────────────────────────────────
@@ -257,9 +270,15 @@ export async function changePassword(
  * limit on wrong codes. Returns the failure as form state, or null on success
  * (the session then carries aal2 and its cookie is rewritten).
  */
-async function passSecondStep(factorId: string, raw: unknown): Promise<ActionState | null> {
+async function passSecondStep(
+  factorId: string,
+  raw: unknown,
+  locale: KitLocale,
+): Promise<ActionState | null> {
+  const words = kitWords(locale);
+  const db = dbLocale(locale);
   const code = normaliseCode(raw);
-  if (!code) return { error: "Escriba los 6 dígitos que muestra su aplicación de autenticación." };
+  if (!code) return { error: words.code.appMissing };
   const supabase = await sessionClient();
   const api = apiFor(supabase);
   // Counted before the code goes to Auth, so parallel requests cannot outrun
@@ -267,7 +286,10 @@ async function passSecondStep(factorId: string, raw: unknown): Promise<ActionSta
   const attempt = await api.mfaReserveAttempt();
   if (attempt.attempt_id === null) {
     return {
-      error: `${authErrorMessage({ code: "mfa_locked" })} Podrá intentarlo de nuevo en ${waitText(attempt.retry_after_seconds)}.`,
+      error: words.secondFactor.lockedRetry(
+        authErrorMessage({ code: "mfa_locked" }, db),
+        waitText(attempt.retry_after_seconds, db),
+      ),
     };
   }
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
@@ -282,11 +304,11 @@ async function passSecondStep(factorId: string, raw: unknown): Promise<ActionSta
   }
   if (error.code === "mfa_verification_failed") {
     const tail = attempt.locked
-      ? ` Por seguridad, espere ${waitText(attempt.retry_after_seconds)} antes de intentarlo de nuevo.`
-      : ` Le quedan ${attempt.attempts_left} ${attempt.attempts_left === 1 ? "intento" : "intentos"} antes de una pausa de 15 minutos.`;
-    return { error: `${authErrorMessage(error)}${tail}` };
+      ? words.secondFactor.wrongLocked(waitText(attempt.retry_after_seconds, db))
+      : words.secondFactor.wrongLeft(attempt.attempts_left);
+    return { error: `${authErrorMessage(error, db)}${tail}` };
   }
-  return { error: authErrorMessage(error) };
+  return { error: authErrorMessage(error, db) };
 }
 
 /** The second step at sign-in. */
@@ -294,12 +316,13 @@ export async function verifySecondFactor(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, path } = await requestLanguage();
   const security = await getSecurity();
-  if (!security) redirectTo("/ingresar");
-  const next = returnTo(formData);
+  if (!security) redirectTo(path("/ingresar"));
+  const next = returnTo(formData, path);
   if (security.aal === "aal2") redirectTo(next);
   if (!security.factorId) redirectTo(next);
-  const failure = await passSecondStep(security.factorId, formData.get("code"));
+  const failure = await passSecondStep(security.factorId, formData.get("code"), locale);
   if (failure) return failure;
   redirectTo(next);
 }
@@ -309,10 +332,12 @@ export async function startEnrolment(
   _previous: ActionState,
   _formData: FormData,
 ): Promise<ActionState> {
+  const { locale, words } = await requestLanguage();
+  const db = dbLocale(locale);
   const security = await getSecurity();
-  if (!security) return { error: "Inicie sesión para continuar." };
+  if (!security) return { error: words.common.signInToContinue };
   if (security.factorId && security.aal !== "aal2") {
-    return { error: authErrorMessage({ code: "insufficient_aal" }) };
+    return { error: authErrorMessage({ code: "insufficient_aal" }, db) };
   }
   const supabase = await sessionClient();
   try {
@@ -327,7 +352,7 @@ export async function startEnrolment(
       friendlyName: `Yuntera ${new Date().toISOString().slice(0, 16)}`,
       issuer: "Yuntera",
     });
-    if (error || data.type !== "totp") return { error: authErrorMessage(error) };
+    if (error || data.type !== "totp") return { error: authErrorMessage(error, db) };
     return {
       step: "scan",
       data: { factorId: data.id, qr: qrDataUri(data.totp.uri), secret: data.totp.secret },
@@ -335,7 +360,7 @@ export async function startEnrolment(
   } catch (error) {
     if (isRedirect(error)) throw error;
     console.error(error);
-    return { error: GENERIC_ERROR };
+    return { error: genericError(locale) };
   }
 }
 
@@ -344,16 +369,17 @@ export async function confirmEnrolment(
   previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, path } = await requestLanguage();
   const factorId = field(formData, "factorId");
   const keep = { step: "scan", data: previous.data };
-  if (!(await getViewer())) redirectTo("/ingresar");
-  if (!/^[0-9a-f-]{36}$/i.test(factorId)) return { ...keep, error: GENERIC_ERROR };
-  const failure = await passSecondStep(factorId, formData.get("code"));
+  if (!(await getViewer())) redirectTo(path("/ingresar"));
+  if (!/^[0-9a-f-]{36}$/i.test(factorId)) return { ...keep, error: genericError(locale) };
+  const failure = await passSecondStep(factorId, formData.get("code"), locale);
   if (failure) return { ...keep, ...failure };
   const next = field(formData, "siguiente");
   // A redirect rather than a message: the new session cookie makes the page
   // behind render again anyway, and the "manage" view shows the outcome.
-  redirectTo(next ? safeReturnPath(next) : "/dos-pasos?estado=activada");
+  redirectTo(next ? returnTo(formData, path) : path("/dos-pasos?estado=activada"));
 }
 
 /**
@@ -365,20 +391,22 @@ export async function removeSecondFactor(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, path, words } = await requestLanguage();
   const security = await getSecurity();
-  if (!security?.factorId)
-    return { error: "Su cuenta no tiene la verificación en dos pasos activada." };
-  const failure = await passSecondStep(security.factorId, formData.get("code"));
+  if (!security?.factorId) return { error: words.secondFactor.notOn };
+  const failure = await passSecondStep(security.factorId, formData.get("code"), locale);
   if (failure) return failure;
   const supabase = await sessionClient();
   const { error } = await supabase.auth.mfa.unenroll({ factorId: security.factorId });
-  if (error) return { error: authErrorMessage(error) };
+  if (error) return { error: authErrorMessage(error, dbLocale(locale)) };
   // The token in the cookie still says aal2 until it is renewed.
   await supabase.auth.refreshSession();
   redirectTo(
-    formData.get("intent") === "replace"
-      ? "/dos-pasos?estado=cambiar"
-      : "/dos-pasos?estado=quitada",
+    path(
+      formData.get("intent") === "replace"
+        ? "/dos-pasos?estado=cambiar"
+        : "/dos-pasos?estado=quitada",
+    ),
   );
 }
 
@@ -388,30 +416,26 @@ export async function deleteAccount(
   _previous: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  const { locale, path, words } = await requestLanguage();
   const viewer = await getViewer();
-  if (!viewer?.email) redirectTo("/ingresar?siguiente=%2Fcuenta%2Feliminar");
-  if (formData.get("entiendo") !== "on") {
-    return {
-      error: "Marque la casilla para confirmar que entiende que esto no se puede deshacer.",
-    };
-  }
+  if (!viewer?.email) redirectTo(signInPath("/cuenta/eliminar", path));
+  if (formData.get("entiendo") !== "on") return { error: words.deletion.tickBox };
   const password = String(formData.get("password") ?? "");
-  if (!password) return { error: "La contraseña no coincide. Escríbala de nuevo para confirmar." };
-  const attempt = await reserveAttempt("reauth", { userId: viewer.id });
+  if (!password) return { error: words.deletion.wrongPassword };
+  const attempt = await reserveAttempt("reauth", { userId: viewer.id }, locale);
   if ("error" in attempt) return { error: attempt.error };
   if (!(await passwordIsCorrect(viewer.email, password, captchaToken(formData)))) {
-    return { error: "La contraseña no coincide. Escríbala de nuevo para confirmar." };
+    return { error: words.deletion.wrongPassword };
   }
   await attempt.succeeded();
   try {
     await (await sessionApi()).deleteMyAccount();
   } catch (error) {
     if (isRedirect(error)) throw error;
-    if (error instanceof ApiError) return { error: error.userMessage("es-CR") };
-    return { error: messageOf(error) };
+    return { error: messageOf(error, locale) };
   }
   // The sessions are already gone on the server; this clears the cookie.
   const supabase = await sessionClient();
   await supabase.auth.signOut({ scope: "local" });
-  redirectTo("/cuenta-eliminada");
+  redirectTo(path("/cuenta-eliminada"));
 }

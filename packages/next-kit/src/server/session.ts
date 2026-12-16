@@ -2,8 +2,24 @@ import "server-only";
 import { ApiError, type Roles } from "@yuntera/db";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { type Language, language } from "../language";
 import { signInPath } from "../paths";
+import { requestLanguage } from "./language";
 import { sessionApi, sessionClient } from "./supabase";
+
+/**
+ * The language and path builder a helper uses: the one it was given, or else
+ * the request's (requestLanguage: the shop's address; Spanish in every other
+ * app).
+ */
+export async function languageOf(given?: Language) {
+  // Only a real Language: a route handler exported as is gets the Request here.
+  if (typeof given?.locale === "string" || typeof given?.path === "function") {
+    return language(given);
+  }
+  const { locale, path } = await requestLanguage();
+  return { locale, path };
+}
 
 export interface Viewer {
   id: string;
@@ -41,13 +57,15 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 /**
  * Sends visitors to sign in, and brings them back to `returnTo` afterwards.
  * A session that has not yet passed the account's second step goes to that
- * step first (the database refuses it anything else in any case).
+ * step first (the database refuses it anything else in any case). Both
+ * addresses are in the language given, or the request's (`languageOf`).
  */
-export async function requireViewer(returnTo: string): Promise<Viewer> {
+export async function requireViewer(returnTo: string, given?: Language): Promise<Viewer> {
+  const where = await languageOf(given);
   const viewer = await getViewer();
-  if (!viewer) redirectTo(signInPath(returnTo));
+  if (!viewer) redirectTo(signInPath(returnTo, where.path));
   const { secondStepPath } = await import("./account");
-  const step = await secondStepPath(returnTo);
+  const step = await secondStepPath(returnTo, false, where);
   if (step) redirectTo(step);
   return viewer;
 }
@@ -69,17 +87,19 @@ export const getRoles = cache(async (): Promise<Roles | null> => {
  * while the token itself has not expired. The per-request checks pass such a
  * session to /auth/salir, which clears its cookie, instead of failing the page.
  */
-export async function whileSessionLives<T>(call: Promise<T>): Promise<T> {
+export async function whileSessionLives<T>(call: Promise<T>, given?: Language): Promise<T> {
   try {
     return await call;
   } catch (error) {
-    if (error instanceof ApiError && error.code === "session_ended") redirectTo("/auth/salir");
+    if (error instanceof ApiError && error.code === "session_ended") {
+      redirectTo((await languageOf(given)).path("/auth/salir"));
+    }
     throw error;
   }
 }
 
-export async function requireRoles(returnTo: string): Promise<Roles> {
+export async function requireRoles(returnTo: string, given?: Language): Promise<Roles> {
   const roles = await getRoles();
-  if (!roles) redirectTo(signInPath(returnTo));
+  if (!roles) redirectTo(signInPath(returnTo, (await languageOf(given)).path));
   return roles;
 }

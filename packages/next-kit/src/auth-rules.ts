@@ -1,3 +1,5 @@
+import { kitWords } from "./language";
+
 /**
  * The rules every sign-in screen applies before anything reaches Auth, in one
  * place so sign-up, password reset and password change say exactly the same
@@ -10,31 +12,32 @@ export const PASSWORD_MIN_LENGTH = 8;
 /** bcrypt, which Auth uses, reads only the first 72 bytes. */
 export const PASSWORD_MAX_BYTES = 72;
 
-/** Shown next to every new-password field, before anything is sent. */
+/** Shown next to every new-password field, before anything is sent (Spanish; `passwordRules` for a language). */
 export const PASSWORD_RULES = [
-  `Al menos ${PASSWORD_MIN_LENGTH} caracteres.`,
-  "Que no sea su correo ni una palabra fácil de adivinar.",
+  kitWords("es").password.ruleLength(PASSWORD_MIN_LENGTH),
+  kitWords("es").password.ruleGuess,
 ] as const;
+
+/** The two password rules in a language. */
+export const passwordRules = (locale?: unknown): readonly [string, string] => {
+  const words = kitWords(locale).password;
+  return [words.ruleLength(PASSWORD_MIN_LENGTH), words.ruleGuess];
+};
 
 export const isEmail = (value: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
 
 /** What is wrong with a new password, in words a person can act on, or null. */
 export function passwordProblem(
   password: string,
-  options: { repeat?: string; email?: string | null } = {},
+  options: { repeat?: string; email?: string | null; locale?: unknown } = {},
 ): string | null {
-  if ([...password].length < PASSWORD_MIN_LENGTH) {
-    return `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`;
-  }
-  if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) {
-    return "La contraseña es demasiado larga. Use una de menos de 70 caracteres.";
-  }
+  const words = kitWords(options.locale).password;
+  if ([...password].length < PASSWORD_MIN_LENGTH) return words.tooShort(PASSWORD_MIN_LENGTH);
+  if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) return words.tooLong;
   if (options.email && password.trim().toLowerCase() === options.email.trim().toLowerCase()) {
-    return "La contraseña no puede ser su correo.";
+    return words.isEmail;
   }
-  if (options.repeat !== undefined && options.repeat !== password) {
-    return "Las dos contraseñas no coinciden. Escríbala igual en ambos campos.";
-  }
+  if (options.repeat !== undefined && options.repeat !== password) return words.differ;
   return null;
 }
 

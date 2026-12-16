@@ -3,6 +3,7 @@
 import { decodePlusCode, encodePlusCode, isInCostaRica } from "@yuntera/core";
 import { Alert, Button, cx, TextField, TYPE } from "@yuntera/ui";
 import { useState } from "react";
+import { type KitLocale, kitLocale, kitWords } from "../language";
 
 interface Pin {
   lat: number;
@@ -18,16 +19,21 @@ interface Pin {
  * when the person is not standing there.
  *
  * Submits three hidden fields with the surrounding form: `lat`, `lng`, `plusCode`.
+ * Its own words follow `locale` (Spanish unless "en").
  */
 export function PinPicker({
-  legend = "Ubicación exacta",
+  legend,
   explanation,
   emptyHint,
+  locale,
 }: {
   legend?: string;
   explanation: string;
   emptyHint: string;
+  locale?: KitLocale;
 }) {
+  const english = kitLocale(locale) === "en";
+  const words = kitWords(locale).pin;
   const [pin, setPin] = useState<Pin | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -36,7 +42,7 @@ export function PinPicker({
   function place(lat: number, lng: number) {
     if (!isInCostaRica({ lat, lng })) {
       setPin(null);
-      setPinError("Esa ubicación está fuera de Costa Rica.");
+      setPinError(words.outside);
       return;
     }
     setPin({ lat, lng, plusCode: encodePlusCode({ lat, lng }) });
@@ -45,7 +51,7 @@ export function PinPicker({
 
   function locateMe() {
     if (!("geolocation" in navigator)) {
-      setPinError("Este dispositivo no comparte la ubicación. Escriba el código Plus.");
+      setPinError(words.noLocation);
       return;
     }
     setLocating(true);
@@ -56,9 +62,7 @@ export function PinPicker({
       },
       () => {
         setLocating(false);
-        setPinError(
-          "No pudimos leer su ubicación. Revise el permiso del navegador o escriba el código Plus.",
-        );
+        setPinError(words.unreadable);
       },
       { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 },
     );
@@ -68,7 +72,7 @@ export function PinPicker({
     const decoded = decodePlusCode(plusInput);
     if (!decoded) {
       setPin(null);
-      setPinError("Ese código Plus no es válido. Tiene esta forma: 66XQWWMX+GG.");
+      setPinError(words.badCode);
       return;
     }
     place(decoded.lat, decoded.lng);
@@ -76,20 +80,23 @@ export function PinPicker({
 
   return (
     <fieldset className="min-w-0 rounded-(--yt-radius-control) border-2 border-(--yt-edge) bg-(--yt-band) p-4 text-(--yt-ink)">
-      <legend className={cx(TYPE.label, "px-1 text-(--yt-ink)")}>{legend}</legend>
+      <legend className={cx(TYPE.label, "px-1 text-(--yt-ink)")}>{legend ?? words.legend}</legend>
       <input type="hidden" name="lat" value={pin?.lat ?? ""} />
       <input type="hidden" name="lng" value={pin?.lng ?? ""} />
       <input type="hidden" name="plusCode" value={pin?.plusCode ?? ""} />
       <p className={cx(TYPE.small, "text-(--yt-ink-muted)")}>{explanation}</p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Button variant="secondary" onClick={locateMe} disabled={locating}>
-          {locating ? "Buscando su ubicación…" : "Usar mi ubicación actual"}
+          {locating ? words.locating : words.useMine}
         </Button>
-        <span className={cx(TYPE.small, "text-(--yt-ink-muted) sm:pb-3")}>o</span>
+        <span className={cx(TYPE.small, "text-(--yt-ink-muted) sm:pb-3")}>{words.or}</span>
         <div className="flex flex-1 items-end gap-2">
+          {/* The shared field writes its «(opcional)» in Spanish; in English the
+              mark is part of the label, and the field stays optional. */}
           <TextField
-            label="Código Plus"
-            optional
+            label={english ? `${words.plusCode} ${words.optional}` : words.plusCode}
+            optional={!english}
+            required={false}
             value={plusInput}
             onChange={(event) => setPlusInput(event.target.value)}
             placeholder="66XQWWMX+GG"
@@ -97,14 +104,14 @@ export function PinPicker({
             className="min-w-0 flex-1"
           />
           <Button variant="secondary" onClick={applyPlusCode} disabled={!plusInput.trim()}>
-            Usar
+            {words.use}
           </Button>
         </div>
       </div>
       <div className="mt-3" aria-live="polite">
         {pin ? (
-          <Alert tone="success" title="Ubicación marcada">
-            Código Plus {pin.plusCode} ({pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}).
+          <Alert tone="success" title={words.marked}>
+            {words.markedAt(pin.plusCode, pin.lat.toFixed(5), pin.lng.toFixed(5))}
           </Alert>
         ) : pinError ? (
           <Alert tone="danger">{pinError}</Alert>

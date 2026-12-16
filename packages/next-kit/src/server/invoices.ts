@@ -1,8 +1,9 @@
 import "server-only";
 import { ApiError } from "@yuntera/db";
+import { dbLocale, kitWords, type Language } from "../language";
 import { signInPath } from "../paths";
 import { secondStepPath } from "./account";
-import { getViewer } from "./session";
+import { getViewer, languageOf } from "./session";
 import { sessionApi } from "./supabase";
 
 const NEVER_CACHED = { "Cache-Control": "private, no-store, max-age=0" };
@@ -23,18 +24,22 @@ const text = (status: number, message: string) =>
  * only turns the answer into a download that no cache keeps. A visitor goes
  * to sign in; a session that has not passed the account's second step goes
  * to it; a session the database says has ended goes to /auth/salir. Nothing
- * is read before the session is.
+ * is read before the session is. Every address and answer is in the language
+ * given (the request's when none is).
  */
 export async function invoiceFileResponse(
   id: string,
   file: string,
   returnTo: string,
+  given?: Language,
 ): Promise<Response> {
-  if (!(await getViewer())) return goTo(signInPath(returnTo));
-  const step = await secondStepPath(returnTo);
+  const where = await languageOf(given);
+  const words = kitWords(where.locale).invoiceFile;
+  if (!(await getViewer())) return goTo(signInPath(returnTo, where.path));
+  const step = await secondStepPath(returnTo, false, where);
   if (step) return goTo(step);
   const kind = file === "xml" ? "xml" : file === "respuesta" ? "response" : null;
-  if (!kind || !/^[0-9a-f-]{36}$/i.test(id)) return text(404, "No encontramos ese archivo.");
+  if (!kind || !/^[0-9a-f-]{36}$/i.test(id)) return text(404, words.notFound);
   try {
     const found = await (await sessionApi()).invoiceFile(id, kind);
     return new Response(found.content, {
@@ -45,14 +50,16 @@ export async function invoiceFileResponse(
       },
     });
   } catch (error) {
-    if (error instanceof ApiError && error.code === "session_ended") return goTo("/auth/salir");
+    if (error instanceof ApiError && error.code === "session_ended") {
+      return goTo(where.path("/auth/salir"));
+    }
     if (error instanceof ApiError && error.code === "invoice_not_found") {
-      return text(404, error.userMessage("es-CR"));
+      return text(404, error.userMessage(dbLocale(where.locale)));
     }
     if (error instanceof ApiError && error.code === "invoice_file_not_ready") {
-      return text(409, error.userMessage("es-CR"));
+      return text(409, error.userMessage(dbLocale(where.locale)));
     }
     console.error(error);
-    return text(500, "No pudimos preparar el archivo. Inténtelo de nuevo en un momento.");
+    return text(500, words.failed);
   }
 }

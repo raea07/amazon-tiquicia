@@ -83,7 +83,12 @@ const PIECES: Record<string, () => React.ReactNode> = {
 };
 
 /** Known, reviewed differences: [piece, before, after]. */
-const ALLOWED: [string, string, string][] = [];
+const TITLE = '<h1 class="text-2xl font-bold">';
+const TITLE_BREAKS = '<h1 class="text-2xl font-bold [overflow-wrap:anywhere]">';
+const ALLOWED: [string, string, string][] = [
+  ["RecoveryPage", TITLE, TITLE_BREAKS],
+  ["AccountDeletedPage", TITLE, TITLE_BREAKS],
+];
 
 const render = () =>
   Object.fromEntries(

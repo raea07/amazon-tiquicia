@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   DEFAULT_LOCALE,
   isLocale,
+  kitWords,
   LOCALES,
   type Locale,
   type Messages,
@@ -47,6 +48,7 @@ describe("@yuntera/i18n", () => {
     expect(shape(t("en"))).toEqual(shape(t("es")));
     expect(shape(storyWords("en"))).toEqual(shape(storyWords("es")));
     expect(shape(phoneStoryWords("en"))).toEqual(shape(phoneStoryWords("es")));
+    expect(shape(kitWords("en"))).toEqual(shape(kitWords("es")));
   });
 
   it("holds the shared words the shells used to default to (§19.6)", () => {
@@ -80,6 +82,7 @@ describe("@yuntera/i18n", () => {
         ...strings(t(locale)),
         ...strings(storyWords(locale)),
         ...strings(phoneStoryWords(locale)),
+        ...strings(kitWords(locale)),
       ]) {
         expect(text).not.toMatch(/\b(lun|mar|mié|jue|vie|sáb|dom|ene|feb|nov|dic)\.\s/i);
         expect(text).not.toMatch(/₡-/);
@@ -104,6 +107,8 @@ describe("@yuntera/i18n", () => {
       "stories/en.ts",
       "phone-stories/es.ts",
       "phone-stories/en.ts",
+      "shared/kit/es.ts",
+      "shared/kit/en.ts",
     ]) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
       for (const line of source.split("\n").filter((l) => /^import\b/.test(l))) {

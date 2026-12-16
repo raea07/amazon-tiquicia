@@ -2,6 +2,7 @@
 
 import { cx, Icon, TYPE } from "@yuntera/ui";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type KitLocale, kitLocale, kitWords } from "../language";
 
 /**
  * The optional human check on the forms that send a password or an e-mail to
@@ -82,14 +83,18 @@ export function HumanCheckFrame({
 
 export function HumanCheck({
   resetKey,
-  legend = "Confirme que es una persona",
+  legend,
   error,
+  locale,
 }: {
   resetKey?: unknown;
-  /** §5.32: the block's legend. */
+  /** §5.32: the block's legend (by default «Confirme que es una persona», in `locale`). */
   legend?: string;
   error?: string | null;
+  /** The page's language, Spanish unless "en": the legend and the check's own words. */
+  locale?: KitLocale;
 }) {
+  const language = kitLocale(locale);
   const id = useId();
   const siteKey = process.env.NEXT_PUBLIC_AUTH_CAPTCHA_SITE_KEY;
   const box = useRef<HTMLDivElement>(null);
@@ -103,7 +108,7 @@ export function HumanCheck({
         if (cancelled || !box.current || !window.turnstile) return;
         widget.current = window.turnstile.render(box.current, {
           sitekey: siteKey,
-          language: "es",
+          language,
           "response-field-name": "cf-turnstile-response",
         });
       })
@@ -113,7 +118,7 @@ export function HumanCheck({
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = null;
     };
-  }, [siteKey]);
+  }, [siteKey, language]);
 
   useEffect(() => {
     if (resetKey !== undefined && widget.current) window.turnstile?.reset(widget.current);
@@ -121,7 +126,11 @@ export function HumanCheck({
 
   if (!siteKey) return null;
   return (
-    <HumanCheckFrame id={`human-check-${id.replace(/:/g, "")}`} legend={legend} error={error}>
+    <HumanCheckFrame
+      id={`human-check-${id.replace(/:/g, "")}`}
+      legend={legend ?? kitWords(language).humanCheck.legend}
+      error={error}
+    >
       <div ref={box} className="min-h-16" />
     </HumanCheckFrame>
   );

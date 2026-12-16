@@ -3,20 +3,25 @@
 import type { District } from "@yuntera/db";
 import { SelectField } from "@yuntera/ui";
 import { useMemo, useState } from "react";
+import { type KitLocale, kitWords } from "../language";
 
 /**
  * Provincia → cantón → distrito, the way every Costa Rican form asks for a
  * location. The chosen district's 5-digit postal code is submitted as
  * `postalCode`. Districts we do not deliver to yet are still listed (so people
- * can find theirs) and marked.
+ * can find theirs) and marked. The words follow `locale` (Spanish unless
+ * "en"); the place names are Costa Rica's own and stay as they are.
  */
 export function DistrictPicker({
   districts,
   defaultPostalCode,
+  locale,
 }: {
   districts: District[];
   defaultPostalCode?: string;
+  locale?: KitLocale;
 }) {
+  const words = kitWords(locale).district;
   const initial = districts.find((d) => d.postal_code === defaultPostalCode);
   const [province, setProvince] = useState(initial ? String(initial.province_code) : "");
   const [canton, setCanton] = useState(initial?.canton_code ?? "");
@@ -45,7 +50,7 @@ export function DistrictPicker({
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <SelectField
-        label="Provincia"
+        label={words.province}
         value={province}
         onChange={(event) => {
           setProvince(event.target.value);
@@ -53,7 +58,7 @@ export function DistrictPicker({
           setPostalCode("");
         }}
       >
-        <option value="">Elija…</option>
+        <option value="">{words.choose}</option>
         {provinces.map(([code, name]) => (
           <option key={code} value={code}>
             {name}
@@ -62,7 +67,7 @@ export function DistrictPicker({
       </SelectField>
 
       <SelectField
-        label="Cantón"
+        label={words.canton}
         value={canton}
         disabled={!province}
         onChange={(event) => {
@@ -70,7 +75,7 @@ export function DistrictPicker({
           setPostalCode("");
         }}
       >
-        <option value="">Elija…</option>
+        <option value="">{words.choose}</option>
         {cantons.map(([code, name]) => (
           <option key={code} value={code}>
             {name}
@@ -79,7 +84,7 @@ export function DistrictPicker({
       </SelectField>
 
       <SelectField
-        label="Distrito"
+        label={words.district}
         name="postalCode"
         value={postalCode}
         disabled={!canton}
@@ -87,16 +92,16 @@ export function DistrictPicker({
         hint={
           selected
             ? selected.zone_active
-              ? `Código postal ${selected.postal_code}. Sí entregamos aquí.`
-              : `Código postal ${selected.postal_code}. Por ahora no entregamos en esta zona. Elija otro distrito.`
+              ? words.served(selected.postal_code)
+              : words.notServedHint(selected.postal_code)
             : undefined
         }
       >
-        <option value="">Elija…</option>
+        <option value="">{words.choose}</option>
         {options.map((d) => (
           <option key={d.postal_code} value={d.postal_code}>
             {d.district}
-            {d.zone_active ? "" : " (por ahora no entregamos)"}
+            {d.zone_active ? "" : words.notServed}
           </option>
         ))}
       </SelectField>

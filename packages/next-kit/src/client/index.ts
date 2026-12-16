@@ -1,3 +1,4 @@
+export { type KitLocale, kitLocale, kitWords, languagePath } from "../language";
 export type { ActionState } from "../types";
 export {
   ChangePasswordForm,

@@ -1,14 +1,15 @@
 import "server-only";
-import { ApiError, authErrorMessage } from "@yuntera/db";
+import { type Api, ApiError, authErrorMessage } from "@yuntera/db";
 import { cookies } from "next/headers";
 import { isEmail, passwordProblem } from "../auth-rules";
 import { PER_PERSON_COOKIES } from "../guard";
+import { dbLocale, kitWords, type Language, language } from "../language";
 import { safeReturnPath } from "../paths";
 import type { ActionState } from "../types";
 import { confirmUrl } from "./account";
 import { captchaToken, reserveAttempt } from "./auth-guard";
 import { redirectTo } from "./session";
-import { sessionApi, sessionClient } from "./supabase";
+import { apiFor, sessionApi, sessionClient } from "./supabase";
 
 /**
  * Helpers for Server Actions. (This file is not itself a "use server" module:
@@ -16,14 +17,21 @@ import { sessionApi, sessionClient } from "./supabase";
  * actions every app shares as they are live in account-actions.ts.)
  */
 
-export const GENERIC_ERROR = "Algo salió mal de nuestro lado. Inténtelo de nuevo en un momento.";
+export const GENERIC_ERROR = kitWords("es").common.genericError;
 
-/** Text that is safe to show for any failure. */
-export function messageOf(error: unknown): string {
-  if (error instanceof ApiError) return error.userMessage("es-CR");
+/** The sentence for any failure we cannot explain, in a language (Spanish unless "en"). */
+export const genericError = (locale?: unknown): string => kitWords(locale).common.genericError;
+
+/**
+ * Text that is safe to show for any failure, in a language (Spanish unless
+ * `locale` is "en"): the database's message for one of its codes, or the
+ * generic sentence. Never a code, never an unexpected error's own text.
+ */
+export function messageOf(error: unknown, locale?: unknown): string {
+  if (error instanceof ApiError) return error.userMessage(dbLocale(locale));
   // Never show an unexpected error's text: it may describe internals.
   console.error(error);
-  return GENERIC_ERROR;
+  return genericError(locale);
 }
 
 /** The named text fields of a form, to echo back so the form keeps them. */
@@ -53,33 +61,51 @@ export function isRedirect(error: unknown): boolean {
 export async function attempt(
   run: () => Promise<string>,
   values?: Record<string, string>,
+  locale?: unknown,
 ): Promise<ActionState> {
   try {
     return { ok: await run() };
   } catch (error) {
     if (isRedirect(error)) throw error;
-    return { error: messageOf(error), values };
+    return { error: messageOf(error, locale), values };
   }
+}
+
+/**
+ * What an app gives the shared sign-in and sign-up: the language of the
+ * answers and redirects (default Spanish, today's addresses) and, for
+ * sign-in, what to do once the password was right, before the redirect (the
+ * shop remembers the account's language there; see decision 87). It gets
+ * the API through the session just created. A failing `afterSignIn` is
+ * logged and does not stop the sign-in.
+ */
+export interface SignInOptions extends Language {
+  afterSignIn?: (api: Api) => Promise<void>;
 }
 
 /**
  * Signs in with e-mail and password, then goes to the form's `siguiente` path,
  * by way of the second step when the account has an authenticator.
  */
-export async function passwordSignIn(formData: FormData): Promise<ActionState> {
+export async function passwordSignIn(
+  formData: FormData,
+  options: SignInOptions = {},
+): Promise<ActionState> {
+  const { locale, path } = language(options);
+  const words = kitWords(locale);
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const values = { email };
   if (!isEmail(email)) {
-    return { error: "Escriba un correo válido.", values };
+    return { error: words.common.emailInvalid, values };
   }
   if (password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres.", values };
+    return { error: words.signIn.passwordShort, values };
   }
 
   // Counted before the password goes to Auth, per visitor and per account
   // (auth-guard.ts); a right password gives the attempt back below.
-  const attempt = await reserveAttempt("sign_in", { email });
+  const attempt = await reserveAttempt("sign_in", { email }, locale);
   if ("error" in attempt) return { error: attempt.error, values };
 
   const supabase = await sessionClient();
@@ -92,21 +118,28 @@ export async function passwordSignIn(formData: FormData): Promise<ActionState> {
     // Auth says this only once the password was right, so it tells nothing to
     // someone who does not know the password.
     await attempt.succeeded();
-    return { error: authErrorMessage(error), values, step: "confirm-email" };
+    return { error: authErrorMessage(error, dbLocale(locale)), values, step: "confirm-email" };
   }
   if (error && AUTH_BUSY.has(error.code ?? "")) {
-    return { error: authErrorMessage(error), values };
+    return { error: authErrorMessage(error, dbLocale(locale)), values };
   }
   // One message for "no such account" and "wrong password": saying which would
   // tell a stranger whether an e-mail address has an account here.
-  if (error) return { error: "El correo o la contraseña no coinciden.", values };
+  if (error) return { error: words.signIn.noMatch, values };
   await attempt.succeeded();
+  if (options.afterSignIn) {
+    try {
+      await options.afterSignIn(apiFor(supabase));
+    } catch (cause) {
+      console.error(cause);
+    }
+  }
 
-  const next = safeReturnPath(String(formData.get("siguiente") ?? "/"));
+  const next = safeReturnPath(path(safeReturnPath(String(formData.get("siguiente") ?? "/"))));
   // The account's factors come with the session just created: no extra request.
   const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") {
-    redirectTo(`/verificar?siguiente=${encodeURIComponent(next)}`);
+    redirectTo(path(`/verificar?siguiente=${encodeURIComponent(next)}`));
   }
   redirectTo(next);
 }
@@ -128,7 +161,12 @@ export const POLICY_VERSION = "2026-11";
  * consent given here is recorded once the address is confirmed (it travels in
  * the account's metadata until then, with the path to return to).
  */
-export async function passwordSignUp(formData: FormData): Promise<ActionState> {
+export async function passwordSignUp(
+  formData: FormData,
+  given: Language = {},
+): Promise<ActionState> {
+  const { locale, path } = language(given);
+  const words = kitWords(locale);
   const email = String(formData.get("email") ?? "")
     .trim()
     .toLowerCase();
@@ -136,23 +174,22 @@ export async function passwordSignUp(formData: FormData): Promise<ActionState> {
   const fullName = String(formData.get("fullName") ?? "").trim();
   const values = { email, fullName };
   if (fullName.length < 3 || fullName.length > 120) {
-    return { error: "Escriba su nombre completo.", values };
+    return { error: words.signIn.fullName, values };
   }
   if (!isEmail(email)) {
-    return { error: "Escriba un correo válido.", values };
+    return { error: words.common.emailInvalid, values };
   }
-  const problem = passwordProblem(password, { email });
+  const problem = passwordProblem(password, { email, locale });
   if (problem) return { error: problem, values };
   // Consent must be express: an unticked box stops the sign-up.
   if (formData.get("acepta") !== "on") {
-    return {
-      error: "Para crear la cuenta debe aceptar los términos y la política de privacidad.",
-      values,
-    };
+    return { error: words.signIn.consent, values };
   }
 
-  const next = safeReturnPath(String(formData.get("siguiente") ?? "/"));
-  const attempt = await reserveAttempt("sign_up", { email });
+  // In the form's language: the address the confirmation link brings the
+  // person back to travels in the account's metadata.
+  const next = safeReturnPath(path(safeReturnPath(String(formData.get("siguiente") ?? "/"))));
+  const attempt = await reserveAttempt("sign_up", { email }, locale);
   if ("error" in attempt) return { error: attempt.error, values };
 
   const supabase = await sessionClient();
@@ -171,7 +208,7 @@ export async function passwordSignUp(formData: FormData): Promise<ActionState> {
   // the one a new address gets with confirmation on, but a new address is then
   // signed in at once, which a stranger can see (docs/03-data/access-control.md).
   if (!data.session && (!error || error.code === "user_already_exists")) {
-    return { ok: signUpSent(email), values: { email }, step: "confirm-email" };
+    return { ok: signUpSent(email, locale), values: { email }, step: "confirm-email" };
   }
   if (error) {
     return {
@@ -179,8 +216,8 @@ export async function passwordSignUp(formData: FormData): Promise<ActionState> {
         error.code === "weak_password" ||
         error.code === "over_email_send_rate_limit" ||
         AUTH_BUSY.has(error.code ?? "")
-          ? authErrorMessage(error)
-          : "No pudimos crear la cuenta. Revise los datos e inténtelo de nuevo.",
+          ? authErrorMessage(error, dbLocale(locale))
+          : words.signIn.signUpFailed,
       values,
     };
   }
@@ -197,8 +234,8 @@ export async function passwordSignUp(formData: FormData): Promise<ActionState> {
 }
 
 /** What every sign-up that waits for its e-mail is told, whether or not the address was new. */
-export const signUpSent = (email: string) =>
-  `Le enviamos un correo a ${email} con un enlace y un código de 6 dígitos para confirmar la cuenta.`;
+export const signUpSent = (email: string, locale?: unknown) =>
+  kitWords(locale).signIn.signUpSent(email);
 
 /**
  * Signs out of this browser only. (Auth's default would end every session of

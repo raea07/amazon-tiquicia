@@ -14,6 +14,7 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
+import { kitWords } from "./language";
 
 type Env = Record<string, string | undefined>;
 
@@ -231,11 +232,9 @@ export function rememberDevice(key: string, cookie: string | undefined, account:
 
 // ── What the person is told ─────────────────────────────────────────────────
 
-/** "45 segundos", "1 minuto", "15 minutos" (the same words as the second factor's limit). */
-export function waitWords(seconds: number): string {
-  if (seconds < 60) return `${seconds} ${seconds === 1 ? "segundo" : "segundos"}`;
-  const minutes = Math.ceil(seconds / 60);
-  return `${minutes} ${minutes === 1 ? "minuto" : "minutos"}`;
+/** "45 segundos", "1 minuto", "15 minutos" (the same words as the second factor's limit); English with `locale` "en". */
+export function waitWords(seconds: number, locale?: unknown): string {
+  return kitWords(locale).limits.wait(seconds);
 }
 
 export type LimitedAction = "sign_in" | "sign_up" | "email" | "code" | "reauth";
@@ -245,20 +244,13 @@ export type LimitedAction = "sign_in" | "sign_up" | "email" | "code" | "reauth";
  * e-mail has an account, and whether the visitor's address or the account
  * reached it: the answer must not tell a stranger anything.
  */
-export function limitMessage(action: LimitedAction, retryAfterSeconds: number): string {
-  const wait = waitWords(Math.max(1, retryAfterSeconds));
-  switch (action) {
-    case "sign_in":
-      return `Hubo demasiados intentos de ingreso. Por seguridad, espere ${wait} y vuelva a intentarlo. Si no recuerda la contraseña, puede restablecerla con «Olvidé mi contraseña».`;
-    case "sign_up":
-      return `Hubo demasiados intentos de crear una cuenta. Por seguridad, espere ${wait} y vuelva a intentarlo.`;
-    case "email":
-      return `Hubo varios pedidos de correo hace poco. Por seguridad, espere ${wait} antes de pedir otro. Si le llegó alguno, use el enlace del más reciente; revise también el correo no deseado.`;
-    case "code":
-      return `Hubo demasiados códigos equivocados. Por seguridad, espere ${wait} y vuelva a intentarlo, o pida un correo nuevo.`;
-    case "reauth":
-      return `Hubo demasiados intentos con la contraseña actual. Por seguridad, espere ${wait} y vuelva a intentarlo.`;
-  }
+export function limitMessage(
+  action: LimitedAction,
+  retryAfterSeconds: number,
+  locale?: unknown,
+): string {
+  const words = kitWords(locale).limits;
+  return words[action](words.wait(Math.max(1, retryAfterSeconds)));
 }
 
 // ── Session lifetimes ───────────────────────────────────────────────────────
@@ -362,13 +354,10 @@ export function sessionVerdict(
   return "ok";
 }
 
-/** What the sign-in page says after the proxy ended a session. */
-export function endedSessionMessage(reason: string | undefined): string | null {
-  if (reason === "idle") {
-    return "Cerramos su sesión porque pasó un rato sin actividad. Ingrese de nuevo para seguir donde estaba.";
-  }
-  if (reason === "expired") {
-    return "Su sesión llegó al tiempo máximo y la cerramos por seguridad. Ingrese de nuevo para seguir donde estaba.";
-  }
+/** What the sign-in page says after the proxy ended a session (Spanish unless `locale` is "en"). */
+export function endedSessionMessage(reason: string | undefined, locale?: unknown): string | null {
+  const words = kitWords(locale).ended;
+  if (reason === "idle") return words.idle;
+  if (reason === "expired") return words.expired;
   return null;
 }

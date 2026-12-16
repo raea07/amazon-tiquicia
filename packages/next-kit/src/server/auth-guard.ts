@@ -16,6 +16,7 @@ import {
   rememberDevice,
   userHash,
 } from "../guard";
+import { kitWords } from "../language";
 import { SESSION_COOKIE } from "./supabase";
 import { visitorApi } from "./visitor-api";
 
@@ -37,8 +38,6 @@ import { visitorApi } from "./visitor-api";
  * Fails closed: without a usable AUTH_GUARD_KEY outside a local run, or when
  * the database cannot be asked, nothing goes to Auth.
  */
-
-const GENERIC = "Algo salió mal de nuestro lado. Inténtelo de nuevo en un momento.";
 
 export type Reservation = { error: string } | { attemptId: string; succeeded: () => Promise<void> };
 
@@ -64,7 +63,10 @@ export async function visitorAddressHash(key: string): Promise<string | null> {
 export async function reserveAttempt(
   action: LimitedAction,
   who: { email?: string; userId?: string },
+  /** The language of the refusal ("es" when not given). */
+  locale?: unknown,
 ): Promise<Reservation> {
+  const GENERIC = kitWords(locale).common.genericError;
   const key = guardKey(process.env);
   if (!key.ok) {
     console.error(`Sign-in limit refused to run: ${key.reason}.`);
@@ -103,7 +105,9 @@ export async function reserveAttempt(
     return { error: GENERIC };
   }
   const attemptId = reservation.attempt_id;
-  if (attemptId === null) return { error: limitMessage(action, reservation.retry_after_seconds) };
+  if (attemptId === null) {
+    return { error: limitMessage(action, reservation.retry_after_seconds, locale) };
+  }
   return {
     attemptId,
     succeeded: async () => {
@@ -150,6 +154,6 @@ export function captchaToken(formData: FormData): string | undefined {
  * session (too long, or idle in the console), or null. Reads a cookie: call
  * inside <Suspense>.
  */
-export async function endedSessionNotice(): Promise<string | null> {
-  return endedSessionMessage((await cookies()).get(ENDED_COOKIE)?.value);
+export async function endedSessionNotice(locale?: unknown): Promise<string | null> {
+  return endedSessionMessage((await cookies()).get(ENDED_COOKIE)?.value, locale);
 }

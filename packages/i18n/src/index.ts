@@ -18,6 +18,8 @@ import { en as phoneStoriesEn } from "./phone-stories/en";
 import { es as phoneStoriesEs } from "./phone-stories/es";
 import { en as sharedEn } from "./shared/en";
 import { es as sharedEs } from "./shared/es";
+import { en as kitEn } from "./shared/kit/en";
+import { es as kitEs } from "./shared/kit/es";
 import { en as storiesEn } from "./stories/en";
 import { es as storiesEs } from "./stories/es";
 
@@ -56,6 +58,14 @@ export function isLocale(value: unknown): value is Locale {
  */
 export type SharedMessages = Messages<typeof sharedEs>;
 
+/**
+ * What packages/next-kit draws and answers by itself (the account forms and
+ * pages, their actions' answers, the sign-in limits, the district and pin
+ * pickers, the invoice files). next-kit reads `src/shared/kit` by path and
+ * draws Spanish when it is given no language.
+ */
+export type KitMessages = Messages<typeof kitEs>;
+
 /** The words and invented sample data of the story pages (`/sistema-interno`). */
 export type StoryMessages = Messages<typeof storiesEs>;
 
@@ -81,11 +91,18 @@ const phoneStories: Readonly<Record<Locale, PhoneStoryMessages>> = {
 
 const shared: Readonly<Record<Locale, SharedMessages>> = { es: sharedEs, en: sharedEn };
 
+const kit: Readonly<Record<Locale, KitMessages>> = { es: kitEs, en: kitEn };
+
 const stories: Readonly<Record<Locale, StoryMessages>> = { es: storiesEs, en: storiesEn };
 
 /** The shared words of a language: `t("es")`. */
 export function t(locale: Locale): SharedMessages {
   return shared[locale];
+}
+
+/** next-kit's own words in a language: `kitWords("en").recovery.title`. */
+export function kitWords(locale: Locale): KitMessages {
+  return kit[locale];
 }
 
 /** The story pages' words and invented sample data in a language. */

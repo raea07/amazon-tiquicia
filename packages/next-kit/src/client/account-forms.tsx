@@ -3,7 +3,8 @@
 import { Alert, Badge, buttonClass, FieldInput, TextField } from "@yuntera/ui";
 import Link from "next/link";
 import { useActionState, useId, useState } from "react";
-import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "../auth-rules";
+import { PASSWORD_MIN_LENGTH, passwordRules } from "../auth-rules";
+import { type KitLocale, kitWords, languagePath } from "../language";
 import {
   changePassword,
   confirmEmailCode,
@@ -24,25 +25,33 @@ import { HumanCheck } from "./human-check";
 
 const initial: ActionState = {};
 
+/*
+ * Every form takes the page's language (`locale`, Spanish unless "en") for
+ * its words and its links; its action answers in the request's language
+ * (server/language.ts). Without `locale` a form reads exactly as before.
+ */
+
 /**
  * The 6-digit code field: digits keyboard on phones, the code from an SMS or
  * app offered, and the code-entry type step (§5.34: Fira 700 32/40, +0.3em),
  * so each digit reads apart.
  */
 export function CodeField({
-  label = "Código de 6 dígitos",
+  label,
   hint,
   name = "code",
+  locale,
 }: {
   label?: string;
   hint?: string;
   name?: string;
+  locale?: KitLocale;
 }) {
   const id = useId();
   return (
     <FieldInput
       id={id}
-      label={label}
+      label={label ?? kitWords(locale).code.label}
       hint={hint}
       name={name}
       step="codeEntry"
@@ -60,23 +69,27 @@ export function CodeField({
  * person types. Each line says in words whether it is met: colour is never the
  * only signal.
  */
-export function PasswordRules({ password, repeat }: { password: string; repeat?: string }) {
+export function PasswordRules({
+  password,
+  repeat,
+  locale,
+}: {
+  password: string;
+  repeat?: string;
+  locale?: KitLocale;
+}) {
+  const words = kitWords(locale).password;
+  const rules = passwordRules(locale);
   const lengthOk = [...password].length >= PASSWORD_MIN_LENGTH;
   const rows = [
-    { text: PASSWORD_RULES[0], ok: lengthOk, checked: true },
-    { text: PASSWORD_RULES[1], ok: true, checked: false },
+    { text: rules[0], ok: lengthOk, checked: true },
+    { text: rules[1], ok: true, checked: false },
     ...(repeat === undefined
       ? []
-      : [
-          {
-            text: "Las dos contraseñas iguales.",
-            ok: repeat !== "" && repeat === password,
-            checked: true,
-          },
-        ]),
+      : [{ text: words.ruleSame, ok: repeat !== "" && repeat === password, checked: true }]),
   ];
   return (
-    <ul className="flex flex-col gap-1 text-sm" aria-label="Requisitos de la contraseña">
+    <ul className="flex flex-col gap-1 text-sm" aria-label={words.rulesLabel}>
       {rows.map((row) => (
         <li key={row.text} className="flex items-start gap-2">
           <span
@@ -90,7 +103,7 @@ export function PasswordRules({ password, repeat }: { password: string; repeat?:
           <span className={row.checked && row.ok ? "text-ink" : "text-ink-muted"}>
             {row.text}
             {row.checked ? (
-              <span className="sr-only">{row.ok ? " Cumple." : " Todavía no cumple."}</span>
+              <span className="sr-only">{row.ok ? words.met : words.notMet}</span>
             ) : null}
           </span>
         </li>
@@ -100,13 +113,14 @@ export function PasswordRules({ password, repeat }: { password: string; repeat?:
 }
 
 /** New password twice, with the rules underneath. */
-function NewPasswordFields({ label = "Contraseña nueva" }: { label?: string }) {
+function NewPasswordFields({ locale }: { locale?: KitLocale }) {
+  const words = kitWords(locale).password;
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   return (
     <>
       <TextField
-        label={label}
+        label={words.newLabel}
         name="password"
         type="password"
         autoComplete="new-password"
@@ -115,14 +129,14 @@ function NewPasswordFields({ label = "Contraseña nueva" }: { label?: string }) 
         onChange={(event) => setPassword(event.target.value)}
       />
       <TextField
-        label="Escríbala de nuevo"
+        label={words.repeatLabel}
         name="repeat"
         type="password"
         autoComplete="new-password"
         value={repeat}
         onChange={(event) => setRepeat(event.target.value)}
       />
-      <PasswordRules password={password} repeat={repeat} />
+      <PasswordRules password={password} repeat={repeat} locale={locale} />
     </>
   );
 }
@@ -134,7 +148,8 @@ function NewPasswordFields({ label = "Contraseña nueva" }: { label?: string }) 
  * code from the e-mail for anyone who would rather type it than follow the
  * link (the native apps always do).
  */
-export function RecoveryForm() {
+export function RecoveryForm({ locale }: { locale?: KitLocale }) {
+  const words = kitWords(locale);
   const [sent, send] = useActionState(requestPasswordReset, initial);
   const [checked, check] = useActionState(verifyRecoveryCode, initial);
   const email = sent.values?.email ?? "";
@@ -143,17 +158,17 @@ export function RecoveryForm() {
     return (
       <form action={send} className="flex flex-col gap-4">
         <TextField
-          label="Correo electrónico de su cuenta"
+          label={words.recovery.email}
           name="email"
           type="email"
           autoComplete="email"
           inputMode="email"
           defaultValue={sent.values?.email}
         />
-        <HumanCheck resetKey={sent} />
+        <HumanCheck resetKey={sent} locale={locale} />
         <FormMessage state={sent} />
-        <SubmitButton block size="lg" pendingLabel="Enviando…">
-          Enviarme un enlace
+        <SubmitButton block size="lg" pendingLabel={words.common.sending}>
+          {words.recovery.send}
         </SubmitButton>
       </form>
     );
@@ -161,25 +176,23 @@ export function RecoveryForm() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Alert tone="success" title="Revise su correo">
+      <Alert tone="success" title={words.recovery.checkTitle}>
         {sent.ok}
       </Alert>
       <form action={check} className="flex flex-col gap-4 border-t border-border pt-5">
-        <p className="text-sm">
-          Abra el enlace del correo, o escriba aquí el código de 6 dígitos que trae.
-        </p>
+        <p className="text-sm">{words.recovery.codeIntro}</p>
         <input type="hidden" name="email" value={email} />
-        <CodeField />
+        <CodeField locale={locale} />
         <FormMessage state={checked} />
-        <SubmitButton block pendingLabel="Comprobando…">
-          Continuar con el código
+        <SubmitButton block pendingLabel={words.common.checking}>
+          {words.recovery.continueWithCode}
         </SubmitButton>
       </form>
       <form action={send} className="flex flex-col gap-2">
         <input type="hidden" name="email" value={email} />
-        <HumanCheck resetKey={sent} />
-        <SubmitButton variant="ghost" size="sm" pendingLabel="Enviando…">
-          Enviarme otro correo
+        <HumanCheck resetKey={sent} locale={locale} />
+        <SubmitButton variant="ghost" size="sm" pendingLabel={words.common.sending}>
+          {words.recovery.sendAgain}
         </SubmitButton>
       </form>
     </div>
@@ -191,32 +204,34 @@ export function ConfirmLinkForm({
   tokenHash,
   type,
   button,
+  locale,
 }: {
   tokenHash: string;
   type: string;
   button: string;
+  locale?: KitLocale;
 }) {
+  const words = kitWords(locale);
+  const path = languagePath(locale);
   const [state, action] = useActionState(confirmEmailLink, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="token_hash" value={tokenHash} />
       <input type="hidden" name="type" value={type} />
       {state.error ? (
-        <Alert tone="danger" title="Este enlace ya no sirve">
+        <Alert tone="danger" title={words.links.deadTitle}>
           <p>{state.error}</p>
           <p className="mt-2">
             <Link
-              href={type === "recovery" ? "/recuperar" : "/ingresar"}
+              href={path(type === "recovery" ? "/recuperar" : "/ingresar") as never}
               className="font-semibold underline"
             >
-              {type === "recovery"
-                ? "Pedir otro correo para restablecer"
-                : "Ir a ingresar y pedir otro"}
+              {type === "recovery" ? words.links.askResetAgain : words.links.signInAndAsk}
             </Link>
           </p>
         </Alert>
       ) : (
-        <SubmitButton block size="lg" pendingLabel="Comprobando…">
+        <SubmitButton block size="lg" pendingLabel={words.common.checking}>
           {button}
         </SubmitButton>
       )}
@@ -225,32 +240,38 @@ export function ConfirmLinkForm({
 }
 
 /** The last step of a reset. `needsCode`: the account has an authenticator, asked here too. */
-export function NewPasswordForm({ needsCode, home }: { needsCode: boolean; home: string }) {
+export function NewPasswordForm({
+  needsCode,
+  home,
+  locale,
+}: {
+  needsCode: boolean;
+  home: string;
+  locale?: KitLocale;
+}) {
+  const words = kitWords(locale);
   const [state, action] = useActionState(setNewPassword, initial);
   if (state.step === "done") {
     return (
       <div className="flex flex-col gap-4">
-        <Alert tone="success" title="Contraseña cambiada">
+        <Alert tone="success" title={words.newPassword.doneTitle}>
           {state.ok}
         </Alert>
         <Link href={home as never} className={buttonClass({ block: true })}>
-          Continuar
+          {words.common.continue}
         </Link>
       </div>
     );
   }
   return (
     <form action={action} className="flex flex-col gap-4">
-      <NewPasswordFields />
+      <NewPasswordFields locale={locale} />
       {needsCode ? (
-        <CodeField
-          label="Código de su aplicación de autenticación"
-          hint="Su cuenta tiene verificación en dos pasos: escriba el código que muestra la aplicación."
-        />
+        <CodeField label={words.code.appLabel} hint={words.newPassword.codeHint} locale={locale} />
       ) : null}
       <FormMessage state={state} />
-      <SubmitButton block size="lg" pendingLabel="Guardando…">
-        Guardar la contraseña nueva
+      <SubmitButton block size="lg" pendingLabel={words.common.saving}>
+        {words.newPassword.save}
       </SubmitButton>
     </form>
   );
@@ -266,45 +287,46 @@ export function ConfirmEmailPanel({
   email,
   message,
   tone = "info",
+  locale,
 }: {
   email: string;
   message?: string;
   tone?: "info" | "success" | "danger";
+  locale?: KitLocale;
 }) {
+  const words = kitWords(locale);
+  const path = languagePath(locale);
   const [resent, resend] = useActionState(resendConfirmation, initial);
   const [checked, check] = useActionState(confirmEmailCode, initial);
   return (
     <div className="flex flex-col gap-5">
-      <Alert tone={tone} title="Revise su correo">
-        <p>{message ?? `Le enviamos un correo a ${email}.`}</p>
-        <p className="mt-1">
-          Abra el enlace que trae, o escriba aquí el código de 6 dígitos. Si no lo ve, revise el
-          correo no deseado.
-        </p>
+      <Alert tone={tone} title={words.confirmEmail.title}>
+        <p>{message ?? words.confirmEmail.sentTo(email)}</p>
+        <p className="mt-1">{words.confirmEmail.howTo}</p>
       </Alert>
       <form action={check} className="flex flex-col gap-4">
         <input type="hidden" name="email" value={email} />
-        <CodeField />
+        <CodeField locale={locale} />
         <FormMessage state={checked} />
-        <SubmitButton block size="lg" pendingLabel="Comprobando…">
-          Confirmar mi correo
+        <SubmitButton block size="lg" pendingLabel={words.common.checking}>
+          {words.confirmEmail.confirm}
         </SubmitButton>
       </form>
       <form action={resend} className="flex flex-col gap-2 border-t border-border pt-4">
         <input type="hidden" name="email" value={email} />
-        <p className="text-sm text-ink-muted">¿No le llegó?</p>
-        <HumanCheck resetKey={resent} />
+        <p className="text-sm text-ink-muted">{words.confirmEmail.notArrived}</p>
+        <HumanCheck resetKey={resent} locale={locale} />
         <FormMessage state={resent} />
         <div>
-          <SubmitButton variant="secondary" size="sm" pendingLabel="Enviando…">
-            Enviarme otro correo
+          <SubmitButton variant="secondary" size="sm" pendingLabel={words.common.sending}>
+            {words.confirmEmail.sendAgain}
           </SubmitButton>
         </div>
       </form>
       <p className="border-t border-border pt-4 text-sm">
-        ¿Ya confirmó su correo en otro aparato?{" "}
-        <Link href="/ingresar" className="font-semibold text-link underline">
-          Ingresar
+        {words.confirmEmail.elsewhere}{" "}
+        <Link href={path("/ingresar") as never} className="font-semibold text-link underline">
+          {words.common.signIn}
         </Link>
       </p>
     </div>
@@ -313,39 +335,38 @@ export function ConfirmEmailPanel({
 
 // ── Signed in: password and second factor ───────────────────────────────────
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ locale }: { locale?: KitLocale }) {
+  const words = kitWords(locale);
   const [state, action] = useActionState(changePassword, initial);
   return (
     <form action={action} className="flex flex-col gap-4" key={state.ok ?? "form"}>
       <TextField
-        label="Contraseña actual"
+        label={words.change.current}
         name="current"
         type="password"
         autoComplete="current-password"
       />
-      <NewPasswordFields />
-      <HumanCheck resetKey={state} />
+      <NewPasswordFields locale={locale} />
+      <HumanCheck resetKey={state} locale={locale} />
       <FormMessage state={state} />
       <div>
-        <SubmitButton pendingLabel="Guardando…">Cambiar la contraseña</SubmitButton>
+        <SubmitButton pendingLabel={words.common.saving}>{words.change.submit}</SubmitButton>
       </div>
     </form>
   );
 }
 
 /** The second step at sign-in. */
-export function SecondFactorForm({ returnTo }: { returnTo: string }) {
+export function SecondFactorForm({ returnTo, locale }: { returnTo: string; locale?: KitLocale }) {
+  const words = kitWords(locale);
   const [state, action] = useActionState(verifySecondFactor, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="siguiente" value={returnTo} />
-      <CodeField
-        label="Código de su aplicación de autenticación"
-        hint="Abra la aplicación (por ejemplo, la de su teléfono) y escriba los 6 dígitos que muestra para Yuntera."
-      />
+      <CodeField label={words.code.appLabel} hint={words.secondFactor.hint} locale={locale} />
       <FormMessage state={state} />
-      <SubmitButton block size="lg" pendingLabel="Comprobando…">
-        Verificar
+      <SubmitButton block size="lg" pendingLabel={words.common.checking}>
+        {words.secondFactor.verify}
       </SubmitButton>
     </form>
   );
@@ -355,7 +376,8 @@ export function SecondFactorForm({ returnTo }: { returnTo: string }) {
  * Enrolling an authenticator: start, scan the QR code (drawn on our server) or
  * type the key, then confirm with the first code.
  */
-export function EnrolFactor({ returnTo }: { returnTo?: string }) {
+export function EnrolFactor({ returnTo, locale }: { returnTo?: string; locale?: KitLocale }) {
+  const words = kitWords(locale);
   const [started, start] = useActionState(startEnrolment, initial);
   const [confirmed, confirm] = useActionState(confirmEnrolment, started);
   const scan = confirmed.data ?? started.data;
@@ -364,16 +386,15 @@ export function EnrolFactor({ returnTo }: { returnTo?: string }) {
     return (
       <form action={start} className="flex flex-col gap-4">
         <ol className="list-decimal space-y-1 pl-5 text-sm">
-          <li>
-            Instale en su teléfono una aplicación de autenticación, si todavía no tiene una
-            (cualquiera que diga «códigos de verificación» o «TOTP»).
-          </li>
-          <li>Pulse «Empezar» y escanee con ella el código que aparecerá.</li>
-          <li>Escriba el código de 6 dígitos que muestre la aplicación.</li>
+          {words.secondFactor.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
         </ol>
         <FormMessage state={started} />
         <div>
-          <SubmitButton pendingLabel="Preparando…">Empezar</SubmitButton>
+          <SubmitButton pendingLabel={words.common.preparing}>
+            {words.secondFactor.start}
+          </SubmitButton>
         </div>
       </form>
     );
@@ -386,42 +407,44 @@ export function EnrolFactor({ returnTo }: { returnTo?: string }) {
         {/* biome-ignore lint/performance/noImgElement: an inline SVG data address, not an asset to optimise */}
         <img
           src={scan.qr}
-          alt="Código QR para su aplicación de autenticación"
+          alt={words.secondFactor.qrAlt}
           width={200}
           height={200}
           className="rounded-md border border-border bg-white"
         />
         <div className="min-w-0 text-sm">
-          <p>Escanee el código con la aplicación.</p>
-          <p className="mt-2">Si no puede escanear, escriba esta clave en la aplicación:</p>
+          <p>{words.secondFactor.scan}</p>
+          <p className="mt-2">{words.secondFactor.typeKey}</p>
           <p
             className="mt-1 break-all rounded-md bg-surface-muted px-3 py-2 font-mono text-base tracking-wider"
             data-secret={scan.secret}
           >
             {scan.secret?.replace(/(.{4})/g, "$1 ").trim()}
           </p>
-          <p className="mt-2 text-ink-muted">
-            Guárdela solo en la aplicación: quien la tenga puede generar sus códigos.
-          </p>
+          <p className="mt-2 text-ink-muted">{words.secondFactor.keepKey}</p>
         </div>
       </div>
-      <CodeField label="Código que muestra la aplicación" />
+      <CodeField label={words.secondFactor.shownCode} locale={locale} />
       <FormMessage state={confirmed} />
       <div>
-        <SubmitButton pendingLabel="Comprobando…">Activar la verificación</SubmitButton>
+        <SubmitButton pendingLabel={words.common.checking}>
+          {words.secondFactor.activate}
+        </SubmitButton>
       </div>
     </form>
   );
 }
 
 /** Removing or replacing the authenticator, each only with a fresh code from it. */
-export function RemoveFactorForm() {
+export function RemoveFactorForm({ locale }: { locale?: KitLocale }) {
+  const words = kitWords(locale);
   const [state, action] = useActionState(removeSecondFactor, initial);
   return (
     <form action={action} className="flex flex-col gap-3">
       <CodeField
-        label="Código actual de su aplicación"
-        hint="Para quitar o cambiar la verificación, confirme que todavía tiene la aplicación."
+        label={words.secondFactor.currentCode}
+        hint={words.secondFactor.currentCodeHint}
+        locale={locale}
       />
       <FormMessage state={state} />
       <div className="flex flex-wrap gap-2">
@@ -430,18 +453,18 @@ export function RemoveFactorForm() {
           variant="secondary"
           name="intent"
           value="replace"
-          pendingLabel="Un momento…"
+          pendingLabel={words.common.oneMoment}
         >
-          Cambiar de aplicación o teléfono
+          {words.secondFactor.change}
         </SubmitButton>
         <SubmitButton
           size="sm"
           variant="ghost"
           name="intent"
           value="remove"
-          pendingLabel="Un momento…"
+          pendingLabel={words.common.oneMoment}
         >
-          Quitar la verificación
+          {words.secondFactor.remove}
         </SubmitButton>
       </div>
     </form>
@@ -449,22 +472,24 @@ export function RemoveFactorForm() {
 }
 
 /** Whether the account has a second factor, as a badge with words. */
-export function SecondFactorBadge({ active }: { active: boolean }) {
-  return <Badge tone={active ? "success" : "neutral"}>{active ? "Activada" : "Desactivada"}</Badge>;
+export function SecondFactorBadge({ active, locale }: { active: boolean; locale?: KitLocale }) {
+  const words = kitWords(locale).secondFactor;
+  return <Badge tone={active ? "success" : "neutral"}>{active ? words.on : words.off}</Badge>;
 }
 
 // ── Account deletion ────────────────────────────────────────────────────────
 
-export function DeleteAccountForm() {
+export function DeleteAccountForm({ locale }: { locale?: KitLocale }) {
+  const words = kitWords(locale);
   const [state, action] = useActionState(deleteAccount, initial);
   return (
     <form action={action} className="flex flex-col gap-4">
       <TextField
-        label="Su contraseña"
+        label={words.deletion.password}
         name="password"
         type="password"
         autoComplete="current-password"
-        hint="La pedimos de nuevo para confirmar que es usted."
+        hint={words.deletion.passwordHint}
       />
       {/* Unticked by default: deleting has to be something the person does. */}
       <label className="flex min-h-11 items-start gap-3 text-sm">
@@ -474,13 +499,13 @@ export function DeleteAccountForm() {
           required
           className="mt-0.5 size-5 accent-(--color-danger)"
         />
-        <span>Entiendo que mi cuenta se elimina para siempre y que no se puede recuperar.</span>
+        <span>{words.deletion.understand}</span>
       </label>
-      <HumanCheck resetKey={state} />
+      <HumanCheck resetKey={state} locale={locale} />
       <FormMessage state={state} />
       <div>
-        <SubmitButton variant="danger" pendingLabel="Eliminando…">
-          Eliminar mi cuenta para siempre
+        <SubmitButton variant="danger" pendingLabel={words.common.deleting}>
+          {words.deletion.submit}
         </SubmitButton>
       </div>
     </form>

@@ -3,8 +3,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import qrcode from "qrcode-generator";
 import { cache } from "react";
+import type { Language } from "../language";
 import { safeReturnPath } from "../paths";
-import { getViewer, whileSessionLives } from "./session";
+import { requestLanguage } from "./language";
+import { getViewer, languageOf, whileSessionLives } from "./session";
 import { apiEnv, SESSION_COOKIE, sessionApi, sessionClient } from "./supabase";
 
 /**
@@ -58,13 +60,16 @@ export const getSecurity = cache(async (): Promise<Security | null> => {
 export async function secondStepPath(
   returnTo: string,
   enforceRequirement = false,
+  /** The language of both addresses (the request's when not given). */
+  given?: Language,
 ): Promise<string | null> {
   const security = await getSecurity();
   if (!security) return null;
-  const next = encodeURIComponent(safeReturnPath(returnTo));
-  if (security.factorId && security.aal !== "aal2") return `/verificar?siguiente=${next}`;
+  const { path } = await languageOf(given);
+  const next = encodeURIComponent(safeReturnPath(path(returnTo)));
+  if (security.factorId && security.aal !== "aal2") return path(`/verificar?siguiente=${next}`);
   if (enforceRequirement && security.mfaRequired && !security.factorId) {
-    return `/dos-pasos?siguiente=${next}`;
+    return path(`/dos-pasos?siguiente=${next}`);
   }
   return null;
 }
@@ -183,9 +188,12 @@ export async function recoveryJustFinished(): Promise<boolean> {
 /**
  * GET /auth/salir in every app: where a page sends a session the database
  * says has ended. Clears the cookie only when Auth agrees the session is gone,
- * so a link to this address cannot sign anyone out, and goes to sign-in.
+ * so a link to this address cannot sign anyone out, and goes to sign-in, in
+ * the request's language (the shop's /en/auth/salir goes to /en/ingresar).
+ * Exported as is as the route's GET, so it takes nothing.
  */
 export async function endedSession(): Promise<Response> {
+  const { path } = await requestLanguage();
   const supabase = await sessionClient();
   const { data, error } = await supabase.auth.getUser();
   // No user from Auth, for a reason other than Auth being unreachable.
@@ -193,5 +201,8 @@ export async function endedSession(): Promise<Response> {
   const gone = !data.user && !unreachable;
   if (gone) await supabase.auth.signOut({ scope: "local" });
   // A relative address keeps the browser on the host it came from.
-  return new Response(null, { status: 303, headers: { location: gone ? "/ingresar" : "/" } });
+  return new Response(null, {
+    status: 303,
+    headers: { location: path(gone ? "/ingresar" : "/") },
+  });
 }

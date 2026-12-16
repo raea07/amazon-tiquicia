@@ -17,5 +17,11 @@ export function safeReturnPath(candidate: string | null | undefined): string {
   return candidate;
 }
 
-export const signInPath = (returnTo: string) =>
-  `/ingresar?siguiente=${encodeURIComponent(safeReturnPath(returnTo))}`;
+/**
+ * The sign-in page, set to come back to `returnTo`. With a path builder (a
+ * language's, see language.ts), both the sign-in page and the address to come
+ * back to are in that language: `signInPath("/pedidos", languagePath("en"))`
+ * → "/en/ingresar?siguiente=%2Fen%2Fpedidos".
+ */
+export const signInPath = (returnTo: string, path: (path: string) => string = (p) => p) =>
+  path(`/ingresar?siguiente=${encodeURIComponent(safeReturnPath(path(returnTo)))}`);
