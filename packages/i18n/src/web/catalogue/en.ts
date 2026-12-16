@@ -105,7 +105,8 @@ export const en: Messages<typeof es> = {
     showVariant: "See this option",
     variantSentence: (price, arrival) => (arrival ? `${price} · arrives ${arrival}` : price),
     variantOn: (day, word) => (word ? day : `on ${day}`),
-    variantBetween: (first, _firstWord, last) => `between ${first} and ${last}`,
+    // English needs no article before a day, so the "is a word" flags go unused.
+    variantBetween: (first, _firstWord, last, _lastWord) => `between ${first} and ${last}`,
     variantSoldOut: "Sold out for now",
     about: "About the product",
     report: "Report a problem",
