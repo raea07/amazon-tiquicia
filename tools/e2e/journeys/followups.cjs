@@ -20,7 +20,6 @@ const web = require("../lib/web.cjs");
 const ops = require("../lib/ops.cjs");
 const fieldApp = require("../lib/field.cjs");
 const kit = require("../lib/kit.cjs");
-const { word } = require("../lib/words.cjs");
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const API = process.env.API_URL || "http://127.0.0.1:54321";
 const KEY = process.env.API_KEY || "sb_publishable_local_development_only";
@@ -144,19 +143,26 @@ async function as(email) {
   // A return request is named as a return, not as a complaint (wave 9: the
   // word «Reclamo» belongs to the complaint form).
   const before = await web.returnRequestText(a, title);
+  // «Devolución por producto dañado de 1 unidad», in the run's language (its
+  // no-break space squashed, as the page's text is), and nowhere the word of
+  // a complaint («Reclamo»).
+  const returnWords = web.orderWords.returns;
   check(
-    /Devolución por producto dañado/.test(before) && !/Reclamo por/.test(before),
+    before.includes(web.squash(returnWords.title("damaged", returnWords.units(1)))) &&
+      !before.includes(web.coreSentences.caseKind("complaint")),
     "the request is named «Devolución por producto dañado»",
   );
   // The return's case on the same page gives the day it is resolved by, and
   // never a second answer time beside the line's «2 horas hábiles».
   const cases = await web.orderCasesText(a);
-  const card =
-    /Devolución [0-9A-F]{8}.*?(?= (?:Reclamo|Devolución|Reporte|Consulta) [0-9A-F]{8}|$)/.exec(
-      cases,
-    )?.[0] ?? "";
+  const card = web.caseCard(cases, "return");
+  // core's «lo resolvemos a más tardar el <día>», around the day; never a
+  // promise to answer («respondemos» / «will answer»), in any case.
+  const [resolvedBy, resolvedAfter] = web.coreSentences.caseDue("return", "\u0000").split("\u0000");
   check(
-    card.includes("lo resolvemos a más tardar el") && !card.includes("respondemos"),
+    card.includes(resolvedBy.trim()) &&
+      card.includes(resolvedAfter) &&
+      !card.toLowerCase().includes(web.answerPromise()),
     `the return's case says when it is resolved, not a second answer time (${card})`,
   );
   const opener = web.withdrawOpener(a, title);
@@ -168,7 +174,7 @@ async function as(email) {
   await web.openOrder(a, target.number, "load");
   const after = await web.returnRequestText(a, title);
   log("after withdrawing:", after);
-  check(/Retirada: usted retiró esta solicitud/.test(after), "the order says it was withdrawn");
+  check(after.includes(returnWords.withdrawn), "the order says it was withdrawn");
   check((await web.withdrawOffers(a)) === 0, "nothing left to withdraw");
   // Its units are free again: the return form is back on the line.
   check(
@@ -199,16 +205,28 @@ async function as(email) {
   await staff.dispose();
   await web.openOrder(a, target.number, "load");
   const decided = await web.orderCasesText(a);
-  const decidedCard =
-    /Devolución [0-9A-F]{8}.*?(?= (?:Reclamo|Devolución|Reporte|Consulta) [0-9A-F]{8}|$)/.exec(
-      decided,
-    )?.[0] ?? "";
+  const decidedCard = web.caseCard(decided, "return");
   const shopperSees = { viewer: "shopper" };
+  // core's «Aprobada: … (desde el <día>).» up to the day, and never its
+  // «Todavía no hay respuesta.», in the run's language.
+  const sinceDecision = web.coreSentences
+    .caseNoAnswer(
+      {
+        kind: "return",
+        status: "open",
+        answers: [],
+        responded_at: "x",
+        decision: { status: "approved" },
+      },
+      "\u0000",
+    )
+    .split("\u0000")[0];
+  const noAnswerYet = `${web.coreSentences.caseNoAnswer({ kind: "return", answers: [] }, null).split(". ")[0]}.`;
   check(
-    decidedCard.includes(word("cases", "open", { ...shopperSees, answered: true })) &&
-      decidedCard.includes(`${word("return_requests", "approved", shopperSees)} (desde el`) &&
-      !decidedCard.includes(word("cases", "open", shopperSees)) &&
-      !decidedCard.includes("Todavía no hay respuesta."),
+    decidedCard.includes(web.shopWord("cases", "open", { ...shopperSees, answered: true })) &&
+      decidedCard.includes(sinceDecision) &&
+      !decidedCard.includes(web.shopWord("cases", "open", shopperSees)) &&
+      !decidedCard.includes(noAnswerYet),
     `the approved return's case reads as answered, with the decision (${decidedCard})`,
   );
   await noSideways(a, "order page after the approval");

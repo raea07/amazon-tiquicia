@@ -110,17 +110,16 @@ async function as(email) {
   await web.openOrder(shopper, placed.order_number);
   const said = await web.cancelReason(shopper);
   log("the order page says:", said);
+  // Core's sentences for an unpaid order cancelled by the sweep, in the run's
+  // language: the title, then the body that says nothing was charged and to
+  // order again («No se le cobró nada. … haga el pedido de nuevo.»).
+  const why = web.coreSentences.cancellation("Pago no recibido a tiempo", false);
   check(
-    said.startsWith("Cancelamos su pedido porque no recibimos el pago a tiempo") &&
-      said.includes("No se le cobró nada.") &&
-      said.includes("haga el pedido de nuevo"),
+    said.startsWith(why.title) && said.includes(why.body),
     "the order page says why it was cancelled, that nothing was charged, and to order again",
   );
   const history = await web.orderHistory(shopper);
-  check(
-    history.includes("Cancelado: no recibimos el pago a tiempo"),
-    `the history says why: ${history.slice(0, 200)}`,
-  );
+  check(history.includes(why.history), `the history says why: ${history.slice(0, 200)}`);
   const claimHeight = await height(web.claimLink(shopper));
   log("'Presente un reclamo' is", claimHeight, "px tall");
   check(claimHeight >= 44, `'Presente un reclamo' is ${claimHeight} px tall, not 44`);

@@ -147,41 +147,50 @@ async function as(email) {
   await web.openOrder(shopper, stopped.order_number, "load");
   const said = await web.cancelReason(shopper, 30_000);
   log("the order page says:", said);
+  // core's words for a paid order whose parcels never left, in the run's
+  // language: the title, and the body that says they never left, that the
+  // money goes back the same way, to ask from Ayuda and to order again.
+  const core = web.coreSentences;
+  const why = core.cancellation(core.cancelReason("stopped"), true);
   check(
-    said.startsWith("Cancelamos su pedido antes de que saliera de nuestra bodega") &&
-      said.includes("no llegaron a salir de nuestra bodega") &&
-      said.includes("Le devolvemos lo que pagó por el mismo medio con que pagó.") &&
-      said.includes("Ayuda") &&
-      said.includes("haga el pedido de nuevo"),
+    said.startsWith(why.title) && said.includes(why.body),
     "the order page says it never left, that the money goes back, and where to ask why",
   );
   const all = await web.mainText(shopper);
+  // What core says of parcels that came back («regresaron sin entregarse»).
+  const cameBackWords = web.cameBackWords();
   check(
-    !all.includes("regresaron sin entregarse") && !all.includes("5521"),
+    !all.toLowerCase().includes(cameBackWords) && !all.includes("5521"),
     "the page says nothing of parcels coming back, nor staff's reason",
   );
   const history = await web.orderHistory(shopper);
-  check(
-    history.includes("Cancelado: el pedido no llegó a salir de nuestra bodega"),
-    `the history says the same: ${history.slice(0, 200)}`,
-  );
+  check(history.includes(why.history), `the history says the same: ${history.slice(0, 200)}`);
   // The parcel itself (wave 9 integration): never the words of a parcel that
   // came back for one that never left.
-  const neverLeft = word("shipment_status", "returned", {
+  const neverLeft = web.shopWord("shipment_status", "returned", {
     ...SHOPPER_VIEW,
     stoppedBeforeLeaving: true,
   });
-  const cameBack = word("shipment_status", "returned", SHOPPER_VIEW);
+  const cameBack = web.shopWord("shipment_status", "returned", SHOPPER_VIEW);
   // «Devuelto», the word a parcel that came back read before §4.3's words.
-  const cameBackBefore = word("payment_status", "refunded", SHOPPER_VIEW);
+  const cameBackBefore = web.shopWord("payment_status", "refunded", SHOPPER_VIEW);
+  // The order itself reads «Reembolsado» / «Refunded» (its own status word,
+  // which in English is also a refunded payment's): that word is taken out
+  // before looking for the parcel's old word.
+  const orderRefunded = web.shopWord("order_status", "refunded", SHOPPER_VIEW);
+  const withoutOrderWord = all.split(orderRefunded).join(" ");
   check(
-    all.includes(neverLeft) && !all.includes(cameBack) && !all.includes(cameBackBefore),
+    all.includes(neverLeft) &&
+      !all.includes(cameBack) &&
+      !withoutOrderWord.includes(cameBackBefore),
     `the parcel says «${neverLeft}», not «${cameBack}» nor «${cameBackBefore}»`,
   );
+  // «Paquete: <word>», as the history writes a parcel's state.
+  const parcelLine = (state) => web.orderWords.history.parcel(state.toLowerCase());
   check(
-    history.includes(`Paquete: ${neverLeft.toLowerCase()}`) &&
-      !history.includes(`Paquete: ${cameBack.toLowerCase()}`) &&
-      !history.includes(`Paquete: ${cameBackBefore.toLowerCase()}`),
+    history.includes(parcelLine(neverLeft)) &&
+      !history.includes(parcelLine(cameBack)) &&
+      !history.includes(parcelLine(cameBackBefore)),
     "and so does its history line",
   );
   check((await overflow(shopper)) <= 0, "the order page fits 390 px");
