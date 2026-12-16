@@ -105,7 +105,7 @@ export const STATUS_WORDS = {
       shipped: e("half", "En camino", "On its way"),
       delivered: e("ok", "Entregado", "Delivered"),
       completed: e("ok", "Completado", "Completed"),
-      cancelled: e("ended", "Cancelado", "Cancelled"),
+      cancelled: e("ended", "Cancelado", "Canceled"),
       refunded: e("ended", "Reembolsado", "Refunded"),
     },
     byViewer: {
@@ -122,7 +122,7 @@ export const STATUS_WORDS = {
         shipped: e("half", "En camino", "On its way"),
         delivered: e("ok", "Entregado", "Delivered"),
         completed: e("ok", "Entregado", "Delivered"),
-        cancelled: e("ended", "Cancelado", "Cancelled"),
+        cancelled: e("ended", "Cancelado", "Canceled"),
         refunded: e("ended", "Reembolsado", "Refunded"),
       },
     },
@@ -140,7 +140,7 @@ export const STATUS_WORDS = {
       delivery_failed: e("warn", "No se pudo entregar", "Not delivered"),
       returning: e("warn", "Vuelve a la bodega", "Returning to the warehouse"),
       returned: e("ended", "Devuelto a la bodega", "Back at the warehouse"),
-      cancelled: e("ended", "Cancelado", "Cancelled"),
+      cancelled: e("ended", "Cancelado", "Canceled"),
     },
     byViewer: {
       shopper: {
@@ -163,7 +163,7 @@ export const STATUS_WORDS = {
     words: {
       // Cash on delivery: «Se paga al recibir», see statusWord.
       pending: e("warn", "Esperando el pago", "Awaiting payment"),
-      authorized: e("half", "Autorizado", "Authorised"),
+      authorized: e("half", "Autorizado", "Authorized"),
       captured: e("ok", "Pagado", "Paid"),
       failed: e("err", "Pago rechazado", "Payment declined"),
       cancelled: e("ended", "Anulado", "Voided"),
@@ -299,7 +299,7 @@ export const STATUS_WORDS = {
       // With a difference: «Con diferencias», see statusWord.
       received: e("ok", "Recibido", "Received"),
       closed: e("ended", "Cerrado", "Closed"),
-      cancelled: e("ended", "Cancelado", "Cancelled"),
+      cancelled: e("ended", "Cancelado", "Canceled"),
     },
   },
   review_status: {
@@ -327,7 +327,7 @@ export const STATUS_WORDS = {
       assigned: e("plain", "Asignada", "Assigned"),
       in_progress: e("half", "En ruta", "On the road"),
       completed: e("ok", "Terminada", "Finished"),
-      cancelled: e("ended", "Cancelada", "Cancelled"),
+      cancelled: e("ended", "Cancelada", "Canceled"),
     },
   },
   seller_invitations: {
@@ -465,7 +465,7 @@ export const STATUS_WORDS = {
       in_progress: e("half", "Recogiendo", "Picking"),
       done: e("ok", "Recogido", "Picked"),
       short: e("warn", "Faltan unidades", "Units missing"),
-      cancelled: e("ended", "Cancelado", "Cancelled"),
+      cancelled: e("ended", "Cancelado", "Canceled"),
     },
   },
   /** Chosen: the cash a driver hands in at the end of a route. */

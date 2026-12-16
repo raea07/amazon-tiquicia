@@ -126,21 +126,21 @@ export const en: Messages<typeof es> = {
     },
   },
   condition: {
-    cancelling: "Being cancelled",
+    cancelling: "Being canceled",
     parcelBack: "A package is going back to the warehouse",
     rescheduled: "Delivery rescheduled",
     listLine: (cancels, paid) =>
       cancels
         ? paid
-          ? "It is cancelled when the warehouse receives the package; then we refund your money."
+          ? "It is canceled when the warehouse receives the package; then we refund your money."
           : paid === false
-            ? "It is cancelled when the warehouse receives the package. You were not charged anything."
-            : "It is cancelled when the warehouse receives the package."
+            ? "It is canceled when the warehouse receives the package. You were not charged anything."
+            : "It is canceled when the warehouse receives the package."
         : paid
           ? "We will refund what that package cost when the warehouse receives it."
           : "That package is going back to our warehouse without being delivered.",
     backTitle: (cancels) =>
-      cancels ? "We are cancelling your order" : "A package is going back to our warehouse",
+      cancels ? "We are canceling your order" : "A package is going back to our warehouse",
     backWhy: (stopped, cancels) =>
       stopped
         ? "We stopped your order at our warehouse: it will not go out to you."
@@ -328,7 +328,7 @@ export const en: Messages<typeof es> = {
     reviewTitle: "We received a payment we are reviewing",
     reviewWhy: (kind, amount) =>
       kind === "late"
-        ? `We received your payment of ${amount} after the order had been cancelled, so we did not apply it.`
+        ? `We received your payment of ${amount} after the order had been canceled, so we did not apply it.`
         : kind === "paid_twice"
           ? `We received a second payment of ${amount} for this order, which was already paid.`
           : kind === "wrong_environment"
@@ -340,7 +340,7 @@ export const en: Messages<typeof es> = {
   payment: {
     due: (amount) => `Payment of ${amount} due`,
     until: (moment) =>
-      `We hold your products until ${moment}; if we do not receive the payment, the order is cancelled automatically and you are not charged anything.`,
+      `We hold your products until ${moment}; if we do not receive the payment, the order is canceled automatically and you are not charged anything.`,
     cardIntro:
       "Pay with your credit or debit card on the secure page of ONVO, our payment processor. Your bank may ask you for an extra confirmation. We never see your card details.",
     payByCard: (amount) => `Pay ${amount} by card`,
@@ -392,12 +392,12 @@ export const en: Messages<typeof es> = {
     autoRefreshStopped: "Reload the page to see whether the confirmation has arrived.",
     cannotPayOnlineTitle: "This order can no longer be paid online",
     cannotPayOnlineBody:
-      "You have not been charged anything. Place the order again to pay by card; this one is cancelled automatically when the hold time runs out.",
+      "You have not been charged anything. Place the order again to pay by card; this one is canceled automatically when the hold time runs out.",
     sinpeOpen: "Open your bank's app and choose SINPE Móvil.",
     sinpeSend: (amount) => `Send exactly ${amount} to the number we gave you.`,
     sinpeCode: (code) => `In the description, write the code ${code}.`,
     cardElsewhere: "Complete the payment with your card on the payment processor's secure page.",
-    hold: "We hold your products for 30 minutes. If we do not receive the payment, the order is cancelled automatically and you are not charged anything.",
+    hold: "We hold your products for 30 minutes. If we do not receive the payment, the order is canceled automatically and you are not charged anything.",
     sandboxLead: "Test mode:",
     sandbox:
       "this site is not connected to a payment processor yet. Use this button to simulate that the payment arrived.",
@@ -493,7 +493,7 @@ export const en: Messages<typeof es> = {
     title: "Changed your mind?",
     canCancel: "You can cancel as long as we have not started preparing it.",
     tooLate: (amount, feeStays) =>
-      `We have already started preparing it, so it cannot be cancelled. If you do not want it, you can return it when you receive it: you have 8\u00a0working days and we refund ${
+      `We have already started preparing it, so it cannot be canceled. If you do not want it, you can return it when you receive it: you have 8\u00a0working days and we refund ${
         amount ? `${amount} for the products` : "what you paid for the products"
       }${feeStays ? "; the delivery fee is not refunded" : ""}.`,
     howToReturn: "How to return a product",
@@ -504,9 +504,9 @@ export const en: Messages<typeof es> = {
       "We stop preparing it and release your products. You were not charged anything.",
     keep: "No, keep the order",
     confirm: (number) => `Yes, cancel order ${number}`,
-    cancelling: "Cancelling…",
-    doneRefund: "Order cancelled. The refund goes back the same way you paid.",
-    doneNothing: "Order cancelled. You were not charged anything.",
+    cancelling: "Canceling…",
+    doneRefund: "Order canceled. The refund goes back the same way you paid.",
+    doneNothing: "Order canceled. You were not charged anything.",
   },
   rights: {
     title: "Your rights on this purchase",
@@ -551,14 +551,14 @@ export const en: Messages<typeof es> = {
   fromCore: {
     cancelTitle: (_es, kind) =>
       kind === "unpaid"
-        ? "We cancelled your order because we did not receive the payment in time"
+        ? "We canceled your order because we did not receive the payment in time"
         : kind === "returned"
-          ? "We cancelled your order because the packages came back without being delivered"
+          ? "We canceled your order because the packages came back without being delivered"
           : kind === "stopped"
-            ? "We cancelled your order before it left our warehouse"
+            ? "We canceled your order before it left our warehouse"
             : kind === "shopper"
-              ? "You cancelled this order"
-              : "We cancelled this order",
+              ? "You canceled this order"
+              : "We canceled this order",
     cancelBody: (_es, kind, paid, feeKept) => {
       const money = !paid
         ? MONEY_BACK.nothing
@@ -586,14 +586,14 @@ export const en: Messages<typeof es> = {
     },
     cancelHistory: (_es, kind) =>
       kind === "unpaid"
-        ? "Cancelled: we did not receive the payment in time"
+        ? "Canceled: we did not receive the payment in time"
         : kind === "returned"
-          ? "Cancelled: the packages came back without being delivered"
+          ? "Canceled: the packages came back without being delivered"
           : kind === "stopped"
-            ? "Cancelled: the order never left our warehouse"
+            ? "Canceled: the order never left our warehouse"
             : kind === "shopper"
-              ? "Cancelled by you"
-              : "Cancelled",
+              ? "Canceled by you"
+              : "Canceled",
     awaiting: (_es, failedAttempt) =>
       failedAttempt
         ? "We could not deliver it. We will try again on the next working day."

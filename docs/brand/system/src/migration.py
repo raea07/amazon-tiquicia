@@ -147,7 +147,7 @@ STATES = {
         ('shipped', 'h', 'En camino', 'On its way'),
         ('delivered', 'k', 'Entregado', 'Delivered'),
         ('completed', 'k', 'Entregado', 'Delivered'),
-        ('cancelled', 'x', 'Cancelado', 'Cancelled'),
+        ('cancelled', 'x', 'Cancelado', 'Canceled'),
         ('refunded', 'x', 'Reembolsado', 'Refunded'),
     ],
     'order_status (seller, staff)': [
@@ -159,7 +159,7 @@ STATES = {
         ('shipped', 'h', 'En camino', 'On its way'),
         ('delivered', 'k', 'Entregado', 'Delivered'),
         ('completed', 'k', 'Completado', 'Completed'),
-        ('cancelled', 'x', 'Cancelado', 'Cancelled'),
+        ('cancelled', 'x', 'Cancelado', 'Canceled'),
         ('refunded', 'x', 'Reembolsado', 'Refunded'),
     ],
     'shipment_status (seller, staff, driver; shopper where it differs)': [
@@ -172,7 +172,7 @@ STATES = {
         ('delivery_failed', 'w', 'No se pudo entregar; with attempt_count 0 (taken off a route): Reprogramado (◐)', 'Not delivered; attempt 0: Rescheduled'),
         ('returning', 'w', 'Vuelve a la bodega', 'Returning to the warehouse'),
         ('returned', 'x', 'Devuelto a la bodega', 'Back at the warehouse'),
-        ('cancelled', 'x', 'Cancelado', 'Cancelled'),
+        ('cancelled', 'x', 'Cancelado', 'Canceled'),
     ],
     'derived order flags (packages/core lifecycle.ts; staff only)': [
         ('isStoppedOrder', 'w', 'Detenido', 'Stopped'),
@@ -182,7 +182,7 @@ STATES = {
     'payment_status': [
         ('pending (cash on delivery)', 'o', 'Se paga al recibir', 'Pay on delivery'),
         ('pending (SINPE, transfer)', 'w', 'Esperando el pago', 'Awaiting payment'),
-        ('authorized', 'h', 'Autorizado', 'Authorised'),
+        ('authorized', 'h', 'Autorizado', 'Authorized'),
         ('captured', 'k', 'Pagado', 'Paid'),
         ('failed', 'e', 'Pago rechazado', 'Payment declined'),
         ('cancelled', 'x', 'Anulado', 'Voided'),
@@ -240,7 +240,7 @@ STATES = {
         ('received', 'k', 'Recibido', 'Received'),
         ('received with a difference', 'w', 'Con diferencias', 'With differences'),
         ('closed', 'x', 'Cerrado', 'Closed'),
-        ('cancelled', 'x', 'Cancelado', 'Cancelled'),
+        ('cancelled', 'x', 'Cancelado', 'Canceled'),
     ],
     'review_status': [
         ('pending', 'o', 'Por revisar', 'To review'),
@@ -260,7 +260,7 @@ STATES = {
         ('assigned', 'o', 'Asignada', 'Assigned'),
         ('in_progress', 'h', 'En ruta', 'On the road'),
         ('completed', 'k', 'Terminada', 'Finished'),
-        ('cancelled', 'x', 'Cancelada', 'Cancelled'),
+        ('cancelled', 'x', 'Cancelada', 'Canceled'),
     ],
     'seller_invitations.status': [
         ('pending', 'o', 'Pendiente', 'Pending'),

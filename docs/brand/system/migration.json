@@ -595,7 +595,7 @@
     "value": "cancelled",
     "sign": "–",
     "es": "Cancelado",
-    "en": "Cancelled"
+    "en": "Canceled"
    },
    {
     "value": "refunded",
@@ -657,7 +657,7 @@
     "value": "cancelled",
     "sign": "–",
     "es": "Cancelado",
-    "en": "Cancelled"
+    "en": "Canceled"
    },
    {
     "value": "refunded",
@@ -725,7 +725,7 @@
     "value": "cancelled",
     "sign": "–",
     "es": "Cancelado",
-    "en": "Cancelled"
+    "en": "Canceled"
    }
   ],
   "derived order flags (packages/core lifecycle.ts; staff only)": [
@@ -765,7 +765,7 @@
     "value": "authorized",
     "sign": "◐",
     "es": "Autorizado",
-    "en": "Authorised"
+    "en": "Authorized"
    },
    {
     "value": "captured",
@@ -1033,7 +1033,7 @@
     "value": "cancelled",
     "sign": "–",
     "es": "Cancelado",
-    "en": "Cancelled"
+    "en": "Canceled"
    }
   ],
   "review_status": [
@@ -1123,7 +1123,7 @@
     "value": "cancelled",
     "sign": "–",
     "es": "Cancelada",
-    "en": "Cancelled"
+    "en": "Canceled"
    }
   ],
   "seller_invitations.status": [

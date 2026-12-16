@@ -718,7 +718,7 @@ for the old words (`console-followups.cjs`, `console-operations.cjs`,
 |  | `shipped` | ◐ | En camino | On its way |
 |  | `delivered` | ✓ ok | Entregado | Delivered |
 |  | `completed` | ✓ ok | Entregado | Delivered |
-|  | `cancelled` | – | Cancelado | Cancelled |
+|  | `cancelled` | – | Cancelado | Canceled |
 |  | `refunded` | – | Reembolsado | Refunded |
 | order_status (seller, staff) | `pending_payment` | ! warn | Esperando el pago | Awaiting payment |
 |  | `payment_review` | ◐ | Verificando el pago | Checking payment |
@@ -728,7 +728,7 @@ for the old words (`console-followups.cjs`, `console-operations.cjs`,
 |  | `shipped` | ◐ | En camino | On its way |
 |  | `delivered` | ✓ ok | Entregado | Delivered |
 |  | `completed` | ✓ ok | Completado | Completed |
-|  | `cancelled` | – | Cancelado | Cancelled |
+|  | `cancelled` | – | Cancelado | Canceled |
 |  | `refunded` | – | Reembolsado | Refunded |
 | shipment_status (seller, staff, driver; shopper where it differs) | `pending` | ○ | Por preparar | To prepare |
 |  | `picking` | ◐ | Preparando | Preparing |
@@ -739,13 +739,13 @@ for the old words (`console-followups.cjs`, `console-operations.cjs`,
 |  | `delivery_failed` | ! warn | No se pudo entregar; with attempt_count 0 (taken off a route): Reprogramado (◐) | Not delivered; attempt 0: Rescheduled |
 |  | `returning` | ! warn | Vuelve a la bodega | Returning to the warehouse |
 |  | `returned` | – | Devuelto a la bodega | Back at the warehouse |
-|  | `cancelled` | – | Cancelado | Cancelled |
+|  | `cancelled` | – | Cancelado | Canceled |
 | derived order flags (packages/core lifecycle.ts; staff only) | `isStoppedOrder` | ! warn | Detenido | Stopped |
 |  | `waitsForNewAttempt / awaiting another route` | ! warn | Espera otra ruta | Waiting for another route |
 |  | `needs a person (any of the above, or unpaid at the cut-off)` | ! warn | Por atender | Needs attention |
 | payment_status | `pending (cash on delivery)` | ○ | Se paga al recibir | Pay on delivery |
 |  | `pending (SINPE, transfer)` | ! warn | Esperando el pago | Awaiting payment |
-|  | `authorized` | ◐ | Autorizado | Authorised |
+|  | `authorized` | ◐ | Autorizado | Authorized |
 |  | `captured` | ✓ ok | Pagado | Paid |
 |  | `failed` | ! err | Pago rechazado | Payment declined |
 |  | `cancelled` | – | Anulado | Voided |
@@ -787,7 +787,7 @@ for the old words (`console-followups.cjs`, `console-operations.cjs`,
 |  | `received` | ✓ ok | Recibido | Received |
 |  | `received with a difference` | ! warn | Con diferencias | With differences |
 |  | `closed` | – | Cerrado | Closed |
-|  | `cancelled` | – | Cancelado | Cancelled |
+|  | `cancelled` | – | Cancelado | Canceled |
 | review_status | `pending` | ○ | Por revisar | To review |
 |  | `published` | ✓ ok | Publicada | Published |
 |  | `rejected` | – | No publicada | Not published |
@@ -801,7 +801,7 @@ for the old words (`console-followups.cjs`, `console-operations.cjs`,
 |  | `assigned` | ○ | Asignada | Assigned |
 |  | `in_progress` | ◐ | En ruta | On the road |
 |  | `completed` | ✓ ok | Terminada | Finished |
-|  | `cancelled` | – | Cancelada | Cancelled |
+|  | `cancelled` | – | Cancelada | Canceled |
 | seller_invitations.status | `pending` | ○ | Pendiente | Pending |
 |  | `pending past expires_at` | – | Vencida | Expired |
 |  | `accepted` | ✓ ok | Aceptada | Accepted |
