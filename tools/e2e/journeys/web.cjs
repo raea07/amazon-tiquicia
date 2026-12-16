@@ -184,9 +184,14 @@ function othersDocument() {
   await web.open(m, "/");
   const overflow = await kit.overflowPx(m);
   log("mobile horizontal overflow px:", overflow);
+  if (overflow !== 0) errors.push(`390 px: the home page scrolls ${overflow} px sideways`);
   await m.screenshot({ path: SHOTS + "/08-mobile-home.png", fullPage: false });
   await web.open(m, "/p/laptop-14-nimbo-libro");
-  log("mobile pdp overflow px:", await kit.overflowPx(m));
+  const productOverflow = await kit.overflowPx(m);
+  log("mobile pdp overflow px:", productOverflow);
+  if (productOverflow !== 0) {
+    errors.push(`390 px: the product page scrolls ${productOverflow} px sideways`);
+  }
   await m.screenshot({ path: SHOTS + "/09-mobile-product.png", fullPage: true });
 
   log("\nERRORS:", errors.length ? errors : "none");
