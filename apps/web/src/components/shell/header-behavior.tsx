@@ -18,9 +18,13 @@ const KEEP_NEAR_TOP = 160;
  * - When the header is taller than a quarter of the screen (200 % text, a
  *   phone held sideways) it stops sticking (`data-unstuck`) and scrolls away
  *   with the page, so it can never sit over the control that has focus.
- * - It hides while the page scrolls down and comes back on the way up or as
- *   soon as anything inside it takes focus (§7); under reduced motion it
- *   moves without animation (the transition is off in its classes).
+ * - It hides while the page scrolls down and comes back on the way up (§7);
+ *   under reduced motion it moves without animation (the transition is off
+ *   in its classes). When focus lands inside it, above it (the skip link,
+ *   the language offer) or anywhere near the top of the page, it comes back
+ *   at once, without the slide: a hidden header still sits over the rows
+ *   above it while it slides back, and the control that has focus must
+ *   never be under it (WCAG 2.4.11).
  * - Marks the root `data-shell-ready` once the script runs (globals.css then
  *   reads the closed header from the root, see closed-header.tsx).
  */
@@ -53,19 +57,34 @@ export function HeaderBehavior({ headerId }: { headerId: string }) {
       else if (now < last - 4 || now <= KEEP_NEAR_TOP) header.removeAttribute("data-hidden");
       last = now;
     };
-    const onFocusIn = () => header.removeAttribute("data-hidden");
+    // Shows the header where it belongs now, skipping the slide.
+    const showAtOnce = () => {
+      if (!header.hasAttribute("data-hidden")) return;
+      header.style.transition = "none";
+      header.removeAttribute("data-hidden");
+      header.getBoundingClientRect();
+      header.style.removeProperty("transition");
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      const aboveHeader = Boolean(
+        target.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      if (header.contains(target) || aboveHeader || window.scrollY <= KEEP_NEAR_TOP) showAtOnce();
+    };
 
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(header);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", onScroll, { passive: true });
-    header.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", onScroll);
-      header.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusin", onFocusIn);
       root.style.removeProperty("--yt-header-h");
       root.removeAttribute("data-header-measured");
     };

@@ -135,6 +135,7 @@ export const en: Messages<typeof es> = {
   },
   language: {
     offerOther: "Ver esta página en español",
+    offerRegion: "Page language",
     otherName: "Español",
     choiceTitle: "Language",
     choiceHint:

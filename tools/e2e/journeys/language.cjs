@@ -14,7 +14,8 @@
 //   7. The shop's frame: the delivery strip, the closed header, the header's
 //      height at 320, 390 and 1280 px, no sideways scroll at 320 px with the
 //      browser's text at 200 %, the Spanish-only account forms marked on an
-//      English page, focus never under the sticky header.
+//      English page, focus never under the sticky header (with the offer of
+//      the other language shown, through a whole page and round again).
 //   8. The delivery code is on the shopper's own order page only, in both
 //      languages; the cart with one long line fits 390 px.
 //
@@ -382,6 +383,26 @@ const get = (path, headers = {}) => fetch(WEB + path, { redirect: "manual", head
       `25 Tab stops from the top of / at 390 px: ${hidden} hidden under something`,
     );
     await page.context().close();
+
+    // With the offer of the other language above the header: real Tab presses
+    // through the whole page, back round to the top and through again never
+    // leave the focus on a control that is covered (the sticky header comes
+    // back at once when the focus returns to the top).
+    for (const [browserLocale, path] of [
+      ["en-US", "/"],
+      ["en-US", `/p/${SLUG}`],
+      ["es-CR", "/en/buscar?q=cafe"],
+    ]) {
+      const offered = await pageFor(browserLocale, 390);
+      await go(offered, path);
+      check(await frame.offerVisible(offered), `${path} (${browserLocale}): the offer is shown`);
+      const walk = await frame.focusCoveredRounds(offered);
+      check(
+        walk.rounds === 2 && walk.covered.length === 0,
+        `${path} (${browserLocale}) at 390 px: ${walk.stops} Tab presses, ${walk.rounds} rounds, covered: ${walk.covered.join("; ") || "none"}`,
+      );
+      await offered.context().close();
+    }
   }
 
   // ── 8. The delivery code, and a long cart line ────────────────────────────

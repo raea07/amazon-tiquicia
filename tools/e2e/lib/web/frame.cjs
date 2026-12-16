@@ -89,6 +89,46 @@ async function focusHiddenCount(page, stops) {
   return hidden;
 }
 
+/**
+ * Presses Tab from the top of the page through every stop, round to the top
+ * and through again (at most `limit` presses), and lists the focused controls
+ * that are covered: none of the boxes they are drawn in shows the control
+ * itself at its centre (something sits over it, or it is off the screen).
+ * Controls drawn with no size (visually hidden until focused) are skipped.
+ * Returns { stops, rounds, covered: ["A «Read this page in English» at y 0", …] }.
+ */
+async function focusCoveredRounds(page, limit = 400) {
+  const covered = [];
+  let first = null;
+  let rounds = 0;
+  let stops = 0;
+  while (stops < limit && rounds < 2) {
+    await page.keyboard.press("Tab");
+    stops += 1;
+    const seen = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return null;
+      const name = `${el.tagName} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 40)}»`;
+      const id = `${name} ${el.getAttribute("href") ?? el.getAttribute("name") ?? ""}`;
+      const boxes = [...el.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+      if (boxes.length === 0) return { id, covered: null };
+      const shows = boxes.some((r) => {
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit && (hit === el || el.contains(hit)));
+      });
+      return { id, covered: shows ? null : `${name} at y ${Math.round(boxes[0].top)}` };
+    });
+    if (!seen) continue;
+    if (first === null) first = seen.id;
+    else if (seen.id === first) rounds += 1;
+    if (seen.covered) covered.push(seen.covered);
+  }
+  return { stops, rounds, covered };
+}
+
 /** Follows the account page's language choice named `name` (data-testid language-choice). */
 const chooseAccountLanguage = (page, name) =>
   page.getByTestId("language-choice").getByRole("link", { name }).click();
@@ -161,6 +201,7 @@ module.exports = {
   searchForms,
   leaveClosedHeader,
   focusHiddenCount,
+  focusCoveredRounds,
   chooseAccountLanguage,
   deliveryCodeBlocks,
   deliveryCodeText,

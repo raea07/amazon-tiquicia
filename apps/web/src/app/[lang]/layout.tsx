@@ -65,7 +65,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <LocaleProvider locale={locale}>
           <SkipLink href={`#${MAIN_ID}`} label={words.shared.shell.skipToContent} />
           <Suspense fallback={null}>
-            <LanguageOffer locale={locale} label={words.shell.language.offerOther} />
+            <LanguageOffer
+              locale={locale}
+              label={words.shell.language.offerOther}
+              regionLabel={words.shell.language.offerRegion}
+            />
           </Suspense>
           <Header />
           <main id={MAIN_ID} className="flex-1">

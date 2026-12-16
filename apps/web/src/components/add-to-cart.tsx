@@ -3,7 +3,8 @@
 import { type ActionState, StickyBar } from "@yuntera/next-kit/client";
 import { carretaButtonClass, cx, FieldSelect, stepWithWeight } from "@yuntera/ui";
 import type { Route } from "next";
-import { type ReactNode, useActionState, useEffect, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { addToCart } from "@/app/catalogue-actions";
 import { FormResult, ShopSubmit } from "@/components/shared/forms";
 import Link from "@/components/shell/link";
@@ -116,6 +117,8 @@ export function StickyBuy({
   button: string;
 }) {
   const [shown, setShown] = useState(false);
+  const shownRef = useRef(false);
+  shownRef.current = shown;
 
   useEffect(() => {
     const box = document.getElementById(boxId);
@@ -125,7 +128,25 @@ export function StickyBuy({
       setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.bottom < 0));
     });
     observer.observe(box);
-    return () => observer.disconnect();
+    // The observer answers a frame or more after a scroll. When the keyboard
+    // moves the focus past the box, the bar is settled at once instead, and a
+    // control it would now cover is brought clear of it (WCAG 2.4.11).
+    const onFocusIn = (event: FocusEvent) => {
+      const show = box.getBoundingClientRect().bottom < 0;
+      if (show !== shownRef.current) flushSync(() => setShown(show));
+      const focused = event.target;
+      const bar = document.getElementById(`${boxId}-bar`);
+      if (!show || !bar || !(focused instanceof Element) || bar.contains(focused)) return;
+      const barTop = bar.getBoundingClientRect().top;
+      if (focused.getBoundingClientRect().bottom > barTop) {
+        focused.scrollIntoView({ block: "nearest" });
+      }
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("focusin", onFocusIn);
+    };
   }, [boxId]);
 
   useEffect(() => {

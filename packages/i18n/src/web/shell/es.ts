@@ -183,6 +183,8 @@ export const es = {
   language: {
     /** Written in the language it offers. */
     offerOther: "Read this page in English",
+    /** The name of the offer's row (a labelled region), in the page's language. */
+    offerRegion: "Idioma de la página",
     otherName: "English",
     /** The language choice of the account page (components/shell/language-choice.tsx). */
     choiceTitle: "Idioma",

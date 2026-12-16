@@ -19,13 +19,28 @@ import { LanguageSwitchLink } from "./language-link";
  * as one of the open header's parts, which the style rules of globals.css
  * hide there.
  *
+ * The row is a region named in the page's language («Idioma de la página»),
+ * so it sits in a landmark like the rest of the page. It stays out of the
+ * sticky header, so it scrolls away and never takes screen height; when focus
+ * comes back to it, the header shows at once in its place below the row
+ * (header-behavior.tsx), so the row is never covered.
+ *
  * It reads a request header, so the layout draws it inside <Suspense>.
  */
-export async function LanguageOffer({ locale, label }: { locale: ShopLocale; label: string }) {
+export async function LanguageOffer({
+  locale,
+  label,
+  regionLabel,
+}: {
+  locale: ShopLocale;
+  label: string;
+  regionLabel: string;
+}) {
   const preferred = preferredShopLocale((await headers()).get("accept-language"));
   if (preferred !== otherLocale(locale)) return null;
   return (
-    <div
+    <section
+      aria-label={regionLabel}
       className="border-b border-(--yt-rule) bg-(--yt-page)"
       data-testid="language-offer"
       data-header-part="open"
@@ -41,6 +56,6 @@ export async function LanguageOffer({ locale, label }: { locale: ShopLocale; lab
           )}
         />
       </div>
-    </div>
+    </section>
   );
 }
