@@ -27,11 +27,336 @@ const ORDER_HEADING = orderWords.order.title("YT-");
 const BY_CARD = orderWords.payment.payByCard("₡1").split("₡1")[1].trim();
 /** «Le contactaremos para recoger el producto»: the approved return's next step. */
 const WILL_CONTACT = orderWords.returns.approved.split(". ")[1].split(",")[0];
-/** The start of what a return request says once it waits for staff (core's returnRequestedText in Spanish). */
-const REQUEST_RECEIVED =
-  LOCALE === "en"
-    ? orderWords.fromCore.returnRequested("", 1, "working_days").split(".")[0]
-    : "Recibimos su solicitud";
+const { coreModule, formatDay } = require("../dates.cjs");
+
+/**
+ * The first sentence of what a return request says once it waits for staff,
+ * without its period: core's returnRequestedText passed through
+ * `orderWords.fromCore`, as the shop draws it (core-words.ts returnRequested):
+ * «Recibimos su solicitud» / «We received your request».
+ */
+function requestReceived() {
+  const { returnRequestedText, serviceTarget } = coreModule("service-times");
+  const time = serviceTarget("return", "damaged").firstResponse;
+  return orderWords.fromCore
+    .returnRequested(returnRequestedText("damaged"), time.amount, time.unit)
+    .split(".")[0];
+}
+const REQUEST_RECEIVED = requestReceived();
+
+/**
+ * The sentences packages/core writes for the shopper, in the run's language,
+ * as the shop draws them (apps/web/src/components/orders/core-words.ts and
+ * case-answers.tsx): core's Spanish passed through `orderWords.fromCore`,
+ * whose English twin writes the same facts. Journeys compare the order page
+ * with these instead of writing the Spanish sentence.
+ */
+const coreSentences = {
+  /** Why an order was cancelled: { title, body, history } (cancellationWords). */
+  cancellation(reason, paid, feeKept = null) {
+    const { cancellationWords, cancelReasonKind } = coreModule("cancellation");
+    const es = cancellationWords(reason, paid, feeKept);
+    const kind = cancelReasonKind(reason);
+    return {
+      title: orderWords.fromCore.cancelTitle(es.title, kind),
+      body: orderWords.fromCore.cancelBody(es.body, kind, paid, feeKept ?? ""),
+      history: orderWords.fromCore.cancelHistory(es.history, kind),
+    };
+  },
+  /** The reason the database stores for a cancellation it makes itself (core CANCEL_REASON). */
+  cancelReason(kind) {
+    return coreModule("cancellation").CANCEL_REASON[kind];
+  },
+  /** The line of an order whose parcels wait to go out again (awaitingNewAttemptLine). */
+  awaiting(failedAttempt) {
+    const { awaitingNewAttemptLine } = coreModule("lifecycle");
+    return orderWords.fromCore.awaiting(awaitingNewAttemptLine(failedAttempt), failedAttempt);
+  },
+  /** When a shopper's case is resolved by, its day already formatted (myCaseDueText). */
+  caseDue(kind, day) {
+    return coreModule("complaints").myCaseDueText(kind, day, LOCALE);
+  },
+  /** A case's kind as its card names it: «Devolución» / «Return» (myCaseKind). */
+  caseKind(kind) {
+    return coreModule("complaints").myCaseKind(kind, LOCALE);
+  },
+  /**
+   * What the complaint form says once a complaint is filed
+   * (complaintFiledText), read from `said`: { reference, answerBy, sentence }
+   * when `said` holds that whole sentence for a reference of 8 capitals or
+   * digits, or null.
+   */
+  complaintFiled(said) {
+    const { complaintFiledText } = coreModule("complaints");
+    const pattern = literalPattern(
+      complaintFiledText({ reference: "\u0001", answerBy: "\u0002" }, LOCALE),
+    )
+      .replace("\u0001", "([0-9A-F]{8})")
+      .replace("\u0002", "(.+?)");
+    const match = new RegExp(pattern).exec(said);
+    return match ? { reference: match[1], answerBy: match[2], sentence: match[0] } : null;
+  },
+  /**
+   * The words of complaintFiledText right around its answer day: the four
+   * words before it («a más tardar el» / «you in writing by») and what follows
+   * it up to the comma or the period ("" / «at the latest»).
+   */
+  complaintAnswerDay() {
+    const { complaintFiledText } = coreModule("complaints");
+    const sentence = complaintFiledText({ reference: "X", answerBy: "\u0002" }, LOCALE);
+    const [head, tail] = sentence.split("\u0002");
+    return {
+      before: head.trim().split(" ").slice(-4).join(" "),
+      after: tail.split(/[,.]/)[0].trim(),
+    };
+  },
+  /** What the complaint form promises, as the shop draws it (core-words.ts complaintPromise). */
+  complaintPromise() {
+    const { COMPLAINT_PROMISE, serviceTarget } = coreModule("service-times");
+    const target = serviceTarget("complaint", "*");
+    return orderWords.fromCore.complaintPromise(
+      COMPLAINT_PROMISE,
+      target.firstResponse.amount,
+      target.firstResponse.unit,
+      target.resolution.amount,
+      target.resolution.unit,
+    );
+  },
+  /** The service hours Ayuda states (core serviceHoursText), in the run's language. */
+  /**
+   * Why the delivery fee stays charged after an attempt at the door, for the
+   * fee already written as money (deliveryFeeKeptLine): «El envío (₡1 500) no
+   * se devuelve porque fuimos a entregarlo a su dirección.».
+   */
+  feeKept(fee) {
+    const { deliveryFeeKeptLine } = coreModule("lifecycle");
+    const es = deliveryFeeKeptLine({
+      shipments: [{ status: "returned", attempt_count: 1 }],
+      shippingMinor: 1,
+      paid: true,
+      fee,
+    });
+    return orderWords.fromCore.feeKept(es, fee);
+  },
+  /**
+   * The start of the cancellation notice's promise of ALL the money back,
+   * up to the first word where it differs from the promise of the products'
+   * money only: «Le devolvemos lo que pagó por el» / «We will refund what you
+   * paid the». A notice that keeps the fee never says it.
+   */
+  allMoneyBack(reason) {
+    const all = coreSentences.cancellation(reason, true).body.split(" ");
+    const products = coreSentences.cancellation(reason, true, "\u0000").body.split(" ");
+    let i = 0;
+    while (i < all.length && all[i] === products[i]) i += 1;
+    const start = all.slice(0, i).join(" ").lastIndexOf(". ");
+    return all
+      .slice(0, i + 1)
+      .join(" ")
+      .slice(start + 2);
+  },
+  serviceHours() {
+    return coreModule("service-times").serviceHoursText(undefined, { locale: LOCALE });
+  },
+  /**
+   * What a case card says with no written answer (myCaseNoAnswerText), for
+   * the item and the day of the decision already formatted.
+   */
+  caseNoAnswer(item, decisionDay) {
+    return coreModule("complaints").myCaseNoAnswerText(item, decisionDay, LOCALE);
+  },
+};
+
+/** A string as a regular expression that matches it literally. */
+const literalPattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A sentence with one amount in colones, as a pattern: `amountPattern(
+ * orderWords.payment.due)` matches «Falta el pago de ₡12 500» / «Payment of
+ * ₡12 500 due», whatever the amount.
+ */
+const amountPattern = (form) =>
+  new RegExp(
+    literalPattern(form("\u0000")).replace("\u0000", "₡[0-9](?:[0-9 \u00a0\u202f]*[0-9])?"),
+  );
+
+/**
+ * One case card of «Sus consultas sobre este pedido» (the text of
+ * orderCasesText): the card of `kind` («Devolución 1A2B3C4D …») up to the
+ * next card, each card starting with its kind's word (core myCaseKind) and
+ * the case's 8-character reference. "" when there is none.
+ */
+function caseCard(casesText, kind) {
+  const kinds = ["complaint", "return", "report", "contact"]
+    .map((k) => literalPattern(coreSentences.caseKind(k)))
+    .join("|");
+  const own = literalPattern(coreSentences.caseKind(kind));
+  return (
+    new RegExp(`${own} [0-9A-F]{8}.*?(?= (?:${kinds}) [0-9A-F]{8}|$)`).exec(casesText)?.[0] ?? ""
+  );
+}
+
+/**
+ * The words that promise an answer, in the run's language: the words core's
+ * two answer promises to a shopper begin alike with («le respondemos» /
+ * «we will answer»: a complaint's due day, myCaseDueText, and a return's
+ * first answer, returnRequestedText), without their first word, the person
+ * («respondemos» / «will answer»), compared without capitals.
+ */
+function answerPromise() {
+  const due = coreSentences.caseDue("complaint", "\u0000").split("\u0000")[0];
+  const { returnRequestedText } = coreModule("service-times");
+  const time = coreModule("service-times").serviceTarget("return", "damaged").firstResponse;
+  const requested = orderWords.fromCore.returnRequested(
+    returnRequestedText("damaged"),
+    time.amount,
+    time.unit,
+  );
+  const second = requested.split(". ")[1].toLowerCase().split(/\s+/);
+  const first = due.toLowerCase().trim().split(/\s+/);
+  const same = [];
+  for (let i = 0; i < first.length && first[i] === second[i]; i += 1) same.push(first[i]);
+  if (same.length === 0) throw new Error(`no shared answer promise in «${due}» and «${requested}»`);
+  if (same.length < 2) throw new Error(`no answer promise after its person in «${due}»`);
+  return same.slice(1).join(" ");
+}
+
+/**
+ * The words of an order coming back that promise money back, in the run's
+ * language: the words after the last comma of the order page's promise,
+ * before its amount (condition.backMoney: «le devolvemos» / «we will
+ * refund»), compared without capitals.
+ */
+function refundPromise() {
+  const lead = orderWords.condition.backMoney("\u0000", false).split("\u0000")[0];
+  return lead
+    .slice(lead.lastIndexOf(",") + 1)
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * The words the list's line of an order being cancelled adds when money
+ * comes back, that the same line for an unpaid order lacks (condition
+ * listLine: «entonces», «devolvemos», «dinero» / «then», «we», «refund»,
+ * «your», «money»), without capitals.
+ */
+function listRefundWords() {
+  const words = (line) =>
+    line
+      .toLowerCase()
+      .split(/[^\p{L}]+/u)
+      .filter(Boolean);
+  const unpaid = new Set(words(orderWords.condition.listLine(true, false)));
+  return [...new Set(words(orderWords.condition.listLine(true, true)))].filter(
+    (word) => !unpaid.has(word),
+  );
+}
+
+/**
+ * The verb of the promise of money back that an order being cancelled adds
+ * to its list line: the longest of listRefundWords() that refundPromise()
+ * also says («devolvemos» / «refund»), for a check that it appears nowhere,
+ * not even inside a longer word, without capitals.
+ */
+function refundWord() {
+  const promise = refundPromise().split(/\s+/);
+  const shared = listRefundWords().filter((word) => promise.includes(word));
+  if (shared.length === 0) throw new Error(`no refund verb in «${refundPromise()}»`);
+  return shared.reduce((longest, word) => (word.length > longest.length ? word : longest));
+}
+
+/**
+ * How the order page's arrival between two days begins, up to the word that
+ * tells it from the arrival on one day (tracking.arrivesBetween against
+ * tracking.arrives): «Llega entre» / «Arrives between».
+ */
+function arrivesBetweenLead() {
+  const words = (sentence) => sentence.split("\u0000")[0].trim().split(" ");
+  const one = words(orderWords.tracking.arrives("\u0000"));
+  const two = words(orderWords.tracking.arrivesBetween("\u0000", "\u0001"));
+  let same = 0;
+  while (same < two.length && two[same] === one[same]) same += 1;
+  return two.slice(0, same + 1).join(" ");
+}
+
+/** Whether `text` has any of `words` as a whole word, without capitals. */
+function hasAnyWord(text, words) {
+  const own = new Set(text.toLowerCase().split(/[^\p{L}]+/u));
+  return words.some((word) => own.has(word));
+}
+
+/**
+ * What the order page's promise adds when the delivery fee comes back too
+ * (condition.backMoney with the fee against without it), without the commas
+ * around it: «el envío incluido» / «delivery included».
+ */
+function feeIncluded() {
+  const withFee = orderWords.condition.backMoney("\u0000", true);
+  const without = orderWords.condition.backMoney("\u0000", false);
+  let start = 0;
+  while (withFee[start] === without[start]) start += 1;
+  let end = 0;
+  while (withFee.at(-1 - end) === without.at(-1 - end)) end += 1;
+  return withFee.slice(start, withFee.length - end).replace(/^[\s,]+|[\s,]+$/g, "");
+}
+
+/**
+ * What core says of an order whose parcels came back («Cancelamos su pedido
+ * porque los paquetes regresaron sin entregarse», «Cancelado: los paquetes
+ * regresaron sin entregarse»): the end its title and its history line share,
+ * without its subject, the first two words («regresaron sin entregarse» /
+ * «came back without being delivered»), without capitals.
+ */
+function cameBackWords() {
+  const back = coreSentences.cancellation(coreSentences.cancelReason("returned"), true);
+  const title = back.title.toLowerCase().split(" ");
+  const history = back.history.toLowerCase().split(" ");
+  const shared = [];
+  while (title.length && title.at(-1) === history.at(-1)) {
+    shared.unshift(title.pop());
+    history.pop();
+  }
+  if (shared.length < 3) throw new Error(`no shared words after a subject in «${back.title}»`);
+  return shared.slice(2).join(" ");
+}
+
+/**
+ * The words the not-found answers of an order and of a document begin alike
+ * with («No encontramos ese» / «We could not find that»).
+ */
+function notFoundLead() {
+  const order = orderWords.notFound.orderTitle.split(" ");
+  const document = orderWords.notFound.documentTitle.split(" ");
+  const same = [];
+  for (let i = 0; i < order.length && order[i] === document[i]; i += 1) same.push(order[i]);
+  return same.join(" ");
+}
+
+/**
+ * Pieces of the order page's sentences about Yuntera's own document
+ * (orderWords.invoices), for checks that a sentence is NOT said:
+ *   promise  the words that open the promise of a document («Le emitiremos» /
+ *            «We will issue»: onPayment up to the document)
+ *   soonEnd  how the sentence of a document on its way ends, after what it
+ *            shares with the sentence of one not set up yet («estará aquí en
+ *            unos minutos» / «will be here in a few minutes»)
+ */
+function invoicePieces() {
+  const mark = "\u0000";
+  const words = orderWords.invoices;
+  const soon = words.soon(mark).split(mark)[1].trim().split(" ");
+  const notReady = words.notReady(mark, true).split(mark)[1].trim().split(" ");
+  let shared = 0;
+  while (shared < soon.length && soon[shared] === notReady[shared]) shared += 1;
+  return {
+    promise: words.onPayment(mark).split(mark)[0].trim(),
+    soonEnd: soon.slice(shared).join(" ").replace(/\.$/, ""),
+  };
+}
+
+/** A day as the shop writes it in the run's language (core formatDay). */
+const shopDay = (value, options) => formatDay(value, { ...options, locale: LOCALE });
 
 /** Waits for an order page after checkout and returns its heading. */
 async function waitForOrderPage(page) {
@@ -354,6 +679,10 @@ const firstRefund = (page) => text(testid(page, "refund").first());
 const orderSummary = (page) =>
   text(main(page).getByRole("region", { name: orderWords.summary.title, exact: true }));
 
+/** The order page's «Paquetes» section (each parcel, its stamp and its line), as one line. */
+const orderParcels = (page) =>
+  text(main(page).getByRole("region", { name: orderWords.packages.title, exact: true }));
+
 /** From an order's page, «Presentar un reclamo», and waits for the form. */
 async function startComplaintFromOrder(page) {
   await claimLink(page).click();
@@ -417,6 +746,21 @@ async function orderNotFoundAnswer(page) {
 module.exports = {
   orderNotFoundAnswer,
   orderWords,
+  coreSentences,
+  shopDay,
+  caseCard,
+  amountPattern,
+  refundPromise,
+  cameBackWords,
+  listRefundWords,
+  refundWord,
+  arrivesBetweenLead,
+  hasAnyWord,
+  feeIncluded,
+  answerPromise,
+  notFoundLead,
+  invoicePieces,
+  requestReceived,
   waitForOrderPage,
   paymentDue,
   simulatePayment,
@@ -472,6 +816,7 @@ module.exports = {
   cancelPaidOrder,
   firstRefund,
   orderSummary,
+  orderParcels,
   startComplaintFromOrder,
   openComplaintForm,
   complaintOrderNumber,

@@ -79,7 +79,7 @@ export const integrityErrors = {
   order_not_returnable: {
     "es-CR":
       "Este pedido no tiene nada que devolver: no se ha pagado, o ya se canceló o se reembolsó.",
-    en: "There is nothing to return on this order: it has not been paid, or it was already cancelled or refunded.",
+    en: "There is nothing to return on this order: it has not been paid, or it was already canceled or refunded.",
   },
   withdraw_before_delivery: {
     "es-CR":

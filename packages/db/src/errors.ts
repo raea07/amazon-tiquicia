@@ -58,7 +58,7 @@ const CORE_MESSAGES = {
   },
   zone_not_found: {
     "es-CR": "No reconocemos esa zona de entrega.",
-    en: "We do not recognise that delivery area.",
+    en: "We do not recognize that delivery area.",
   },
   cod_not_available: {
     "es-CR":
@@ -113,7 +113,7 @@ const CORE_MESSAGES = {
   too_late_to_cancel: {
     "es-CR":
       "El pedido ya se está preparando y no se puede cancelar desde aquí. Escríbanos y le ayudamos; después de recibirlo también puede devolverlo.",
-    en: "The order is already being prepared and cannot be cancelled here. Contact us and we will help; you can also return it after it arrives.",
+    en: "The order is already being prepared and cannot be canceled here. Contact us and we will help; you can also return it after it arrives.",
   },
   invalid_order_transition: {
     "es-CR": "El pedido no puede pasar a ese estado desde donde está.",
@@ -155,7 +155,7 @@ const CORE_MESSAGES = {
   },
   contact_required: {
     "es-CR": "Déjenos un correo para poder responderle.",
-    en: "Leave us an e-mail address so we can reply.",
+    en: "Leave us an email address so we can reply.",
   },
   review_not_found: {
     "es-CR": "No encontramos esa reseña.",

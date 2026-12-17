@@ -17,7 +17,9 @@
 //
 // Every call names its viewer ("shopper" | "seller" | "staff" | "driver" |
 // "warehouse"): §4.3 gives some states a different word for each, so a call
-// without one throws.
+// without one throws. The words are Spanish unless the call names another
+// `locale` ("en"): the shop's journeys ask for their run's language through
+// `shopWord` in web/shell.cjs; the other apps are Spanish only.
 
 /** The file of core's status words. */
 const CORE_PATH = `${__dirname}/../../../packages/core/src/status-words.ts`;
@@ -43,6 +45,40 @@ const SCREEN_ONLY = {
   },
 };
 
+/**
+ * Where the shop draws each SCREEN_ONLY word, in packages/i18n web/orders:
+ * kind → value → key path. An English run reads the word there in English;
+ * check-words.cjs checks that the Spanish word above is the one at that path.
+ */
+const SCREEN_ONLY_SOURCE = {
+  order_summary: {
+    rescheduled: "condition.rescheduled",
+    cancelling: "condition.cancelling",
+  },
+  shopper_refund: {
+    pending: "money.refundOnItsWay",
+    succeeded: "money.refundDone",
+  },
+};
+
+const I18N_ORDERS = `${__dirname}/../../../packages/i18n/src/web/orders`;
+let orderWords;
+/** The shop's order words in a language ("es" | "en"), loaded once. */
+function shopOrderWords(locale) {
+  orderWords ??= {
+    es: require(`${I18N_ORDERS}/es.ts`).es,
+    en: require(`${I18N_ORDERS}/en.ts`).en,
+  };
+  return orderWords[locale];
+}
+
+/** The SCREEN_ONLY word at its source in packages/i18n, in a language. */
+function screenOnlySource(kind, value, locale) {
+  const key = SCREEN_ONLY_SOURCE[kind]?.[value];
+  if (!key) return undefined;
+  return key.split(".").reduce((at, part) => at?.[part], shopOrderWords(locale));
+}
+
 const pick = (entry, viewer) =>
   typeof entry === "object" && entry !== null ? (entry[viewer] ?? entry._) : entry;
 
@@ -67,7 +103,12 @@ function statusWord(kind, value, options = {}) {
     const { sign, word } = fromCore.statusWord(kind, value, { locale: "es", ...options });
     return { sign, word };
   }
-  const word = pick(SCREEN_ONLY[kind]?.[value], viewer);
+  // SCREEN_ONLY words are the shop's (the shopper's viewer); in another
+  // language than Spanish they are read where the shop draws them.
+  const word =
+    options.locale && options.locale !== "es" && pick(SCREEN_ONLY[kind]?.[value], viewer)
+      ? screenOnlySource(kind, value, options.locale)
+      : pick(SCREEN_ONLY[kind]?.[value], viewer);
   if (typeof word !== "string") {
     throw new Error(`no status word for ${kind}.${value} (${viewer}) in tools/e2e/lib/words.cjs`);
   }
@@ -99,4 +140,13 @@ function allWords() {
   return [...out];
 }
 
-module.exports = { statusWord, word, allWords, loadCore, SCREEN_ONLY, VIEWERS };
+module.exports = {
+  statusWord,
+  word,
+  allWords,
+  loadCore,
+  SCREEN_ONLY,
+  SCREEN_ONLY_SOURCE,
+  screenOnlySource,
+  VIEWERS,
+};

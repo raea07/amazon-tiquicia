@@ -22,6 +22,9 @@ const web = require("../lib/web.cjs");
 const ops = require("../lib/ops.cjs");
 const { word } = require("../lib/words.cjs");
 const kit = require("../lib/kit.cjs");
+// The shop's words about a payment and the money of an order, in the run's language.
+const PAYMENT = web.orderWords.payment;
+const MONEY = web.orderWords.summary;
 const SHOTS = process.env.E2E_SHOTS || require("node:os").tmpdir();
 const WEB = web.BASE;
 const FAKE_PAY = process.env.FAKE_PAY_URL || "http://127.0.0.1:54324";
@@ -114,7 +117,10 @@ async function until(what, fn, seconds = 40) {
 
   // ── 1. Card with the bank's extra step ──────────────────────────────────
   const card = await buy(shop, "card");
-  check((await web.pageText(shop)).includes("Falta el pago"), `${card}: waiting for payment`);
+  check(
+    web.amountPattern(PAYMENT.due).test(await web.pageText(shop)),
+    `${card}: waiting for payment`,
+  );
   check(!(await web.simulationOffered(shop)), "no simulation button outside sandbox");
   await shop.screenshot({ path: `${SHOTS}/p01-card-start.png`, fullPage: true });
   await web.payByCard(shop, FAKE_PAY);
@@ -124,7 +130,7 @@ async function until(what, fn, seconds = 40) {
   await shop.screenshot({ path: `${SHOTS}/p03-3ds.png`, fullPage: true });
   await web.gatewayPass3ds(shop);
   await shop.waitForURL(
-    (u) => u.href.startsWith(WEB) && new URL(u).pathname === `/pedidos/${card}`,
+    (u) => u.href.startsWith(WEB) && web.plainPath(u.href) === `/pedidos/${card}`,
   );
   check(
     new URL(shop.url()).searchParams.get("pago") === "retorno",
@@ -140,7 +146,7 @@ async function until(what, fn, seconds = 40) {
   await web.payByCard(shop, FAKE_PAY);
   await web.gatewayDecline(shop);
   await shop.waitForURL(
-    (u) => u.href.startsWith(WEB) && new URL(u).pathname === `/pedidos/${declined}`,
+    (u) => u.href.startsWith(WEB) && web.plainPath(u.href) === `/pedidos/${declined}`,
   );
   await until("the decline to show", async () => {
     await fresh(shop);
@@ -148,7 +154,7 @@ async function until(what, fn, seconds = 40) {
   });
   const declinedText = await web.pageText(shop);
   check(
-    declinedText.includes("No se le cobró nada"),
+    declinedText.includes(PAYMENT.notCharged),
     `the shopper knows nothing was charged: ${declinedText.slice(0, 300)}`,
   );
   await shop.screenshot({ path: `${SHOTS}/p05-declined.png`, fullPage: true });
@@ -168,7 +174,7 @@ async function until(what, fn, seconds = 40) {
   });
   const outageText = await web.pageText(shop);
   check(
-    outageText.includes("No se le cobró nada") && outageText.includes("Le quedan 4 intentos"),
+    outageText.includes(PAYMENT.gatewayProblem) && outageText.includes(PAYMENT.attemptsLeft(4)),
     `the shopper knows nothing was charged, and may try again: ${outageText.slice(0, 300)}`,
   );
   await shop.screenshot({ path: `${SHOTS}/p05b-gateway-down.png`, fullPage: true });
@@ -192,7 +198,7 @@ async function until(what, fn, seconds = 40) {
   );
   await web.fillSinpe(sinpePhone, { kind: "national", number: "1-1393-1919", phone: "2222-1234" });
   await web.askSinpeDetails(sinpePhone);
-  check(/celular con SINPE/.test(await web.firstAlert(sinpePhone)), "a landline is refused");
+  check((await web.firstAlert(sinpePhone)).includes(PAYMENT.errors.phone), "a landline is refused");
   const keptSinpe = await web.sinpeTyped(sinpePhone);
   check(keptSinpe.number === "1-1393-1919", "the form keeps what was typed");
   check(keptSinpe.kind === "national", "and the choice");
@@ -257,10 +263,10 @@ async function until(what, fn, seconds = 40) {
   await web.openOrder(shop, card);
   await web.cancelPaidOrder(shop);
   await fresh(shop);
-  const onItsWay = word("shopper_refund", "pending", { viewer: "shopper" });
-  const completed = word("shopper_refund", "succeeded", { viewer: "shopper" });
+  const onItsWay = web.shopWord("shopper_refund", "pending", { viewer: "shopper" });
+  const completed = web.shopWord("shopper_refund", "succeeded", { viewer: "shopper" });
   check((await web.firstRefund(shop)).includes(onItsWay), "the refund is shown on its way");
-  check((await web.pageText(shop)).includes("reembolso en camino"), "and the payment says so");
+  check((await web.pageText(shop)).includes(MONEY.refundOnItsWay), "and the payment says so");
   // The worker sends it; the gateway accepts it and holds it.
   const sentRefund = await until("the refund to reach the gateway", async () => {
     const s = await fakeState();
@@ -295,7 +301,7 @@ async function until(what, fn, seconds = 40) {
   // may land between them, so read a page made wholly after it.
   await fresh(shop);
   const after = await web.orderSummary(shop);
-  check(after.includes("reembolsado"), `the payment shows refunded: ${after}`);
+  check(after.includes(MONEY.refunded), `the payment shows refunded: ${after}`);
   await shop.screenshot({ path: `${SHOTS}/p10-refund-completed.png`, fullPage: true });
 
   // ── 6. Finance's pages on a phone ────────────────────────────────────────

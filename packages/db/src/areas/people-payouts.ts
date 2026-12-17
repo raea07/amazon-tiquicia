@@ -313,7 +313,7 @@ export const errors = {
   account_not_found: {
     "es-CR":
       "No hay ninguna cuenta con ese correo. La persona debe crear su cuenta primero, con ese mismo correo.",
-    en: "There is no account with that e-mail. The person must create their account first, with that same e-mail.",
+    en: "There is no account with that email. The person must create their account first, with that same email.",
   },
   staff_not_found: {
     "es-CR": "Esa persona no forma parte del personal.",
@@ -352,7 +352,7 @@ export const errors = {
   invalid_driver_documents: {
     "es-CR":
       "Revise los documentos: la clase de licencia y las fechas de vencimiento de la licencia, la revisión técnica y el seguro.",
-    en: "Check the documents: the licence class and the expiry dates of the licence, the technical inspection and the insurance.",
+    en: "Check the documents: the license class and the expiration dates of the license, the technical inspection and the insurance.",
   },
   invalid_warehouse_role: {
     "es-CR": "Elija el puesto: auxiliar o líder de bodega.",

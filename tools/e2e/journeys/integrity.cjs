@@ -183,10 +183,9 @@ async function as(email) {
   await web.openOrder(s, delivered.order_number);
   const next = await web.returnNextStep(s);
   log("shopper's order page says:", next.slice(0, 220));
-  check(
-    /cuando llegue a nuestra bodega le reembolsamos/.test(next),
-    "the refund waits for the product",
-  );
+  // The approved return's whole sentence, which ends «… cuando llegue a
+  // nuestra bodega le reembolsamos por el mismo medio de pago.».
+  check(next.includes(web.orderWords.returns.approved), "the refund waits for the product");
   await s.screenshot({ path: SHOTS + "/i1b-return-next-step.png", fullPage: true });
   await shop.close();
 
@@ -259,7 +258,12 @@ async function as(email) {
   log("shopper reads the new code:", shown === after.delivery_pin);
   check(shown === after.delivery_pin, "the shopper's page shows the new code");
   check(
-    (await web.mainText(w)).includes("Le dimos un código de entrega nuevo"),
+    (await web.mainText(w)).includes(
+      // The database's note, as the order page shows it in the run's language.
+      web.orderWords.history.databaseNote(
+        "Le dimos un código de entrega nuevo; lo encuentra en este pedido.",
+      ),
+    ),
     "and is told why it changed",
   );
   log("shopper page overflow px:", await kit.overflowPx(w));

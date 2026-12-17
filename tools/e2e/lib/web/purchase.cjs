@@ -202,7 +202,23 @@ async function checkoutSignedOutAndPay(page, email, method) {
   return mainText(page);
 }
 
+/**
+ * The words the cart's arrival on one day and between two days begin alike
+ * with (purchaseWords.arrives and arrivesBetween): «Llega» / «Arrives», for a
+ * check that no arrival day is said at all.
+ */
+function arrivalLead() {
+  const lead = (sentence) => sentence.split("\u0000")[0].trim().split(" ");
+  const one = lead(words.arrives("\u0000"));
+  const two = lead(words.arrivesBetween("\u0000", "\u0001"));
+  const same = [];
+  for (let i = 0; i < one.length && one[i] === two[i]; i += 1) same.push(one[i]);
+  if (same.length === 0) throw new Error(`no shared start in «${one.join(" ")}»`);
+  return same.join(" ");
+}
+
 module.exports = {
+  arrivalLead,
   // The purchase pages' words in the run's language, for journey lines that compare them.
   purchaseWords: words,
   cartSummary,

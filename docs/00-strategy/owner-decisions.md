@@ -77,7 +77,7 @@ Built while unanswered (16 December 2026): option A on the shop website: `₡25 
 
 Waits on it: the English work and the English columns of the marketing pieces (American until answered).
 
-Built while unanswered (16 December 2026): option A on the shop website (American spelling). The database's error messages keep their earlier spelling.
+Built while unanswered (16 December 2026): option A on the shop website and in the database's error messages (American spelling).
 
 ---
 

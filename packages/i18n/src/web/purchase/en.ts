@@ -83,7 +83,7 @@ export const en: Messages<typeof es> = {
         "Nothing in your cart can be bought right now. Switch each product to another shop's offer, if there is one, or remove it; then we show you the total and the delivery date.",
     },
   },
-  arrives: (day) => `Arrives ${day}`,
+  arrives: (day) => `Arrives on ${day}`,
   arrivesBetween: (first, last) => `Arrives between ${first} and ${last}`,
   checkout: {
     fixOne: "Please check 1 detail to continue",
@@ -179,7 +179,7 @@ export const en: Messages<typeof es> = {
       free: "Free",
       total: "Total to pay",
       tax: (amount) => `Final price in colones. Includes ${amount} of VAT.`,
-      arrivesIn: (day, district) => `Arrives ${day} in ${district}.`,
+      arrivesIn: (day, district) => `Arrives on ${day} in ${district}.`,
       editCart: "Edit cart",
     },
   },

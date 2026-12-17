@@ -134,7 +134,7 @@ export const errors = {
   account_has_pending_refund: {
     "es-CR":
       "Tiene un reembolso de un pedido cancelado que todavía no llega. Cuando se complete podrá eliminar la cuenta.",
-    en: "A refund for a cancelled order has not reached you yet. Once it is complete you can delete the account.",
+    en: "A refund for a canceled order has not reached you yet. Once it is complete you can delete the account.",
   },
   account_runs_open_shop: {
     "es-CR":
@@ -173,20 +173,20 @@ export const errors = {
 export const authErrors = {
   invalid_credentials: {
     "es-CR": "El correo o la contraseña no coinciden.",
-    en: "The e-mail or password does not match.",
+    en: "The email or password does not match.",
   },
   email_not_confirmed: {
     "es-CR":
       "Todavía no ha confirmado su correo. Abra el enlace o escriba el código que le enviamos.",
-    en: "You have not confirmed your e-mail yet. Open the link or enter the code we sent you.",
+    en: "You have not confirmed your email yet. Open the link or enter the code we sent you.",
   },
   user_already_exists: {
     "es-CR": "Ya existe una cuenta con ese correo. Inicie sesión o recupere su contraseña.",
-    en: "An account with that e-mail already exists. Sign in or reset your password.",
+    en: "An account with that email already exists. Sign in or reset your password.",
   },
   email_exists: {
     "es-CR": "Ese correo ya pertenece a otra cuenta.",
-    en: "That e-mail already belongs to another account.",
+    en: "That email already belongs to another account.",
   },
   weak_password: {
     "es-CR":
@@ -200,11 +200,11 @@ export const authErrors = {
   otp_expired: {
     "es-CR":
       "El enlace o el código no sirvió. Si escribió el código, revíselo y escríbalo de nuevo. Si pasó una hora o ya lo usó en otro aparato, pida un correo nuevo.",
-    en: "The link or code did not work. If you typed the code, check it and enter it again. If an hour has passed or you already used it on another device, ask for a new e-mail.",
+    en: "The link or code did not work. If you typed the code, check it and enter it again. If an hour has passed or you already used it on another device, ask for a new email.",
   },
   over_email_send_rate_limit: {
     "es-CR": "Ya le enviamos un correo hace poco. Espere un momento antes de pedir otro.",
-    en: "We sent you an e-mail a moment ago. Wait a little before asking for another.",
+    en: "We sent you an email a moment ago. Wait a little before asking for another.",
   },
   over_request_rate_limit: {
     "es-CR": "Hubo demasiados intentos seguidos. Espere unos minutos y vuelva a intentarlo.",
@@ -308,7 +308,7 @@ export const authErrors = {
   },
   email_address_not_authorized: {
     "es-CR": "No pudimos enviar el correo a esa dirección. Escríbanos para ayudarle.",
-    en: "We could not send the e-mail to that address. Contact us and we will help.",
+    en: "We could not send the email to that address. Contact us and we will help.",
   },
 } as const satisfies Messages;
 
@@ -352,7 +352,7 @@ export function authErrorMessage(
     if (seconds !== null) {
       return locale === "es-CR"
         ? `Ya le enviamos un correo hace poco. Puede pedir otro en ${waitText(seconds, locale)}.`
-        : `We sent you an e-mail a moment ago. You can ask for another in ${waitText(seconds, locale)}.`;
+        : `We sent you an email a moment ago. You can ask for another in ${waitText(seconds, locale)}.`;
     }
   }
   return text;

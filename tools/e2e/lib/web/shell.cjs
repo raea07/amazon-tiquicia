@@ -21,6 +21,7 @@ const {
   alertText,
   hydrated,
 } = require("../kit.cjs");
+const { word } = require("../words.cjs");
 
 const BASE = process.env.WEB_URL || "http://127.0.0.1:3000";
 
@@ -49,6 +50,33 @@ const SHARED_WORDS = {
 };
 /** The shell's words in the run's language: `shellWords.header.cart`. */
 const shellWords = SHELL_WORDS[LOCALE];
+
+/**
+ * A status word as the shop shows it, in the run's language (core's
+ * status-words.ts, and the shop's own words of tools/e2e/lib/words.cjs
+ * SCREEN_ONLY): `shopWord("order_status", "shipped", { viewer: "shopper" })`.
+ * For the other apps, which are Spanish only, journeys keep `word`.
+ */
+const shopWord = (kind, value, options) => word(kind, value, { ...options, locale: LOCALE });
+
+/**
+ * Reads a sentence the shop builds from a word function with days in it
+ * (`purchaseWords.arrives`, `catalogueWords.product.arrivesOn`…): tries each
+ * form in turn and returns { form, days } for the first whose whole sentence
+ * it is (form: the index among `forms`, days: what stands in each argument),
+ * or null when it is none of them.
+ */
+function daysOf(sentence, ...forms) {
+  const marks = ["\u0001", "\u0002", "\u0003"];
+  const literal = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const [index, form] of forms.entries()) {
+    let pattern = literal(form(...marks.slice(0, form.length)));
+    for (const mark of marks) pattern = pattern.replace(mark, "(.+?)");
+    const match = new RegExp(`^${pattern}$`).exec(sentence);
+    if (match) return { form: index, days: match.slice(1) };
+  }
+  return null;
+}
 
 /** A shop address in the run's language: `localPath("/pagar")` → "/en/pagar" in English. */
 const localPath = (path) => localePath(LOCALE, path);
@@ -225,6 +253,8 @@ module.exports = {
   PASSWORD,
   LOCALE,
   shellWords,
+  shopWord,
+  daysOf,
   localPath,
   plainPath,
   checkShellLanguage,

@@ -66,6 +66,14 @@ const DESCRIPTION =
     const page = await phone.newPage();
     watch(page);
     await page.goto(url, { waitUntil: "networkidle" });
+    if (url.startsWith(WEB)) {
+      // A shop page is measured in the run's language, not at its Spanish address.
+      const shown = new URL(page.url()).pathname;
+      check(
+        web.localPath(web.plainPath(page.url())) === shown,
+        `the shop page measured at 390 px is in the run's language (${shown})`,
+      );
+    }
     const px = await overflow(page);
     log(`390 px ${new URL(url).pathname}: overflow ${px} px`);
     check(px <= 0, `${new URL(url).pathname} scrolls sideways on a phone (${px} px)`);
@@ -161,20 +169,20 @@ const DESCRIPTION =
   const buyBox = (await web.productSummary(shopper)).buyBox;
   log("buy box:", buyBox.slice(0, 200));
   check(
-    buyBox.includes("Vendido por Ferretería El Higuerón"),
+    buyBox.includes(`${web.catalogueWords.product.soldBy} Ferretería El Higuerón`),
     "the cheaper offer in stock is not first",
   );
   const others = await web.otherOffersText(shopper);
   log("other offers:", others.slice(0, 220));
   check(others.includes("Tienda Sendero"), "the creator's offer is not listed");
   await shopper.screenshot({ path: SHOTS + "/sl2-product-two-offers.png", fullPage: true });
-  await onPhone(null, WEB + BOTTLE, "sl2b-product-two-offers-390.png");
+  await onPhone(null, WEB + web.localPath(BOTTLE), "sl2b-product-two-offers-390.png");
   await web.addToCart(shopper);
   await web.open(shopper, "/carrito");
   const cart = await web.firstCartLine(shopper);
   log("cart line:", cart.slice(0, 160));
   check(
-    cart.includes("Vendido por Ferretería El Higuerón"),
+    cart.includes(web.purchaseWords.cart.soldBy("Ferretería El Higuerón")),
     "the cart does not name the shop chosen",
   );
   const order = await web.checkoutSignedOutAndPay(
@@ -201,31 +209,41 @@ const DESCRIPTION =
   await web.open(visitor, "/carrito");
   const soldOut = await web.firstCartLine(visitor);
   log("sold-out line:", soldOut.slice(0, 220));
+  const unavailable = web.purchaseWords.cart.unavailable;
   check(
-    soldOut.includes("La oferta de Ferretería El Higuerón se agotó") &&
-      soldOut.includes("Tienda Sendero lo vende a"),
+    soldOut.includes(unavailable.soldOut("Ferretería El Higuerón")) &&
+      soldOut.includes(unavailable.otherSells("Tienda Sendero", "\u0000").split("\u0000")[0]),
     "the cart does not say whose offer ran out and who else sells it",
   );
-  check(!soldOut.includes("Ya no está disponible"), "the cart says the product is gone");
+  check(!soldOut.includes(unavailable.goneUnnamed), "the cart says the product is gone");
   // When the other shop's offer would arrive (084600): the date its product
   // page gives for the same district, read a moment later.
   const arrival = await web.cartAlternativeArrival(visitor);
   log("alternative arrives:", arrival);
-  check(
-    /^Llega (el|entre el) /.test(arrival),
-    "the cart does not say when the other offer arrives",
-  );
+  // The whole line is the cart's «Llega el <día>» or «Llega entre el … y el …».
+  const cartDays = web.daysOf(arrival, web.purchaseWords.arrives, web.purchaseWords.arrivesBetween);
+  check(cartDays !== null, "the cart does not say when the other offer arrives");
   await web.open(visitor, BOTTLE);
   // Tienda Sendero's offer on its product page, wherever the page lists it (for
   // up to a minute the cached page may still show the sold-out offer first).
   const pageDate = await web.shopOfferArrival(visitor, "Tienda Sendero");
+  // The same day or days in the same form as the product page's date part
+  // («el <día>» / «entre el … y el …»), each page in its own words.
+  const pageDays = web.daysOf(
+    pageDate,
+    web.catalogueWords.product.arrivesOn,
+    web.catalogueWords.product.arrivesBetween,
+  );
   check(
-    arrival === `Llega ${pageDate}`,
+    cartDays !== null &&
+      pageDays !== null &&
+      cartDays.form === pageDays.form &&
+      cartDays.days.join("|") === pageDays.days.join("|"),
     `the cart's date (${arrival}) is not the product page's (${pageDate})`,
   );
   await web.open(visitor, "/carrito");
   await visitor.screenshot({ path: SHOTS + "/sl2c-cart-sold-out.png", fullPage: true });
-  await onPhone(visitorContext, WEB + "/carrito", "sl2d-cart-sold-out-390.png");
+  await onPhone(visitorContext, WEB + web.localPath("/carrito"), "sl2d-cart-sold-out-390.png");
   await web.swapToOffer(visitor, "Tienda Sendero");
   check((await web.checkoutLinks(visitor)) === 1, "the cart cannot go on after the swap");
   log("swapped:", (await web.firstCartLine(visitor)).slice(0, 160));
@@ -331,7 +349,7 @@ const DESCRIPTION =
   check(front.products.includes("Botella"), "the shop page does not list what it sells");
   await look.page.screenshot({ path: SHOTS + "/sl6-shop-page.png", fullPage: true });
   await look.context.close();
-  await onPhone(null, WEB + "/tienda/tienda-sendero", "sl6b-shop-page-390.png");
+  await onPhone(null, WEB + web.localPath("/tienda/tienda-sendero"), "sl6b-shop-page-390.png");
   look = await visit(BOTTLE);
   check(
     (await web.offerLogos(look.page, "Tienda Sendero")) === 1,

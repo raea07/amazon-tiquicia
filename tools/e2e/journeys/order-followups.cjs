@@ -47,9 +47,23 @@ const KEY = process.env.API_KEY || "sb_publishable_local_development_only";
 const PASSWORD = process.env.SEED_PASSWORD || "yuntera-local-dev";
 const SHOPPER = "comprador3@yuntera.example";
 const log = (...a) => console.log(...a);
-// The status words these checks look for (tools/e2e/lib/words.cjs).
+// The status words these checks look for (tools/e2e/lib/words.cjs): the
+// shopper's in the run's language, staff's in Spanish (the console is Spanish).
 const byViewer = (kind, value, viewers) =>
-  Object.fromEntries(viewers.map((viewer) => [viewer, word(kind, value, { viewer })]));
+  Object.fromEntries(
+    viewers.map((viewer) => [
+      viewer,
+      viewer === "shopper" ? web.shopWord(kind, value, { viewer }) : word(kind, value, { viewer }),
+    ]),
+  );
+// The shop's words of an order, in the run's language (packages/i18n web/orders).
+const ORDER = web.orderWords;
+const BACK = ORDER.condition;
+// «Llega el» / «Llega entre»: the start of an arrival day, on the list and on the page.
+const lead = (form) => form("\u0000").split("\u0000")[0].trimEnd();
+const LIST_ARRIVES = lead(ORDER.list.arrives);
+const PAGE_ARRIVES = lead(ORDER.tracking.arrives);
+const PAGE_ARRIVES_BETWEEN = web.arrivesBetweenLead();
 const ON_ITS_WAY = byViewer("order_status", "shipped", ["shopper", "staff"]);
 const CANCELLING = byViewer("order_summary", "cancelling", ["shopper", "staff"]);
 const RESCHEDULED = byViewer("order_summary", "rescheduled", ["shopper"]);
@@ -243,17 +257,21 @@ async function packedOrder(method = "sinpe_movil") {
   await web.openOrder(shop, order);
   const waiting = await web.mainText(shop);
   check(
-    waiting.includes("Estamos cancelando su pedido") &&
-      waiting.includes(`le devolvemos ${colones(placed.total_minor)}, el envío incluido,`),
+    waiting.includes(BACK.backTitle(true)) &&
+      waiting.includes(BACK.backMoney(colones(placed.total_minor), true)),
     "the shopper's page does not say the order is being cancelled and what comes back",
   );
   check(!waiting.includes(ON_ITS_WAY.shopper), "the shopper's page says En camino");
   check(
-    !waiting.includes("Su código de entrega"),
+    !waiting.includes(ORDER.code.title),
     "the delivery code is shown for an order being cancelled",
   );
   check(
-    waiting.includes(word("order_flags", "stopped", { viewer: "shopper" })),
+    // The parcel's stamp: a parcel staff stopped in the warehouse
+    // («Detenido en la bodega», core's derived word for a recalled parcel).
+    waiting.includes(
+      web.shopWord("shipment_status", "returning", { viewer: "shopper", recalled: true }),
+    ),
     "the parcel is not described as stopped",
   );
   await shop.screenshot({ path: SHOTS + "/of3-shopper-waiting.png", fullPage: true });
@@ -283,18 +301,24 @@ async function packedOrder(method = "sinpe_movil") {
   const done = await web.mainText(shop);
   log("refund total:", await web.refundTotal(shop));
   check(
-    done.includes(
-      `En total le devolvemos ${colones(placed.total_minor)}: todo lo que pagó, el envío incluido.`,
-    ),
+    done.includes(`${ORDER.money.totalLead} ${colones(placed.total_minor)}${ORDER.money.totalAll}`),
     "the shopper's page does not state the total refunded with the fee",
   );
   check(
-    done.includes(`Le devolvemos también el envío, ${colones(placed.shipping_minor)}`) &&
-      done.includes(`le devolvemos lo que pagó por él: ${colones(placed.items_total_minor)}`),
+    done.includes(
+      ORDER.history.databaseNote(
+        `Le devolvemos también el envío, ${colones(placed.shipping_minor)}: no llegamos a intentar la entrega`,
+      ),
+    ) &&
+      done.includes(
+        ORDER.history.databaseNote(
+          `Su paquete no llegó a salir de nuestra bodega; le devolvemos lo que pagó por él: ${colones(placed.items_total_minor)}`,
+        ),
+      ),
     "the history does not state the amounts",
   );
   check(
-    done.includes(word("order_status", "refunded", { viewer: "shopper" })),
+    done.includes(web.shopWord("order_status", "refunded", { viewer: "shopper" })),
     "the order does not read Reembolsado",
   );
   await shop.screenshot({ path: SHOTS + "/of5-shopper-refunded.png", fullPage: true });
@@ -352,25 +376,25 @@ async function packedOrder(method = "sinpe_movil") {
   log("list row sent back:", backRow);
   check(
     backRow.includes(CANCELLING.shopper) &&
-      backRow.includes("le devolvemos el dinero") &&
+      backRow.includes(BACK.listLine(true, true)) &&
       !backRow.includes(ON_ITS_WAY.shopper) &&
-      !backRow.includes("Llega el"),
+      !backRow.includes(LIST_ARRIVES),
     `the list says the wrong thing for a parcel sent back: ${backRow}`,
   );
   await web.openOrder(shop, stop.orderNumber);
   // The history below may say "En camino": it was, before it came back.
   const backAll = await web.mainText(shop);
-  const backPage = backAll.slice(0, backAll.indexOf("Historial"));
+  const backPage = backAll.slice(0, backAll.indexOf(ORDER.history.title));
   log("page sent back:", backPage.slice(0, 300));
   check(
-    backPage.includes("Su pedido regresa a nuestra bodega sin entregarse.") &&
-      backPage.includes(`le devolvemos ${colones(offOrder.total_minor)}, el envío incluido,`),
+    backPage.includes(BACK.backWhy(false, true)) &&
+      backPage.includes(BACK.backMoney(colones(offOrder.total_minor), true)),
     "the shopper's page does not say the order comes back and what is refunded",
   );
   check(
     !backPage.includes(ON_ITS_WAY.shopper) &&
-      !backPage.includes("Llega el") &&
-      !backPage.includes("Su código de entrega"),
+      !backPage.includes(PAGE_ARRIVES) &&
+      !backPage.includes(ORDER.code.title),
     "the shopper's page shows En camino, a date or the delivery code for a parcel sent back",
   );
   check(
@@ -397,15 +421,15 @@ async function packedOrder(method = "sinpe_movil") {
   log("list row cash order:", codRow);
   check(
     codRow.includes(CANCELLING.shopper) &&
-      codRow.includes("No se le cobró nada") &&
-      !codRow.includes("devolvemos"),
+      codRow.includes(BACK.listLine(true, false)) &&
+      !web.hasAnyWord(codRow, web.listRefundWords()) &&
+      !codRow.toLowerCase().includes(web.refundWord()),
     `the list promises money back for a cash order: ${codRow}`,
   );
   await web.openOrder(shop, codOrder);
   const codPage = await web.mainText(shop);
   check(
-    codPage.includes("No se le cobró nada, así que no hay nada que devolver.") &&
-      !/le devolvemos/i.test(codPage),
+    codPage.includes(BACK.nothingCharged) && !codPage.toLowerCase().includes(web.refundPromise()),
     `the page promises money back for a cash order: ${codPage.slice(0, 300)}`,
   );
   await shop.screenshot({ path: SHOTS + "/of6c-shopper-cash-stopped.png", fullPage: true });
@@ -472,21 +496,21 @@ async function packedOrder(method = "sinpe_movil") {
   log("list row planned again and removed:", againRow);
   check(
     againRow.includes(RESCHEDULED.shopper) &&
-      againRow.includes("Le avisaremos cuando vuelva a salir hacia usted") &&
+      againRow.includes(web.coreSentences.awaiting(false)) &&
       !againRow.includes(ON_ITS_WAY.shopper) &&
-      !againRow.includes("Llega el"),
+      !againRow.includes(LIST_ARRIVES),
     `the list says the wrong thing for a parcel waiting to go out again: ${againRow}`,
   );
   await web.openOrder(shop, againStop.orderNumber);
   const againAll = await web.mainText(shop);
-  const againPage = againAll.slice(0, againAll.indexOf("Historial"));
+  const againPage = againAll.slice(0, againAll.indexOf(ORDER.history.title));
   log("page planned again and removed:", againPage.slice(0, 300));
   check(
     againPage.includes(RESCHEDULED.shopper) &&
-      againPage.includes("Reprogramamos la entrega") &&
+      againPage.includes(web.coreSentences.awaiting(false)) &&
       !againPage.includes(ON_ITS_WAY.shopper) &&
-      !againPage.includes("Llega el") &&
-      !againPage.includes("Llega entre"),
+      !againPage.includes(PAGE_ARRIVES) &&
+      !againPage.includes(PAGE_ARRIVES_BETWEEN),
     `the order page says the wrong thing for a parcel waiting to go out again: ${againPage.slice(0, 300)}`,
   );
   await shop.screenshot({ path: SHOTS + "/of6e-shopper-planned-again.png", fullPage: true });
@@ -499,15 +523,15 @@ async function packedOrder(method = "sinpe_movil") {
     p_shipment_id: againOrder.shipments[0].id,
     p_reason: "El cliente pidió cancelar",
   });
-  const feeLine = `El envío (${colones(againOrder.shipping_minor)}) no se devuelve porque fuimos a entregarlo a su dirección.`;
+  const feeLine = web.coreSentences.feeKept(colones(againOrder.shipping_minor));
   await web.openOrder(shop, againStop.orderNumber);
   const keptAll = await web.mainText(shop);
-  const keptPage = keptAll.slice(0, keptAll.indexOf("Historial"));
+  const keptPage = keptAll.slice(0, keptAll.indexOf(ORDER.history.title));
   log("page stopped after an attempt:", keptPage.slice(0, 400));
   check(
     keptPage.includes(
-      `le devolvemos ${colones(againOrder.total_minor - againOrder.shipping_minor)} por el mismo medio con que pagó. ${feeLine}`,
-    ) && !keptPage.includes("el envío incluido"),
+      `${BACK.backMoney(colones(againOrder.total_minor - againOrder.shipping_minor), false)} ${feeLine}`,
+    ) && !keptPage.includes(web.feeIncluded()),
     `the page does not say why the delivery fee stays: ${keptPage.slice(0, 400)}`,
   );
   const keptBodega = await as("bodega@yuntera.example");
@@ -526,12 +550,14 @@ async function packedOrder(method = "sinpe_movil") {
   await web.openOrder(shop, againStop.orderNumber, "load");
   // Once cancelled, the cancellation notice says it: only the products' money
   // comes back, and why the fee stays, once on the page.
+  // The database cancels it as «Los paquetes regresaron sin entregarse» (core CANCEL_REASON).
+  const cameBack = web.coreSentences.cancelReason("returned");
   const keptAfter = await web.cancelNotice(shop);
   log("page cancelled after an attempt:", keptAfter);
   check(keptAfter.includes(feeLine), "after the check-in the notice says why the fee stays");
   check(
-    keptAfter.includes("Le devolvemos lo que pagó por los productos") &&
-      !keptAfter.includes("Le devolvemos lo que pagó por el mismo medio"),
+    keptAfter.includes(web.coreSentences.cancellation(cameBack, true, feeLine).body) &&
+      !keptAfter.includes(web.coreSentences.allMoneyBack(cameBack)),
     "the notice does not promise back what was paid for the delivery",
   );
   check(

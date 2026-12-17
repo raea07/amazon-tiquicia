@@ -147,7 +147,7 @@ export const errors = {
   notify_email_required: {
     "es-CR":
       "Mientras tenga un pedido en curso, los avisos de ese pedido le llegan por correo: son su comprobante.",
-    en: "While you have an order in progress, its updates come by e-mail: they are your receipt.",
+    en: "While you have an order in progress, its updates come by email: they are your receipt.",
   },
   notify_phone_opted_out: {
     "es-CR":

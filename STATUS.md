@@ -1,136 +1,133 @@
 # Status
 
-**Stage 2 of the Carreta rebuild, first part, the shopper website, was
-built from 28 November to 16 December 2026 and is on the main line since
-`cb04920` (16 December 2026)** (decisions 76 to 87). Every page of the shop (`apps/web`) is
-rebuilt in the Carreta look: the header (a closed header on checkout and
-sign-in), the achiote delivery strip, the footer, the home page, search and
-categories, the product page, the shop page, the zone and report pages, the
-cart and checkout, the orders and order page, the documents, complaints and
-cases, sign-in, sign-up and password recovery, the account and its settings,
-Ayuda and the not-found page. Every page also reads in English at its
-address with `/en` in front (`/en/p/<product>`); every Spanish address is
-unchanged, `/es/…` leads to the address without it, and the browser's
-language never switches anything. A Spanish page offers English in one line
-above the header only to a browser that prefers English; every page offers
-the other language in the footer, and «Mi cuenta» has the choice. The choice
-is kept in a cookie that holds only the language and decides only the bare
-home page, and for a signed-in shopper in their profile (`set_locale`).
-Amounts read `₡25 000` in both languages, English is American («canceled»,
-«check the box», «email», also in core's status words and the specification,
-decision 84; a unit test of `packages/i18n` fails on British spelling in the
-shop's and next-kit's English). Not yet in the English messages of database
-errors (`packages/db`): some still say «cancelled», «e-mail», «tick the box»
-or «licence». A shopper can meet them at sign-in and sign-up («The e-mail
-or password does not match», a wrong or expired code that asks «for a new
-e-mail»), when deleting an account while a refund is on its way, on an
-order that «cannot be cancelled here», and in a few others. Public pages
-list both versions for search engines, and `/sitemap.xml` and `/robots.txt`
-exist. Pages the shop does not have answer 404 with the shop's own
-not-found page in their language. The service hours say «los sábados de 8
-a. m. al mediodía» on the shop, the phone app's Ayuda and the console report
-(D58). Migration `085100` is in: `update_profile` without a language keeps
-the stored one, `set_locale` sets it, and a shopper's code is masked anywhere
-inside a run of digits. The error page is the shop's own, in the page's
-language, with its title as the h1. An order or document that is not the
-shopper's, or does not exist, shows the same «No encontramos ese pedido en su
-cuenta» page with a link to «Sus pedidos» (status 200, decision 78). The
-English offer is a labelled region, and a focused control is never under the
-sticky header or the product page's buy bar (decision 85). The footer's
-language link works without scripts (it returns to the same page through the
-browser's same-site referrer). The product page draws the decorative rating
-stars beside the words («4,5 de 5»). The account forms drawn by
-`packages/next-kit` are in the page's language since 16 December 2026
-(decision 86): recovery and the new password, e-mail links and codes after a
-sign-up, the password change on «Mi cuenta», the deletion confirmation, the
-second step and the district picker, with their answers and addresses
-(`/en/cuenta-eliminada`, `/en/recuperar/nueva`, `/en/verificar`, the e-mail
-links at `/en/auth/confirm`); the temporary Spanish-only notice of decision
-83 is gone. After a password sign-in the shop remembers the account's
-language in its HttpOnly cookie (decision 87). Still Spanish on an English
-page: the fiscal document sheet, marked Spanish, with «(company ID)» after
-«Cédula jurídica» (§19.3), Hacienda, SINPE Móvil and CABYS as the
-specification keeps them, the error drill page, place names, and the account
-e-mails themselves (they move with the messages). The fiscal sheet shows
-every amount rounded to the céntimo in every app («₡17 256,64», not
-«₡17 256,63717»); the XML keeps Hacienda's five decimals. Not built, because no database read exists: «Quién
-le vende» on the home page, «Reportar esta tienda», the reported item's row on
-the report form, the price and rating filters, the strip's cut-off hour
-from the database (decision 81), and the product card's unit price («₡1 456
-por 100 g») and «Vendido por <tienda>» of the reference cards
-(`search_products` returns neither the offer's size nor its seller). Verified in lane 7 on 16 December 2026,
-after the closing fixes: lint (0 errors), typecheck (21 of 21), the unit
-tests of every package (18 of 18 tasks, the shopper phone app's 13 files and
-69 tests included: its wording tests now read `packages/i18n`), 35 of 36
-browser journeys in Spanish in each of two full runs (`system-health` failed
-both times at «the seed has a document Hacienda accepted», a check that waits
-for the local invoicing worker, and passed when run alone and after
-`support-cases`; explained and fixed in lane 12, below), 6 of 11 shop journeys in English
-(`E2E_LOCALE=en`: web, status-codes, language, product-photos,
-closure-single-day and listing-edit), the selector, word and touch-target
-guards, the web ratchet at 0 for every pattern, the compare page (35 of 35
-pairs) and the 7 phone journeys of the shopper app. No SQL changed in that
-round. Measured in both languages: no sideways scroll at 390 and 1280 px, nor
-at 320 px with the browser's own text size at 200 % on nine pages (home, two
-product pages, search, cart, sign-in, recovery, Ayuda and a delivered order's
-page; checked by the `language` journey); one h1 on each of 14 pages and on
-the error page; the header is 119 px tall at 320 and 390 px and 122 px at
-1280 px; two full Tab rounds at 390 px on the home page, a product page and
-search leave no focused control covered (the `language` journey). Verified
-in lane 8 on 16 December 2026, after the shared account pieces took a
-language: lint (0 errors), typecheck (21 of 21), unit tests (18 of 18
-tasks), the database tests (52 suites) and `@yuntera/db` against the lane's
-database (254 tests), all 37 browser journeys in Spanish (36 in one full run;
-`system-health` failed there at «the seed has a document Hacienda accepted»
-as before and passed alone; `invoicing` failed on a check of its own new
-amount reading, fixed and passed alone), the 11 shop journeys in English
-together with the new `account-english` journey, 25 of 37 journeys in a full
-English run (`E2E_LOCALE=en`; an outside check's English run in lane 13 had
-24, with `system-health` failing as well), the selector, word and touch-target guards,
-the compare page (35 of 35 pairs), `error-reports` with the stand-in
-tracker, and the 7 phone journeys of the shopper app. The account pages
-(sign-in, sign-up, recovery, new password, e-mail link, account, deletion,
-deleted) measured in both languages at 390 px, 1280 px and 320 px with text
-at 200 %: no sideways scroll, one h1, every field labelled, every control at
-least 44 px (48 measurements). Still failing in an English run, each at a
-Spanish sentence or word of a shop page that its journey writes as a literal
-(not a fault of the page): cancel-reasons, console-operations, followups,
-integrity, invoicing, invoicing-escaping, invoicing-states, order-followups,
-payments, seller-listings and wave8-followups; and support-cases, at the
-console's case note field, not explained yet. `system-health` could fail in
-a full run in either language and pass alone: its wait for the seed's
-documents read only the fake of Hacienda's list, which keeps every document
-since the stack started, across the database reset before each journey, so
-it ended before the new seed's documents were sent. It now also waits for
-the database's documents (none still waiting) and for the accepted delivery
-document. Verified in lane 12 on 16 December 2026, after closing the outside
-checks' findings: lint (0 errors), typecheck (21 of 21), unit tests (18 of
-18 tasks), all 37 browser journeys in Spanish in one full run (with the
-first half of `system-health`'s fix, the wait for the accepted document; with
-the whole fix it passed alone in Spanish), 25 of 37 in a full English run
-with the whole fix (the 12 above fail, `system-health` passes), the selector,
-word and touch-target guards, the compare page (35 of 35 pairs) and the
-19 phone journeys (the shopper app's 7 included). No SQL changed, and the
-database tests were not run then. Before joining it to the main line the
-supervisor ran everything again from a clean checkout of `cb04920` in lane
-14 on 16 December 2026: lint (0 errors), typecheck (21 of 21), unit tests
-(18 of 18 tasks), the database tests (52 suites), `@yuntera/db` against the
-lane's database twice (254 tests each), all 37 browser journeys in Spanish
-in one full run, 25 of 37 in English (the same 12 fail), the selector, word
-and touch-target guards, the compare page (35 of 35 pairs), the 19 phone
-journeys with their guards, `error-reports` with the stand-in tracker, and
-the websites' story books (60 runs, 0 findings).
-The shopper phone app's zone screen says the website's sentence in its
-source since 16 December 2026 («Con su distrito le decimos la fecha exacta
-y el costo del envío, o si por ahora no entregamos ahí.»); no store build
-has it. Not checked: a
-real phone or tablet, a screen reader, real payments, search engines, the
-frame-level error page (`global-error.tsx`, drawn only when the shop's
-frame itself fails), and the hosted preview, which still runs the web apps
-of `e7e8cd1` and does not have migration
-`085100`. Each website goes to its test website when its own stage is
-finished, the shop first (the owner's decision D59 of 16 December 2026). The shopper phone app and the messages are still in the earlier
-look and in Spanish only; they are the next parts of stage 2.
+**Stage 2 of the Carreta rebuild, first part: the shopper website.** Built
+from 28 November to 16 December 2026; on the main line since `cb04920` (16
+December 2026). Decisions 76 to 89.
+
+_Built._
+
+- Every page of the shop (`apps/web`) in the Carreta look: the header (a
+  closed header on checkout and sign-in), the achiote delivery strip, the
+  footer, the home page, search and categories, the product page, the shop
+  page, the zone and report pages, the cart and checkout, the orders and
+  order page, the documents, complaints and cases, sign-in, sign-up and
+  password recovery, the account and its settings, Ayuda and the not-found
+  page.
+- English at the same address with `/en` in front (`/en/p/<product>`). Every
+  Spanish address is unchanged, `/es/…` leads to the address without it, and
+  the browser's language never switches anything. A Spanish page offers
+  English in one line above the header only to a browser that prefers
+  English. Every page offers the other language in the footer, and «Mi
+  cuenta» has the choice. The footer's language link works without scripts
+  (it returns to the same page through the browser's same-site referrer).
+  The English offer is a labelled region.
+- The choice is kept in a cookie that holds only the language and decides
+  only the bare home page, and for a signed-in shopper in their profile
+  (`set_locale`). After a password sign-in the shop writes that cookie from
+  the account's language (decision 87). A shopper who pays by card from an
+  English page comes back from the gateway to the English order page, on the
+  same browser within an hour; on another browser the way back is Spanish
+  (decision 89).
+- Amounts read `₡25 000` in both languages. English is American
+  («canceled», «check the box», «email») in the shop, next-kit, the story
+  books, core's status words, the specification and the database's error
+  messages (decision 84). Unit tests of `packages/i18n` (shop, next-kit,
+  story books) and `packages/db` (error messages) fail on British spelling;
+  no test reads core's status words or the specification for it.
+- The account forms drawn by `packages/next-kit` are in the page's language
+  (decision 86): recovery and the new password, e-mail links and codes after
+  a sign-up, the password change on «Mi cuenta», the deletion confirmation,
+  the second step and the district picker, with their answers and addresses
+  (`/en/cuenta-eliminada`, `/en/recuperar/nueva`, `/en/verificar`, the
+  e-mail links at `/en/auth/confirm`). The temporary Spanish-only notice of
+  decision 83 is gone.
+- Public pages list both versions for search engines; `/sitemap.xml` and
+  `/robots.txt` exist. Pages the shop does not have answer 404 with the
+  shop's own not-found page in their language. The error page is the shop's
+  own, in the page's language, with its title as the h1. An order or
+  document that is not the shopper's, or does not exist, shows the same «No
+  encontramos ese pedido en su cuenta» page with a link to «Sus pedidos»
+  (status 200, decision 78).
+- A focused control is never under the sticky header or the product page's
+  buy bar (decision 85). The product page draws the decorative rating stars
+  beside the words («4,5 de 5»).
+- The service hours say «los sábados de 8 a. m. al mediodía» on the shop,
+  the phone app's Ayuda and the console report (D58).
+- The fiscal sheet shows every amount rounded to the céntimo in every app
+  («₡17 256,64», not «₡17 256,63717»); the XML keeps Hacienda's five
+  decimals.
+- Migration `085100`: `update_profile` without a language keeps the stored
+  one, `set_locale` sets it, and a shopper's code is masked anywhere inside a
+  run of digits.
+- Still Spanish on an English page: the fiscal document sheet, marked
+  Spanish, with «(company ID)» after «Cédula jurídica» (§19.3); Hacienda,
+  SINPE Móvil and CABYS as the specification keeps them; the error drill
+  page; place names; the account e-mails themselves (they move with the
+  messages).
+- The shopper phone app's zone screen says the website's sentence in its
+  source («Con su distrito le decimos la fecha exacta y el costo del envío,
+  o si por ahora no entregamos ahí.»); no store build has it.
+- The browser journeys read every shop sentence from the words the page
+  draws, in the run's language (decision 88). The Spanish wording those
+  checks read is pinned by a unit test of `packages/i18n` and by
+  `tools/e2e/spanish-words.cjs` (run by `check-words.cjs`), so a change of
+  it fails there. `system-health` waits for the
+  database's documents and for the accepted delivery document, not only for
+  the fake of Hacienda's list, which kept every document since the stack
+  started and let it end too early in a full run.
+
+_Verified._ Every run below was local.
+
+- Measured in both languages (lanes 7 and 8, 16 December 2026): no sideways
+  scroll at 390 and 1280 px, nor at 320 px with text at 200 % on nine pages
+  (home, two product pages, search, cart, sign-in, recovery, Ayuda and a
+  delivered order's page) and on the account pages; one h1 on each of 14
+  pages and on the error page; every account field labelled and every
+  account control at least 44 px (48 measurements); the header is 119 px
+  tall at 320 and 390 px and 122 px at 1280 px; two full Tab rounds at
+  390 px on the home page, a product page and search leave no focused
+  control covered (the `language` journey).
+- Lane 14, the supervisor's clean checkout of `cb04920` (16 December 2026):
+  lint (0 errors), typecheck (21 of 21), unit tests (18 of 18 tasks), the
+  database tests (52 suites), `@yuntera/db` twice (254 tests each), all 37
+  journeys in Spanish, 25 of 37 in English, the guards, the compare page
+  (35 of 35), the 19 phone journeys with their guards, `error-reports` and
+  the websites' story books (60 runs, 0 findings).
+- Lane 7, 16 and 17 December 2026, at `8b17d52` (the English journeys, the
+  database's American messages, the card return's language): the database
+  tests (52 suites, with the lane stopped), `@yuntera/db` against the lane's
+  database (256 tests), and all 37 journeys in each language.
+- Lane 12, 17 December 2026, after the outside check of the English
+  journeys (code at `ed267e3`; later commits change documents only): lint
+  (0 errors), typecheck (21 of 21), unit tests (18 of 18 tasks), all 37
+  journeys in Spanish and all 37 in English in one full run each, the
+  selector, word and touch-target guards (after both runs) and the compare
+  page (35 of 35). No SQL changed; the database tests and the phone
+  journeys were not run.
+
+_Not built, and why._
+
+- No database read exists yet for: «Quién le vende» on the home page,
+  «Reportar esta tienda», the reported item's row on the report form, the
+  price and rating filters, the strip's cut-off hour (decision 81), and the
+  product card's unit price («₡1 456 por 100 g») and «Vendido por <tienda>»
+  of the reference cards (`search_products` returns neither the offer's size
+  nor its seller).
+- The shared account actions in `packages/next-kit` validate by hand, not
+  with zod as the project rule asks; they move to zod schemas with the
+  seller website's stage.
+- The shopper phone app and the messages are still in the earlier look and
+  in Spanish only; they are the next parts of stage 2.
+- A card payment's way back keeps its language only in the browser that
+  started it: the database keeps no language for a payment, and adding one
+  is a database change (decision 89).
+
+_Not verified._ A real phone or tablet, a screen reader, real payments, search
+engines, the frame-level error page (`global-error.tsx`, drawn only when the
+shop's frame itself fails), and the hosted preview, which still runs the web
+apps of `e7e8cd1` and does not have migration `085100`. Each website goes to
+its test website when its own stage is finished, the shop first (the owner's
+decision D59 of 16 December 2026).
 
 **Stage 1 of the Carreta rebuild, the foundation, was built on 27 November
 2026 and is on the main line since `b3b9347`** (decisions
