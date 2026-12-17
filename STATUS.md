@@ -71,10 +71,11 @@ _Built._
   draws, in the run's language (decision 88). The Spanish wording those
   checks read is pinned by a unit test of `packages/i18n` and by
   `tools/e2e/spanish-words.cjs` (run by `check-words.cjs`), so a change of
-  it fails there. `system-health` waits for the
-  database's documents and for the accepted delivery document, not only for
-  the fake of Hacienda's list, which kept every document since the stack
-  started and let it end too early in a full run.
+  it fails there. The unit test runs with `pnpm test`; `check-words.cjs` is
+  run by hand before a merge, and CI does not run it yet. `system-health`
+  waits for the database's documents and for the accepted delivery document,
+  not only for the fake of Hacienda's list, which kept every document since
+  the stack started and let it end too early in a full run.
 
 _Verified._ Every run below was local.
 
@@ -121,11 +122,20 @@ _Not built, and why._
 - A card payment's way back keeps its language only in the browser that
   started it: the database keeps no language for a payment, and adding one
   is a database change (decision 89).
+- In English the order list and the order page still say «Arrives Friday
+  18 December»; the product page, the cart and the checkout say «Arrives on
+  Friday 18 December». Spanish says «Llega el …» everywhere.
+- Six journeys and one journey helper still choose a Spanish or an English
+  literal by the run's language (`account-deletion`, `followups`,
+  `integrity`, `limits`, `notifications`, `web-followups` and
+  `tools/e2e/lib/web/purchase.cjs`); they predate decision 88 and are not
+  read from a word source yet.
 
 _Not verified._ A real phone or tablet, a screen reader, real payments, search
 engines, the frame-level error page (`global-error.tsx`, drawn only when the
-shop's frame itself fails), and the hosted preview, which still runs the web
-apps of `e7e8cd1` and does not have migration `085100`. Each website goes to
+shop's frame itself fails), and the hosted preview: its database has
+migration `085100` since 16 December 2026, and its four websites still run
+the web apps of `e7e8cd1`. Each website goes to
 its test website when its own stage is finished, the shop first (the owner's
 decision D59 of 16 December 2026).
 
