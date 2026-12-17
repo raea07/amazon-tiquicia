@@ -2414,7 +2414,7 @@ real.
 ### Migrations 084700, 084800 and 085000 (wave 9)
 
 Three migrations of wave 9, merged on 27 November 2026 and **applied to the
-hosted preview on 28 November 2026** (it now has 47; its four web apps were
+hosted preview on 28 November 2026** (it then had 47; its four web apps were
 deployed from `4e2ac0f` with error reports off, then deployed again from
 `e7e8cd1` with error reports on the same morning; what was done is in the
 next section and the Sentry block after it). This section was written
@@ -2861,8 +2861,9 @@ settings are in [error tracking](error-tracking.md#what-exists-in-sentry-and-how
    built in 22 to 29 s: web `dpl_3iz5oacXsVmUqytSwzBqeu1foX3V`, vende
    `dpl_GfDHZ2KbaLPrxcinv3b13RdVXULM`, central
    `dpl_9ekDiaXGJEhxinVYCyEic2Ex3nZG`, campo
-   `dpl_6J4W5jFE56xUHYSWgfKf2PBUnyFP`. The test websites now run `e7e8cd1`
-   with error reports on (before: `4e2ac0f`, off).
+   `dpl_6J4W5jFE56xUHYSWgfKf2PBUnyFP`. The test websites then ran `e7e8cd1`
+   with error reports on (before: `4e2ac0f`, off); the shop runs `a56b28a`
+   since 17 December 2026, the other three still run `e7e8cd1`.
 8. **Test**, done twice (08:31 and 08:34): headless Chromium at 390 px opened
    `/ingresar` on each website through a Protection Bypass for Automation,
    sent to that website's `vercel.app` host only, and made one error happen
@@ -2899,6 +2900,186 @@ settings are in [error tracking](error-tracking.md#what-exists-in-sentry-and-how
 own addresses in Allowed Domains, the location rule in every project, and,
 on a paid plan if wanted, one uptime monitor per public website. Never give
 Sentry a protection-bypass secret.
+
+### Migration 085100 and the rebuilt shop (stage 2 of the rebuild)
+
+One migration, `20261121085100_language_and_mask.sql`, and one website: the
+shop (`apps/web`) in the Carreta look, in Spanish and in English. The
+migration goes first, the shop after it; the seller centre, the console and
+the field app stay on the code they run. The owner decided on 16 December
+2026 (D59) that each website goes to its test website when its own stage of
+the rebuild is finished, the shop first; the other three would show the new
+pieces inside their earlier layouts, so they are not deployed with it.
+
+**What to check on a hosted database after the push** (read only):
+
+- `public.update_profile(text, text, text, boolean)`: owner `postgres`,
+  security definer, `search_path=""`, `p_locale` defaults to null, executable
+  by `authenticated` (and `service_role`) only, not by `anon` or `public`.
+- `public.set_locale(text)` is new: the same owner, definer and empty search
+  path, returns `jsonb`, granted to `authenticated` only.
+- `private.mask_shopper_codes`: executable by no app role (`anon`,
+  `authenticated` and `service_role` all false).
+- The md5 of the three hosted bodies equals the md5 of the bodies in the
+  migration file.
+- Visitors may still execute the same 18 functions in `public`; signed-in
+  users one more than before (`set_locale`); the private functions an app
+  role may execute are still the 21 row-level-security helpers.
+- With a throwaway shopper under `yuntera.example`: `set_locale('en')`
+  answers `{"locale":"en"}` and `my_profile` then says `en`;
+  `update_profile` with exactly the store build's body (`p_full_name`,
+  `p_phone`, no language) keeps `en`; `set_locale` with anything other than
+  `es-CR` or `en` (`es`, `EN`, `en-US`, `fr`, an empty string, null, a long
+  string) answers `invalid_locale` and writes nothing; a visitor gets a
+  permission error. Delete the throwaway with `delete_my_account`.
+- Never call `set_locale` or `update_profile` with a language, nor the
+  shop's language switch while signed in, as a demo account: each writes
+  its profile.
+
+**The order.**
+
+1. Record the state: `status`, `app_settings`, the profiles by language,
+   orders, shipments, payments and refunds by status, the ledger, accounts,
+   the audit trail, cases, stock levels and offers; on Vercel each project's
+   production deployment, its commit, its protection, its bypass secrets and
+   the names (never the values) of its environment variables.
+2. Push `085100` (`remote-db.sh push`) and check it as above.
+3. Compare the environment variables the new shop reads with those the shop
+   project has. From `e7e8cd1` to `a56b28a` the only new name is
+   `YUNTERA_STORIES`, the switch of the story pages, which must stay unset
+   on a test website; nothing has to be added.
+4. Make protection-bypass secrets and load the four websites' home and
+   sign-in pages once as a baseline.
+5. Deploy the shop only, with the command of section 7 for `yuntera-web`.
+   Check that the other three projects' production deployments did not
+   change and that every address still answers `302` to the Vercel login
+   without a bypass.
+6. Call the read calls of the store build (`3f251c3`) with that commit's own
+   client and schemas, as a visitor and as `comprador`, before and after the
+   walk.
+7. Walk the shop in both languages at 1280 and 390 px, as a visitor, as
+   `comprador` (Spanish only) and as throwaway shoppers (English), then the
+   other three websites' sign-in and main pages.
+8. Read the runtime logs, revoke the bypass secrets, check that none
+   remains, and compare the state with point 1.
+
+**Not verified this way:** a phone, a screen reader, the card form and its
+return through `/pago/retorno` (the preview's payments are simulated, so the
+order page offers only the simulation, and the return's cookie has never met
+a real gateway's cross-site return), the account e-mails' links in English
+(no e-mail can be sent there; see below), and search engines.
+
+### What was done on the preview, 16 and 17 December 2026
+
+**16 December 2026, by the supervisor.** `20261121085100` was pushed; the
+preview has had all 48 migrations since. The suites then passed 50 of 52:
+`085_people_payouts.sql` and `095_account_security.sql` assumed the demo data
+was as young as after a fresh seed (payout holds still running, a return
+window still open), while the preview's data was seeded weeks earlier. This
+was not a product defect. The suites were made independent of the data's age
+(commits `92cfb4c`, `8872cc8`, `5b4c716`, `5c291be` and `27faf6f`, and
+"Suites on old data" in the [repository guide](../02-architecture/repository.md)):
+each now prepares inside its own transaction the dates it needs and works
+its expectations out from the data. After that, all 52 passed on the
+preview.
+
+**17 December 2026** (06:23 to 06:51 UTC, 00:23 to 00:51 Costa Rica time),
+the shop from `a56b28a`. Vercel CLI, Playwright in headless Chromium,
+the Management API through the network proxy; worktree at `a56b28a`, clean
+for the deploy. Every browser context aborted every request to a Sentry host
+before it left: none was attempted.
+
+1. **Recorded first** (06:23). `status`: 48 applied, nothing pending.
+   31 keys in `app_settings` (`payments_mode` `sandbox`, `require_staff_mfa`
+   false); all 27 profiles in `es-CR`; 47 orders (the highest `YT-102949`),
+   21 refunds, 70 ledger transactions with none unbalanced, 27 accounts (10
+   demo, 15 deleted), 0 second factors, 131 audit rows, 19 cases (all
+   closed). On Vercel the four production deployments ran `e7e8cd1`, from
+   28 November 2026, each behind the Vercel login, with no bypass secret,
+   no password and no Git link.
+2. **The migration, read only**: everything in the list above held. The
+   three md5 sums matched the file; 18 visitor functions and 288 for
+   signed-in users. The throwaway's checks answered as listed, and
+   `updated_at` of its profile did not move on the seven refusals.
+3. **Environment**: the only new name the code reads is `YUNTERA_STORIES`,
+   unset, as wanted. Nothing was added or changed on any project.
+4. **Baseline** (06:26) through bypass secrets made at 06:25: the shop's
+   home and a product page, and the sign-in pages of the seller centre, the
+   console and the field app, each `200` with one `h1`, no error.
+5. **Deploy** (06:27:13 to 06:28:17): `yuntera-web` only, production
+   deployment `dpl_3SwMj44LYgP2cHffzV4rMExZNse6`, commit `a56b28a`, ready at
+   06:28:16; no warning or error in its build log. The other three
+   production deployments are the same as in point 1. Without a bypass all
+   12 addresses checked (`/`, `/ingresar` and `/en` on the four websites)
+   and the new deployment's own address answer `302` to the Vercel login.
+6. **The store build of `3f251c3`**: its 19 read calls (9 as a visitor, 10
+   as `comprador`) parsed with that commit's own schemas after the deploy
+   and again after the walk, with the walk's order `YT-104854`.
+7. **The walk**, at 1280 and 390 px, in Spanish and English:
+   - As a visitor: home, a category, search with and without results, the
+     charger's page («Llega el viernes 18 de diciembre» and «Arrives on
+     Friday 18 December»), the cart (add, more, fewer, remove, «Deshacer»),
+     a shop page, the zone page, Ayuda («los sábados de 8 a. m. al
+     mediodía»), the not-found page for an unknown address and an unknown
+     product, sign-in, password recovery and `/auth/confirm` without a
+     token («Este enlace no está completo»). Every page: one `h1`, the right
+     `lang` (`es-CR` or `en`), no sideways scroll, no error code; under
+     44 px only the skip link while hidden and the product cards' name
+     links (43 px, the whole card is the target). The headers (content
+     policy, HSTS, frame and referrer policies) and the cart cookies
+     (`HttpOnly`, `Secure`, `Lax`); canonical and language alternates;
+     `robots.txt` and `sitemap.xml` with the English addresses.
+   - Languages: a browser that prefers English sees «Read this page in
+     English» on Spanish pages; the link sets `yt_idioma=en` (`HttpOnly`,
+     `Secure`, `Lax`, 365 days) and leads to the English page; `/` then
+     leads to `/en`; the footer's «Español» sets it back; `/es/ayuda` leads
+     to `/ayuda`.
+   - `comprador`, in Spanish only: signed in, checkout with only the
+     shopper's own address chosen and nothing ticked, `YT-104854` (SINPE
+     Móvil, one charger, ₡10 400) paid by the simulation with its code
+     shown, the orders list, the account pages; cancelled by the shopper
+     and refunded in the simulation; signed out, with no session cookie
+     left. Its language was not touched.
+   - Three throwaway shoppers under `yuntera.example`, in English: sign-up
+     from `/en/ingresar` (consent unticked), English chosen in the account,
+     signing in on a Spanish page with an English profile leads to English
+     (decision 87), checkout with a first address, `YT-104855` paid by the
+     simulation, cancelled and refunded, then the account deleted from
+     `/en/cuenta/eliminar`, landing on `/en/cuenta-eliminada`.
+   - The other three websites (still `e7e8cd1`): `central` signed in and
+     read Salud del sistema (Versiones: the console `e7e8cd1`, the other
+     websites "no respondió" behind the login, the last migration
+     `20261121085100`, 48 in all); `vendedor` read Productos and Su tienda,
+     whose link opens the shop page on the new shop; `repartidor` reached
+     its route. Nothing was typed but the e-mail and the password.
+   - No 5xx, no page error, no failed request. The only browser console
+     errors were the two not-found pages' own `404`.
+8. **Afterwards** (06:49 to 06:51). Vercel's runtime errors for
+   `yuntera-web` since 06:27: none. The runtime log holds 24 warnings, all
+   the tracker's "Failed to register diagnostics-channel injection hooks"
+   ([error tracking](error-tracking.md)). The bypass secrets were revoked;
+   each project lists none and keeps its protection. Against point 1: two
+   more orders (`YT-104854` and `YT-104855`), both refunded, with two
+   cancelled shipments, two refunded payments, two refunds (₡20 800), four
+   ledger transactions (the balances of every account are unchanged), two
+   more stock reservations (released), three more deleted accounts; stock
+   levels, offers, `app_settings`, the audit trail, the cases and the demo
+   accounts' languages identical.
+
+**What it found**, all minor and none fixed here: the English pager says
+"You can see all 1 orders"; English dates read «Friday 18 December» rather
+than «Friday, December 18»; after signing in on a Spanish page with an
+English profile the address bar keeps `/` until a reload; an address's
+details that end with a full stop show two; the English delivery strip says
+"the GAM"; the English Help index and the footer name the same page
+differently.
+
+**The account e-mails in English** were not sent. The shop asks Auth to send
+an English link to `https://<shop>/en/auth/confirm`, which is not on the
+project's redirect list (it holds the four `/auth/confirm` addresses only),
+so Auth is expected to fall back to the Site URL, and the person would land
+on the Spanish confirmation page. Adding the shop's `/en/auth/confirm` to
+the redirect list is expected to fix it; not tried.
 
 ## 4. Confirm the database is what the migrations say
 

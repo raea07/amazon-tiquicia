@@ -6,7 +6,9 @@ sent. The owner decided this on 24 November 2026 (decision 57). The phone apps
 are not part of it yet (see the last section).
 
 **State.** On since 28 November 2026 on the four test websites on Vercel
-(commit `e7e8cd1`), each reporting to its own Sentry project (below). Tested
+(commit `e7e8cd1`; the shop runs `a56b28a` since 17 December 2026, with the
+same setting: its content policy allows the tracker and its server loads it,
+but no error was made to happen on it), each reporting to its own Sentry project (below). Tested
 on this machine (unit tests, a stand-in tracker in the tests, and a browser
 journey in a lane with the websites built to report to a stand-in) and on the
 four test websites on 28 November 2026: one error made to happen in each

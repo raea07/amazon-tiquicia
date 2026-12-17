@@ -138,13 +138,39 @@ _Not built, and why._
   `tools/e2e/lib/web/purchase.cjs`); they predate decision 88 and are not
   read from a word source yet.
 
-_Not verified._ A real phone or tablet, a screen reader, real payments, search
-engines, the frame-level error page (`global-error.tsx`, drawn only when the
-shop's frame itself fails), and the hosted preview: its database has
-migration `085100` since 16 December 2026, and its four websites still run
-the web apps of `e7e8cd1`. Each website goes to
-its test website when its own stage is finished, the shop first (the owner's
-decision D59 of 16 December 2026).
+_On the test website._ The shop's test website runs this code (`a56b28a`)
+since 17 December 2026; the seller centre, the console and the field app
+still run `e7e8cd1`, because each website goes to its test website when its
+own stage is finished, the shop first (the owner's decision D59 of 16
+December 2026). The test database has all 48 migrations, `085100` since 16
+December 2026. Verified there for the first time on 17 December 2026: the
+English pages at `/en` at 1280 and 390 px (one `h1`, `lang` `en`, no
+sideways scroll); the English offer for a browser that prefers English and
+the footer's language links, with the `yt_idioma` cookie; signing in on a
+Spanish page with an English profile leading to English (decision 87);
+`set_locale` and the profile form keeping the language on the hosted
+database, and the store build's `update_profile` call keeping it too; a
+purchase paid by the simulation, cancelled and refunded in Spanish by
+`comprador` and in English by a throwaway shopper, who then deleted the
+account in English; the not-found page in both languages; the English
+addresses in `sitemap.xml`, the canonical and language links. No 5xx and no
+page error; the steps are in the
+[runbook](docs/07-deployment/runbook-first-deploy.md#what-was-done-on-the-preview-16-and-17-december-2026).
+It found six small faults, not fixed yet: the English pager says "You can
+see all 1 orders"; English dates read «Friday 18 December», not «Friday,
+December 18»; after signing in on a Spanish page with an English profile the
+address bar shows `/` until a reload; address details that end with a full
+stop show two; the English delivery strip says "the GAM"; the English Help
+index and the footer name the "How we order results" page differently.
+
+_Not verified._ A real phone or tablet, a screen reader, real payments (the
+card form and the cookie of its return were never tried against a real
+gateway's return from another site: the test website's payments are
+simulated, so it offers only the simulation), the account e-mails' links in
+English (the shop asks for `/en/auth/confirm`, which is not on the hosted
+redirect list, so the link is expected to land on the Spanish page; no
+e-mail can be sent there), search engines, and the frame-level error page
+(`global-error.tsx`, drawn only when the shop's frame itself fails).
 
 **Stage 1 of the Carreta rebuild, the foundation, was built on 27 November
 2026 and is on the main line since `b3b9347`** (decisions
@@ -245,11 +271,12 @@ for the short form in tables, lists and history and the year on documents
 The compare table's frame is measured at 200 % text only on the story
 pages; no app page uses that layout yet. Not verified: a real phone or tablet, screen readers,
 the scanner's touch signal on a device, dark mode inside an app, print, and
-English on real pages (only the story pages have it). None of this is on the
-test websites or in a store build: the test websites still run `e7e8cd1`.
-The owner decided on 16 December 2026 (D59) that this step does not go there
-on its own, because every page would show the new pieces inside today's
-layouts; each website goes there when its own stage is finished.
+English on real pages (only the story pages have it). None of this is in a
+store build. The owner decided on 16 December 2026 (D59) that this step does
+not go to the test websites on its own, because every page would show the new
+pieces inside today's layouts; each website goes there when its own stage is
+finished. It reached the shop's test website with stage 2 on 17 December
+2026; the other three test websites still run `e7e8cd1`.
 
 Wave 9 was joined with this branch, on top of stage 1, on 27 November 2026: the support desk
 inside the staff console (Casos, the customer view, saved answers and the
@@ -259,8 +286,9 @@ sistema, and `health_ping` for an outside uptime check; `084800`), error
 reports from the four websites to Sentry with personal data removed (off
 until a Sentry address is set; no migration), and the follow-ups of wave 8's
 hosted check (`085000`). **On 28 November 2026 wave 9 was applied to the
-hosted preview, which now has all 47 migrations, and its four web apps were
-deployed with this code (`4e2ac0f`), error reports off.** The suites pass
+hosted preview, which then had all 47 migrations (48 since 16 December
+2026), and its four web apps were deployed with this code (`4e2ac0f`),
+error reports off.** The suites pass
 there and the browser checks passed; what was done and what differed is in
 the
 [runbook](docs/07-deployment/runbook-first-deploy.md#what-was-done-on-the-preview-28-november-2026).
@@ -398,19 +426,21 @@ Everyone can reset a password, confirm their e-mail and delete their account;
 staff and sellers can add a second factor; messages for every step of an order
 are planned and sent, but only to local fake providers. **A hosted preview
 exists.** The database is a Supabase project in your separate free
-organisation, with all 47 of the repository's migrations applied (the
+organisation, with all 48 of the repository's migrations applied (the
 security review's fixes, both follow-ups, payments, invoicing and its fixes,
 seller listings, the console catalogue, the native accounts, the operations
 tools, the catalogue follow-ups, wave 7's `084200` and `084300`, wave 8's
-`084400` to `084600` and wave 9's `084700`, `084800` and `085000`
-included), and the demo data loaded.
+`084400` to `084600`, wave 9's `084700`, `084800` and `085000`, and
+stage 2's `085100` included), and the demo data loaded.
 Payments there are simulated, and no worker is deployed, so nothing is sent,
 charged or invoiced. Since the review, apps and visitors can reach the database
 only through its functions: no table is readable or writable directly. The
 four web apps are deployed as a preview on Vercel at
 `yuntera-web`, `yuntera-vende`, `yuntera-central` and `yuntera-campo` (each
 `.vercel.app`); every address is behind a Vercel login, and the projects are
-not connected to the Git repository. A shopper app for iOS and Android exists
+not connected to the Git repository. The shop there runs the rebuilt look in
+Spanish and English (`a56b28a`) since 17 December 2026; the other three run
+`e7e8cd1`. A shopper app for iOS and Android exists
 with every shopping flow of the website, and the seller, driver and warehouse
 apps have the flows of their web counterparts (the drivers' app also shares
 the position during a route and works without signal; the seller app still
@@ -425,7 +455,8 @@ you put the installs on hold on 24 November (item 11 of "What needs you").
 Every screen keeps the earlier colours, spacing and layout and is in Spanish
 only. The new look ("Carreta") is decided and drawn in `docs/brand/system`;
 its foundation (stage 1, top of this file) changed the fonts, the icons and
-theme colours and the status words, and English is not built.
+theme colours and the status words, and English exists only on the shop
+website (stage 2).
 Payments and electronic invoices now exist as code, run against local fakes
 of the gateway and of Hacienda: nothing has charged a card, refunded money or
 sent a document to Hacienda, and no message is sent for real (see "Not
@@ -438,9 +469,10 @@ an uptime check calls the database every 5 minutes.
 In the order that unblocks the most.
 
 0. **Wave 9 is on the hosted preview.** Migrations `084700`, `084800` and
-   `085000` were applied there on 28 November 2026. The four web apps run
-   `e7e8cd1` since 08:31 UTC that day, with error reports on; nothing is
-   needed from you for that. The four alert e-mails
+   `085000` were applied there on 28 November 2026. The seller centre, the
+   console and the field app run `e7e8cd1` since 08:31 UTC that day, with
+   error reports on; the shop runs `a56b28a` since 17 December 2026.
+   Nothing is needed from you for that. The four alert e-mails
    of the test of 28 November 2026 arrived (you confirmed it on 16 December
    2026).
    Your decisions D55 and D56 are built in
@@ -781,6 +813,21 @@ How the new parts work, in short:
   down any photo.
 
 ## How it was checked
+
+**The rebuilt shop on its test website, 17 December 2026** (06:23 to 06:51
+UTC; the steps are in the
+[runbook](docs/07-deployment/runbook-first-deploy.md#what-was-done-on-the-preview-16-and-17-december-2026)).
+Only the shop was deployed, from `a56b28a`; the test database already had
+`085100` (pushed on 16 December 2026, when all 52 database suites passed
+there once they no longer depended on the demo data's age). Read only: the
+migration's three functions match the file and keep their owner, definer,
+empty search path and grants; 18 functions for visitors, 288 for signed-in
+users. The store build's 19 read calls parsed before and after the walk. The
+walk is listed under stage 2 above. No 5xx, no runtime error, no request to
+the error tracker; the bypass secrets were revoked. It left two orders
+(`YT-104854` of `comprador` and `YT-104855` of a deleted throwaway shopper),
+both cancelled and refunded in the simulation (₡10 400 each), and three
+deleted throwaway accounts. Not verified: see stage 2 above.
 
 **Wave 9 on the hosted preview, 28 November 2026** (07:16 to 08:03 UTC;
 the steps and the numbers are in the
