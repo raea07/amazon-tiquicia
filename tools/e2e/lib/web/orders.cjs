@@ -679,6 +679,10 @@ const firstRefund = (page) => text(testid(page, "refund").first());
 const orderSummary = (page) =>
   text(main(page).getByRole("region", { name: orderWords.summary.title, exact: true }));
 
+/** The order page's «Paquetes» section (each parcel, its stamp and its line), as one line. */
+const orderParcels = (page) =>
+  text(main(page).getByRole("region", { name: orderWords.packages.title, exact: true }));
+
 /** From an order's page, «Presentar un reclamo», and waits for the form. */
 async function startComplaintFromOrder(page) {
   await claimLink(page).click();
@@ -812,6 +816,7 @@ module.exports = {
   cancelPaidOrder,
   firstRefund,
   orderSummary,
+  orderParcels,
   startComplaintFromOrder,
   openComplaintForm,
   complaintOrderNumber,

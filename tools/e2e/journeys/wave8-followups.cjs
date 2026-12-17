@@ -176,13 +176,20 @@ async function as(email) {
   const cameBackBefore = web.shopWord("payment_status", "refunded", SHOPPER_VIEW);
   // The order itself reads «Reembolsado» / «Refunded» (its own status word,
   // which in English is also a refunded payment's): that word is taken out
-  // before looking for the parcel's old word.
+  // before looking for the parcel's old word on the whole page. The parcel's
+  // own section is searched whole, so in English too the parcel can never
+  // read «Refunded».
   const orderRefunded = web.shopWord("order_status", "refunded", SHOPPER_VIEW);
   const withoutOrderWord = all.split(orderRefunded).join(" ");
+  const parcels = await web.orderParcels(shopper);
+  log("the order's packages:", parcels);
   check(
     all.includes(neverLeft) &&
       !all.includes(cameBack) &&
-      !withoutOrderWord.includes(cameBackBefore),
+      !withoutOrderWord.includes(cameBackBefore) &&
+      parcels.includes(neverLeft) &&
+      !parcels.includes(cameBack) &&
+      !parcels.includes(cameBackBefore),
     `the parcel says «${neverLeft}», not «${cameBack}» nor «${cameBackBefore}»`,
   );
   // «Paquete: <word>», as the history writes a parcel's state.
