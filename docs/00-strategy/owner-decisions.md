@@ -3,7 +3,7 @@
 **What this is.** Every question the strategy documents, the marketing pieces and the November research ask the owner, each asked once, in the order the answers are needed. Written 24 November 2026.
 **How to answer.** Reply like "D4 A, D10 D". "ok" accepts every recommended option of one group, for example "ok before the pilot". An answer is recorded in `docs/02-architecture/decisions.md`.
 **Where they come from.** [Go-to-market](go-to-market.md), [roll-out plan](rollout-plan.md), [team structure](team-structure.md), [pricing strategy](pricing-strategy.md), the [marketing pieces](../../marketing/README.md) and the research in [market and costs](../research/market-and-costs-2026-11.md), [support and system-health tools](../research/support-and-system-health-tools.md) and [English translation](../research/english-translation-plan.md). Those documents point here instead of asking.
-**Count.** 59 numbers: 9 already decided, 5 needed now, 2 the builders do unless you object, 31 before the pilot with real money, 10 before the open launch, 2 later. A number never changes once given, so the list is not in number order.
+**Count.** 63 numbers: 10 already decided, 5 needed now, 3 the builders do unless you object, 32 before the pilot with real money, 10 before the open launch, 3 later. A number never changes once given, so the list is not in number order.
 
 Amounts are colones a month unless stated, from the document named; US dollars at ₡450. Every amount is an estimate or an assumption, as its source says. Questions for the lawyer and the accountant are separate: they are in [compliance](../05-security-compliance/compliance-costa-rica.md) §9 and §10 and in [open questions](../08-open-questions.md) 67 to 82. A decision that waits on one names it.
 
@@ -28,6 +28,8 @@ Amounts are colones a month unless stated, from the document named; US dollars a
 **D58. How is noon written in the service hours?** Decided 16 December 2026: A. The hours sentence says "los sábados de 8 a. m. al mediodía" on the shop's and the shopper app's Ayuda and in the console's monthly report. The sentence read "12 p. m." before, which some people read as midnight. Every other time keeps the clock form ("2 p. m."). The other options were "12 m. d." and leaving "12 p. m.". From: the second outside walk of the support desk build (wave 9), 28 November 2026. Built (16 December 2026): the sentence comes from one place in `packages/core`, so the shop website's Ayuda, the shopper phone app's Ayuda and the console's monthly report all say «los sábados de 8 a. m. al mediodía»; the shop's English page says «Saturdays 8 am to noon». The testers' store build 0.1.0 (4) still says «12 p. m.».
 
 **D59. When does the rebuilt look reach the test websites?** Decided 16 December 2026: A. The foundation (stage 1) does not go to the test websites on its own, because every page would show new pieces inside the earlier layouts. Each website goes to its test website when its own stage is finished: the shop first, with stage 2. Until then a test website keeps the code it runs. From: the supervisor's question after stage 1 of the rebuild. Waits on it: every deploy to the test websites during the rebuild.
+
+**D60. What is rebuilt after the shop website?** Decided 17 December 2026: A. The shopper phone app is rebuilt next, before the seller website. From: the supervisor's question once stage 2 part 1 (the shop website) was merged. Waits on it: the order of the rebuild.
 
 ---
 
@@ -88,6 +90,13 @@ Built while unanswered (16 December 2026): option A on the shop website and in t
 **D8. English web addresses.** English pages keep today's addresses with `/en` in front, so every link already sent keeps working. The other option was translated addresses, which needs a second set of links. From: English research §7, question 4.
 
 Built (16 December 2026): the shop website's English pages are today's addresses with `/en` in front (`/en/p/<product>`); every Spanish address is unchanged, and `/es/…` leads to the address without it.
+
+**D62. The rebuilt shopper phone app follows the approved drawings.** From: the Carreta specification, `docs/brand/system/SISTEMA.md`.
+
+- The product page has one button, «Agregar al carrito», and no «Comprar ahora».
+- The bar of five tabs stays on the product page and on the order page.
+- Checkout is three screens: address, payment, review.
+- The app opens in English on a phone set to English, and in Spanish otherwise. The person can change it in Cuenta. This is D7, option A, in use until you answer D7.
 
 ---
 
@@ -220,6 +229,14 @@ The charge is not built. Waits on it: the price-lock text (D22).
 - C. 15 days. A seller may not have time to reprice.
 
 Until answered, the leave-behind says "con aviso previo".
+
+**D61. What does a shop pay when a sale is undone for a reason that is not its own?** For the owner and the accountant. From: the payout suite (`supabase/tests/085_people_payouts.sql`) and [pricing strategy](pricing-strategy.md) §1.5. Today two cases work the same way: a parcel that came back undelivered, and a return for damage. In both the order is refunded. The shop gives back the price of the goods. Yuntera gives back its commission and the IVA on it. The warehouse fee, the payment fee and the IVA on them stay charged. So the shop's share of that order ends below zero, and the difference comes off its other sales. An order cancelled before its parcel leaves is different: every fee goes back, and the shop ends at zero.
+
+- A. Leave it as built: the shop bears the fees of a sale that is undone, whatever the reason. A shop pays for failures it could not prevent.
+- B. When the reason is not the shop's (nobody received the parcel, or the goods were damaged after the shop handed them over), Yuntera gives every fee of that sale back to the shop and bears the cost itself. When the reason is the shop's (wrong or faulty goods), the fees stay charged. **(recommended)** A shop pays only for its own mistakes.
+- C. As B, and the shopper's delivery fee is kept when nobody received the parcel. Today it is kept only when a driver went to the door. Whether a delivery fee may be kept is for the lawyer (open question 32).
+
+Measured on demo data, not on real sales: a share of ₡3,401.62 ended at −₡1,100.90, and a share of ₡9,933.18 ended at −₡1,800.66. Under B and C, Yuntera would bear such amounts. B and C change money rules in the database and the fee tables of the [pricing strategy](pricing-strategy.md) §1.5. Nothing changes until you answer. A return because the shopper changed their mind is not part of this question (open question 30). Waits on it: the refund rules for shops.
 
 **D25. Which offer do shoppers get, in the pilot and at the launch?** From: go-to-market, pricing strategy, shopper flyer.
 
@@ -405,3 +422,8 @@ It can wait: until it is answered, sellers' words show as written, which is opti
 - B. Before the launch. A monthly cost before two people share the number.
 
 Cost: about US$38–138 a month for 2 people (₡17,100–₡62,100), support research §2.4.
+
+**D63. Should the shopper phone app also show a seller's shop page and the fiscal documents?** Both exist on the shop website and not in the app. From: the plan of the app's rebuild.
+
+- A. Not now: the rebuild of the app adds no new screen. **(recommended)** The rebuild keeps to the screens the app has today.
+- B. Add both in a later job. No estimate of the work is made yet.

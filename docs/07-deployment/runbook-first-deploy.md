@@ -3081,6 +3081,86 @@ so Auth is expected to fall back to the Site URL, and the person would land
 on the Spanish confirmation page. Adding the shop's `/en/auth/confirm` to
 the redirect list is expected to fix it; not tried.
 
+**The outside attack, 17 December 2026**, after the deploy, on the shop's
+new parts. `curl` and Node against the shop through one bypass secret of
+`yuntera-web` and against the database with the publishable key; no browser,
+so no page could try to reach the error tracker. As a visitor, as two
+throwaway shoppers under `yuntera.example`, and as the five demo roles
+(`comprador`, `vendedor`, `repartidor`, `bodega`, `central`) with their
+correct password, sending them only values the database refuses.
+
+- **The language functions.** `set_locale`, `update_profile` and `my_profile`
+  as a visitor: refused by the grant (`401`). `set_locale` with wrong values
+  (other languages, wrong case, empty, null, numbers, lists, very long text,
+  look-alike letters, text with SQL or markup), as a throwaway and as every
+  demo role: each refused with `invalid_locale`, nothing written.
+  `update_profile` with a wrong language rolls back whole; without one, or
+  with null, it keeps the stored language (the fix of `085100`). Extra
+  arguments naming another person match no function; both act only on the
+  caller.
+- **The language switch `/idioma`.** Ways back to another site, encoded
+  slashes and control characters, a foreign `Referer`, header injection
+  through the language, wrong or repeated languages, `POST`: every way back
+  stays on the shop, a wrong language sets no cookie, `POST` answers `405`,
+  every answer is `private, no-store`, and the cookie is `HttpOnly`,
+  `Secure`, `SameSite=Lax`.
+- **The language of a page.** A language header sent by the client and junk
+  in the `yt_idioma` cookie change nothing: the address decides, nothing is
+  shown back. Other spellings of `/en` and `/es` answer `404` or lead to the
+  one address of the page; no page has two addresses that answer `200`.
+- **Pages that show what was sent.** The sign-in return path and the search
+  box in both languages: markup is escaped, a return path to another site
+  becomes `/`. The security headers are the same on English and Spanish
+  pages.
+- **The card payment's way back** (`/pedidos/<n>/pago/retorno` and its
+  English twin): signed out, someone else's order, a malformed number, added
+  "paid" parameters and a junk language cookie: it leads to sign-in or to the
+  orders, marks nothing paid, and answers `private, no-store`.
+- **The delivery code mask** (the wave 9 finding fixed by `085100`). A
+  throwaway shopper bought `YT-104856`, paid it by the simulation and filed
+  one complaint whose text held that order's own code in 11 written forms
+  (inside longer numbers, repeated, with separators, as a phone number, in
+  other digit sets, over two lines). Read as `central` in the order's cases,
+  the case list, the queues, the case and the customer view: every form
+  showed as `••••`, and the four digits were in no staff view, even after
+  the answers' digits were normalised. `central` typed no text with a code
+  or a four-digit number: no refusal of the code guard.
+- **A deleted account.** After `delete_my_account` the old access token
+  answers `session_ended`, the refresh token is unknown and the password
+  fails.
+
+It found no critical, high or medium hole, and no request answered 5xx. It
+found two low ones, both open:
+
+1. The account pages (`/cuenta`, `/en/cuenta`, which show the shopper's own
+   e-mail, and `/pedidos`) answer `Cache-Control: public, max-age=0,
+   must-revalidate` like the public pages, with no `private` or `no-store`
+   and no `Vary: Cookie`. On Vercel no leak was shown: the shop treats these
+   pages as dynamic, and the same page fetched signed out held no e-mail. A
+   shared cache in front of the shop that ignores revalidation could keep one
+   shopper's page. Of the same kind: the English offer on the Spanish home
+   page depends on the browser's language, which the answer's `Vary` does not
+   name.
+2. `/idioma` is a `GET` that also writes a signed-in shopper's language
+   (`set_locale`), and the session cookie is `SameSite=Lax`, so a link on
+   another site can change that language. Found by reading the route and the
+   cookie, not by a browser on another site. It can choose only Spanish or
+   English, reads nothing and can be switched back; a link that works without
+   scripts is the design of D7 A.
+
+Not tried: a real card gateway's way back and the hour of its language
+cookie (decision 89), a browser test of the second hole, a deleted account's
+session cookie on the website itself, and the mask's list of digits compared
+one by one with Unicode's list of decimal digits.
+
+Left behind: `YT-104856` (one Café molido Tarrazú, SINPE Móvil, ₡6 450),
+paid, cancelled and refunded in the simulation, kept for its deleted
+shopper; one complaint on it, assigned to `central` and closed with a note
+without digits; two throwaway shoppers, deleted through the product. The
+bypass secret was revoked: each of the four projects lists none. No deploy
+and no setting changed; the five demo accounts were `es-CR` at the end, with
+nothing of theirs changed.
+
 ## 4. Confirm the database is what the migrations say
 
 Write these to a file and run it with `remote-db.sh sql <project-reference>
