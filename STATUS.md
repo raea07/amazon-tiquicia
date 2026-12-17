@@ -105,6 +105,13 @@ _Verified._ Every run below was local.
   selector, word and touch-target guards (after both runs) and the compare
   page (35 of 35). No SQL changed; the database tests and the phone
   journeys were not run.
+- Lane 14, the supervisor's clean checkout of `623e76b` (17 December 2026,
+  the English journeys' work merged with the main line): lint (0 errors),
+  typecheck (21 of 21), unit tests (18 of 18 tasks), the database tests
+  (52 suites), `@yuntera/db` twice (256 tests each), all 37 journeys in
+  Spanish and all 37 in English, the selector, word and touch-target guards
+  and the compare page (35 of 35). The phone journeys, `error-reports` and
+  the story books were not run again: no file of theirs changed.
 
 _Not built, and why._
 
