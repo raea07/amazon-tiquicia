@@ -66,6 +66,14 @@ const DESCRIPTION =
     const page = await phone.newPage();
     watch(page);
     await page.goto(url, { waitUntil: "networkidle" });
+    if (url.startsWith(WEB)) {
+      // A shop page is measured in the run's language, not at its Spanish address.
+      const shown = new URL(page.url()).pathname;
+      check(
+        web.localPath(web.plainPath(page.url())) === shown,
+        `the shop page measured at 390 px is in the run's language (${shown})`,
+      );
+    }
     const px = await overflow(page);
     log(`390 px ${new URL(url).pathname}: overflow ${px} px`);
     check(px <= 0, `${new URL(url).pathname} scrolls sideways on a phone (${px} px)`);
@@ -168,7 +176,7 @@ const DESCRIPTION =
   log("other offers:", others.slice(0, 220));
   check(others.includes("Tienda Sendero"), "the creator's offer is not listed");
   await shopper.screenshot({ path: SHOTS + "/sl2-product-two-offers.png", fullPage: true });
-  await onPhone(null, WEB + BOTTLE, "sl2b-product-two-offers-390.png");
+  await onPhone(null, WEB + web.localPath(BOTTLE), "sl2b-product-two-offers-390.png");
   await web.addToCart(shopper);
   await web.open(shopper, "/carrito");
   const cart = await web.firstCartLine(shopper);
@@ -235,7 +243,7 @@ const DESCRIPTION =
   );
   await web.open(visitor, "/carrito");
   await visitor.screenshot({ path: SHOTS + "/sl2c-cart-sold-out.png", fullPage: true });
-  await onPhone(visitorContext, WEB + "/carrito", "sl2d-cart-sold-out-390.png");
+  await onPhone(visitorContext, WEB + web.localPath("/carrito"), "sl2d-cart-sold-out-390.png");
   await web.swapToOffer(visitor, "Tienda Sendero");
   check((await web.checkoutLinks(visitor)) === 1, "the cart cannot go on after the swap");
   log("swapped:", (await web.firstCartLine(visitor)).slice(0, 160));
@@ -341,7 +349,7 @@ const DESCRIPTION =
   check(front.products.includes("Botella"), "the shop page does not list what it sells");
   await look.page.screenshot({ path: SHOTS + "/sl6-shop-page.png", fullPage: true });
   await look.context.close();
-  await onPhone(null, WEB + "/tienda/tienda-sendero", "sl6b-shop-page-390.png");
+  await onPhone(null, WEB + web.localPath("/tienda/tienda-sendero"), "sl6b-shop-page-390.png");
   look = await visit(BOTTLE);
   check(
     (await web.offerLogos(look.page, "Tienda Sendero")) === 1,
