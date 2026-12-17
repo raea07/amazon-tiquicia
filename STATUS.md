@@ -165,11 +165,11 @@ address bar shows `/` until a reload; address details that end with a full
 stop show two; the English delivery strip says "the GAM"; the English Help
 index and the footer name the "How we order results" page differently. The
 Spanish pager has the same gap as the English one by reading the code (not
-seen). One more fault is expected and open, not seen because no e-mail can be
-sent there: an English account e-mail's link asks for the shop's
-`/en/auth/confirm`, which is not on the hosted Auth redirect list, so it is
-expected to land on the Spanish confirmation page until that address is added
-to the list.
+seen). An English account e-mail's link asks Auth for the shop's
+`/en/auth/confirm`; on 17 December 2026, without sending an e-mail, the
+hosted Auth was shown to accept that address, because it accepts any address
+on the Site URL's own host (the shop), so the redirect list needs no new
+entry and was not changed.
 
 _The outside attack._ On 17 December 2026 a second check attacked the shop's
 new parts from outside, as a visitor, as two throwaway shoppers and, with
@@ -198,11 +198,13 @@ with Unicode's. No 5xx; the steps are in the
 _Not verified._ A real phone or tablet, a screen reader, real payments (the
 card form and the cookie of its return were never tried against a real
 gateway's return from another site: the test website's payments are
-simulated, so it offers only the simulation), the account e-mails' links in
-English (the shop asks for `/en/auth/confirm`, which is not on the hosted
-redirect list, so the link is expected to land on the Spanish page; no
-e-mail can be sent there), search engines, and the frame-level error page
-(`global-error.tsx`, drawn only when the shop's frame itself fails).
+simulated, so it offers only the simulation), a real English account e-mail
+arriving and its link opening the English page in a browser (no e-mail can be
+sent there; only the address Auth sends the link to was checked; until
+custom SMTP is set, such an e-mail would carry Supabase's default words and a
+link through Auth's `/verify` address), search engines, and the frame-level
+error page (`global-error.tsx`, drawn only when the shop's frame itself
+fails).
 
 **Stage 1 of the Carreta rebuild, the foundation, was built on 27 November
 2026 and is on the main line since `b3b9347`** (decisions
