@@ -25,13 +25,15 @@ _Built._
   only the bare home page, and for a signed-in shopper in their profile
   (`set_locale`). After a password sign-in the shop writes that cookie from
   the account's language (decision 87). A shopper who pays by card from an
-  English page comes back from the gateway to the English order page
+  English page comes back from the gateway to the English order page, on the
+  same browser within an hour; on another browser the way back is Spanish
   (decision 89).
 - Amounts read `₡25 000` in both languages. English is American
   («canceled», «check the box», «email») in the shop, next-kit, the story
   books, core's status words, the specification and the database's error
-  messages (decision 84); unit tests of `packages/i18n` and `packages/db`
-  fail on British spelling there.
+  messages (decision 84). Unit tests of `packages/i18n` (shop, next-kit,
+  story books) and `packages/db` (error messages) fail on British spelling;
+  no test reads core's status words or the specification for it.
 - The account forms drawn by `packages/next-kit` are in the page's language
   (decision 86): recovery and the new password, e-mail links and codes after
   a sign-up, the password change on «Mi cuenta», the deletion confirmation,
@@ -66,61 +68,42 @@ _Built._
   source («Con su distrito le decimos la fecha exacta y el costo del envío,
   o si por ahora no entregamos ahí.»); no store build has it.
 - The browser journeys read every shop sentence from the words the page
-  draws, in the run's language (decision 88). `system-health` waits for the
+  draws, in the run's language (decision 88). The Spanish wording those
+  checks read is pinned by a unit test of `packages/i18n` and by
+  `tools/e2e/spanish-words.cjs` (run by `check-words.cjs`), so a change of
+  it fails there. `system-health` waits for the
   database's documents and for the accepted delivery document, not only for
   the fake of Hacienda's list, which kept every document since the stack
   started and let it end too early in a full run.
 
-_Verified._ Every run below was local, on 16 December 2026 unless it says otherwise.
+_Verified._ Every run below was local.
 
-- Lane 7, after the closing fixes: lint (0 errors), typecheck (21 of 21),
-  unit tests (18 of 18 tasks; the shopper phone app's 13 files and 69 tests
-  included), 35 of 36 journeys in Spanish in each of two full runs
-  (`system-health` failed both times at «the seed has a document Hacienda
-  accepted» and passed alone; fixed in lane 12), 6 of 11 shop journeys in
-  English, the selector, word and touch-target guards, the web ratchet at 0
-  for every pattern, the compare page (35 of 35 pairs) and the 7 phone
-  journeys of the shopper app. No SQL changed in that round. Measured in both
-  languages: no sideways scroll at 390 and 1280 px, nor at 320 px with text
-  at 200 % on nine pages (home, two product pages, search, cart, sign-in,
-  recovery, Ayuda and a delivered order's page); one h1 on each of 14 pages
-  and on the error page; the header is 119 px tall at 320 and 390 px and 122
-  px at 1280 px; two full Tab rounds at 390 px on the home page, a product
-  page and search leave no focused control covered (the `language` journey).
-- Lane 8, after the account pieces took a language: lint (0 errors),
-  typecheck (21 of 21), unit tests (18 of 18 tasks), the database tests (52
-  suites), `@yuntera/db` against the lane's database (254 tests), all 37
-  journeys in Spanish (36 in one full run: `system-health` failed as before
-  and passed alone; `invoicing` failed on a check of its own new amount
-  reading, fixed and passed alone), the 11 shop journeys in English with the
-  `account-english` journey, 25 of 37 in a full English run, the guards, the
-  compare page (35 of 35), `error-reports` with the stand-in tracker and the
-  7 phone journeys. An outside check's English run in lane 13 had 24 of 37.
-  The account pages measured in both languages at 390 px, 1280 px and 320 px
-  with text at 200 %: no sideways scroll, one h1, every field labelled, every
-  control at least 44 px (48 measurements).
-- Lane 12, after the outside checks' findings: lint (0 errors), typecheck
-  (21 of 21), unit tests (18 of 18 tasks), all 37 journeys in Spanish in one
-  full run (with the first half of `system-health`'s fix; with the whole fix
-  it passed alone), 25 of 37 in a full English run, the guards, the compare
-  page (35 of 35) and the 19 phone journeys. No SQL changed; the database
-  tests were not run then.
-- Lane 14, the supervisor's clean checkout of `cb04920`: lint (0 errors),
-  typecheck (21 of 21), unit tests (18 of 18 tasks), the database tests (52
-  suites), `@yuntera/db` twice (254 tests each), all 37 journeys in Spanish,
-  25 of 37 in English, the guards, the compare page (35 of 35), the 19 phone
-  journeys with their guards, `error-reports` and the websites' story books
-  (60 runs, 0 findings).
-- Lane 7, on 16 and 17 December 2026, after the English journeys, the
-  database's American messages and the card return's language (at
-  `8b17d52`): lint (0 errors), typecheck (21 of 21), unit tests (18 of 18
-  tasks; the shopper phone app's 13 files and 69 tests), the database tests
-  (52 suites, with the lane stopped), `@yuntera/db` against the lane's
-  database (256 tests), all 37 journeys in Spanish in one full run and all
-  37 in English in one full run, the selector, word and touch-target guards
-  (after both runs) and the compare page (35 of 35 pairs). The phone
-  journeys were not run: nothing of the phone apps changed but two
-  comments.
+- Measured in both languages (lanes 7 and 8, 16 December 2026): no sideways
+  scroll at 390 and 1280 px, nor at 320 px with text at 200 % on nine pages
+  (home, two product pages, search, cart, sign-in, recovery, Ayuda and a
+  delivered order's page) and on the account pages; one h1 on each of 14
+  pages and on the error page; every account field labelled and every
+  account control at least 44 px (48 measurements); the header is 119 px
+  tall at 320 and 390 px and 122 px at 1280 px; two full Tab rounds at
+  390 px on the home page, a product page and search leave no focused
+  control covered (the `language` journey).
+- Lane 14, the supervisor's clean checkout of `cb04920` (16 December 2026):
+  lint (0 errors), typecheck (21 of 21), unit tests (18 of 18 tasks), the
+  database tests (52 suites), `@yuntera/db` twice (254 tests each), all 37
+  journeys in Spanish, 25 of 37 in English, the guards, the compare page
+  (35 of 35), the 19 phone journeys with their guards, `error-reports` and
+  the websites' story books (60 runs, 0 findings).
+- Lane 7, 16 and 17 December 2026, at `8b17d52` (the English journeys, the
+  database's American messages, the card return's language): the database
+  tests (52 suites, with the lane stopped), `@yuntera/db` against the lane's
+  database (256 tests), and all 37 journeys in each language.
+- Lane 12, 17 December 2026, after the outside check of the English
+  journeys (code at `ed267e3`; later commits change documents only): lint
+  (0 errors), typecheck (21 of 21), unit tests (18 of 18 tasks), all 37
+  journeys in Spanish and all 37 in English in one full run each, the
+  selector, word and touch-target guards (after both runs) and the compare
+  page (35 of 35). No SQL changed; the database tests and the phone
+  journeys were not run.
 
 _Not built, and why._
 
@@ -135,6 +118,9 @@ _Not built, and why._
   seller website's stage.
 - The shopper phone app and the messages are still in the earlier look and
   in Spanish only; they are the next parts of stage 2.
+- A card payment's way back keeps its language only in the browser that
+  started it: the database keeps no language for a payment, and adding one
+  is a database change (decision 89).
 
 _Not verified._ A real phone or tablet, a screen reader, real payments, search
 engines, the frame-level error page (`global-error.tsx`, drawn only when the
