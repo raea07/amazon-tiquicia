@@ -1,6 +1,7 @@
 // Checks tools/e2e/lib/words.cjs: every status word comes from
 // packages/core/src/status-words.ts, and SCREEN_ONLY holds only words core
-// has no state for.
+// has no state for. Then checks the shop's pinned Spanish sentences
+// (spanish-words.cjs).
 //
 //   node tools/e2e/check-words.cjs
 //
@@ -66,6 +67,11 @@ for (const [kind, values] of Object.entries(words.SCREEN_ONLY)) {
       problems.push(`${kind}.${value}: no English word at ${source}`);
   }
 }
+
+// The Spanish sentences the shop journeys check stay word for word what they
+// were (spanish-words.cjs): a journey compares the page with the same source,
+// so only this catches a change of wording.
+problems.push(...require("./spanish-words.cjs").spanishWordProblems());
 
 if (problems.length > 0) {
   console.error(problems.map((p) => `  ${p}`).join("\n"));
