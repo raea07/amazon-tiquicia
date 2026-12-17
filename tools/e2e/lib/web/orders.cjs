@@ -27,13 +27,22 @@ const ORDER_HEADING = orderWords.order.title("YT-");
 const BY_CARD = orderWords.payment.payByCard("₡1").split("₡1")[1].trim();
 /** «Le contactaremos para recoger el producto»: the approved return's next step. */
 const WILL_CONTACT = orderWords.returns.approved.split(". ")[1].split(",")[0];
-/** The start of what a return request says once it waits for staff (core's returnRequestedText in Spanish). */
-const REQUEST_RECEIVED =
-  LOCALE === "en"
-    ? orderWords.fromCore.returnRequested("", 1, "working_days").split(".")[0]
-    : "Recibimos su solicitud";
-
 const { coreModule, formatDay } = require("../dates.cjs");
+
+/**
+ * The first sentence of what a return request says once it waits for staff,
+ * without its period: core's returnRequestedText passed through
+ * `orderWords.fromCore`, as the shop draws it (core-words.ts returnRequested):
+ * «Recibimos su solicitud» / «We received your request».
+ */
+function requestReceived() {
+  const { returnRequestedText, serviceTarget } = coreModule("service-times");
+  const time = serviceTarget("return", "damaged").firstResponse;
+  return orderWords.fromCore
+    .returnRequested(returnRequestedText("damaged"), time.amount, time.unit)
+    .split(".")[0];
+}
+const REQUEST_RECEIVED = requestReceived();
 
 /**
  * The sentences packages/core writes for the shopper, in the run's language,
@@ -718,6 +727,7 @@ module.exports = {
   answerPromise,
   notFoundLead,
   invoicePieces,
+  requestReceived,
   waitForOrderPage,
   paymentDue,
   simulatePayment,
