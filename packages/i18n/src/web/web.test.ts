@@ -48,6 +48,31 @@ describe("the shop's words (apps/web)", () => {
     expect(shared.shell.skipToContent).toBe("Saltar al contenido");
   });
 
+  it("says an arrival day one way in the cart, the checkout and on the product page", () => {
+    for (const locale of LOCALES) {
+      const { purchase, catalogue } = webWords(locale);
+      const product = catalogue.product;
+      expect(purchase.arrives("D"), locale).toBe(`${product.arrives} ${product.arrivesOn("D")}`);
+      expect(purchase.arrivesBetween("A", "B"), locale).toBe(
+        `${product.arrives} ${product.arrivesBetween("A", "B")}`,
+      );
+      expect(purchase.checkout.summary.arrivesIn("D", "X").startsWith(purchase.arrives("D"))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("refuses a wrong sign-in with the same sentence on the page and in the shared sign-in action", () => {
+    // The shop's sign-in page and next-kit's passwordSignIn say the same words
+    // (next-kit's test also holds them equal to the database's message).
+    for (const locale of LOCALES) {
+      expect(webWords(locale).account.authErrors.noMatch, locale).toBe(
+        kitWords(locale).signIn.noMatch,
+      );
+    }
+    expect(kitWords("en").signIn.noMatch).toBe("The email or password does not match.");
+  });
+
   it("answers a wrong delivery address with the sentences the shop showed before, and in English", () => {
     const es = webWords("es").shell.address.errors;
     const en = webWords("en").shell.address.errors;

@@ -171,7 +171,7 @@ async function as(email) {
     log("the summary says:", shown);
     check(
       !shown.includes(web.purchaseWords.cart.summary.total) &&
-        !shown.includes(web.purchaseWords.arrives("").trim()) &&
+        !shown.includes(web.arrivalLead()) &&
         !shown.includes("₡"),
       "the summary shows no total to pay and no date",
     );

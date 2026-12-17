@@ -377,6 +377,8 @@ function spanishWordProblems() {
       "in",
       "Le devolvemos lo que pagó por el mismo medio",
     ],
+    // cancel-reasons: the cart that has nothing to buy names no arrival day
+    ["cancel-reasons no date", web.arrivalLead(), "in", "Llega el"],
     // the return confirmation the helpers wait for
     ["return received", web.requestReceived(), "has", "Recibimos su solicitud"],
   ];
@@ -530,6 +532,7 @@ const PINNED = {
   "followups kept body":
     "Los paquetes volvieron a nuestra bodega sin llegar a usted. Le devolvemos lo que pagó por los productos por el mismo medio con que pagó. El envío (₡1 500) no se devuelve porque fuimos a entregarlo a su dirección. Si todavía quiere los productos, haga el pedido de nuevo.",
   "followups all money back": "Le devolvemos lo que pagó por el",
+  "cancel-reasons no date": "Llega",
   "return received": "Recibimos su solicitud",
 };
 

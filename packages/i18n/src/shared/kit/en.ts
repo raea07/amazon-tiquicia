@@ -210,7 +210,7 @@ export const en: Messages<typeof es> = {
   },
   signIn: {
     passwordShort: "The password must have at least 8 characters.",
-    noMatch: "The email or the password does not match.",
+    noMatch: "The email or password does not match.",
     fullName: "Enter your full name.",
     consent: "To create the account you must accept the terms and the privacy policy.",
     signUpFailed: "We could not create the account. Check the details and try again.",

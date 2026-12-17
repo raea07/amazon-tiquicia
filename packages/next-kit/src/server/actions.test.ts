@@ -27,6 +27,7 @@ vi.mock("./auth-guard", () => ({
 }));
 
 const { passwordSignIn, passwordSignUp } = await import("./actions");
+const { authErrors } = await import("@yuntera/db");
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
@@ -76,6 +77,7 @@ describe("WEB-2: the apps' own limit in front of Auth", () => {
       form({ email: "ana@correo.example", password: "x".repeat(9) }),
     );
     expect(wrong.error).toBe("El correo o la contraseña no coinciden.");
+    expect(wrong.error).toBe(authErrors.invalid_credentials["es-CR"]);
     expect(succeeded).not.toHaveBeenCalled();
 
     auth.signInWithPassword.mockResolvedValueOnce({ error: null });
@@ -129,7 +131,9 @@ describe("sign-in and sign-up in the page's language", () => {
       form({ email: "ana@correo.example", password: "x".repeat(9) }),
       { locale: "en" },
     );
-    expect(wrong.error).toBe("The email or the password does not match.");
+    expect(wrong.error).toBe("The email or password does not match.");
+    // The same sentence the database's error message gives for that code.
+    expect(wrong.error).toBe(authErrors.invalid_credentials.en);
     expect(reserveAttempt).toHaveBeenCalledWith("sign_in", { email: "ana@correo.example" }, "en");
 
     const afterSignIn = vi.fn(async () => undefined);
