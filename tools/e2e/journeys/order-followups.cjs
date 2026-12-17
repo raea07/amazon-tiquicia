@@ -59,11 +59,11 @@ const byViewer = (kind, value, viewers) =>
 // The shop's words of an order, in the run's language (packages/i18n web/orders).
 const ORDER = web.orderWords;
 const BACK = ORDER.condition;
-// «Llega el» / «Llega entre el»: the start of an arrival day, on the list and on the page.
-const lead = (form) => form("\u0000", "\u0001").split("\u0000")[0].trimEnd();
+// «Llega el» / «Llega entre»: the start of an arrival day, on the list and on the page.
+const lead = (form) => form("\u0000").split("\u0000")[0].trimEnd();
 const LIST_ARRIVES = lead(ORDER.list.arrives);
 const PAGE_ARRIVES = lead(ORDER.tracking.arrives);
-const PAGE_ARRIVES_BETWEEN = lead(ORDER.tracking.arrivesBetween);
+const PAGE_ARRIVES_BETWEEN = web.arrivesBetweenLead();
 const ON_ITS_WAY = byViewer("order_status", "shipped", ["shopper", "staff"]);
 const CANCELLING = byViewer("order_summary", "cancelling", ["shopper", "staff"]);
 const RESCHEDULED = byViewer("order_summary", "rescheduled", ["shopper"]);
@@ -422,7 +422,8 @@ async function packedOrder(method = "sinpe_movil") {
   check(
     codRow.includes(CANCELLING.shopper) &&
       codRow.includes(BACK.listLine(true, false)) &&
-      !web.hasAnyWord(codRow, web.listRefundWords()),
+      !web.hasAnyWord(codRow, web.listRefundWords()) &&
+      !codRow.toLowerCase().includes(web.refundWord()),
     `the list promises money back for a cash order: ${codRow}`,
   );
   await web.openOrder(shop, codOrder);

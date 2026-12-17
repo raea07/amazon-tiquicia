@@ -253,6 +253,33 @@ function listRefundWords() {
   );
 }
 
+/**
+ * The verb of the promise of money back that an order being cancelled adds
+ * to its list line: the longest of listRefundWords() that refundPromise()
+ * also says («devolvemos» / «refund»), for a check that it appears nowhere,
+ * not even inside a longer word, without capitals.
+ */
+function refundWord() {
+  const promise = refundPromise().split(/\s+/);
+  const shared = listRefundWords().filter((word) => promise.includes(word));
+  if (shared.length === 0) throw new Error(`no refund verb in «${refundPromise()}»`);
+  return shared.reduce((longest, word) => (word.length > longest.length ? word : longest));
+}
+
+/**
+ * How the order page's arrival between two days begins, up to the word that
+ * tells it from the arrival on one day (tracking.arrivesBetween against
+ * tracking.arrives): «Llega entre» / «Arrives between».
+ */
+function arrivesBetweenLead() {
+  const words = (sentence) => sentence.split("\u0000")[0].trim().split(" ");
+  const one = words(orderWords.tracking.arrives("\u0000"));
+  const two = words(orderWords.tracking.arrivesBetween("\u0000", "\u0001"));
+  let same = 0;
+  while (same < two.length && two[same] === one[same]) same += 1;
+  return two.slice(0, same + 1).join(" ");
+}
+
 /** Whether `text` has any of `words` as a whole word, without capitals. */
 function hasAnyWord(text, words) {
   const own = new Set(text.toLowerCase().split(/[^\p{L}]+/u));
@@ -722,6 +749,8 @@ module.exports = {
   refundPromise,
   cameBackWords,
   listRefundWords,
+  refundWord,
+  arrivesBetweenLead,
   hasAnyWord,
   feeIncluded,
   answerPromise,
