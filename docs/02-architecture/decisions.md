@@ -3062,10 +3062,22 @@ check keeps a word run that, in Spanish, is the old literal or shorter (each
 helper says how it derives it). The seller centre, the console and the field
 app are Spanish, so checks on them keep their Spanish words.
 
-**Consequences.** A Spanish run is at least as strict as before: each
-rewritten Spanish expectation contains the old literal, and each negative is
-contained in it. `check-words.cjs` checks that every SCREEN_ONLY Spanish word
-is the one at its `packages/i18n` path and has an English word.
+**Consequences.** A Spanish run is at least as strict as before against the
+page: each rewritten Spanish expectation contains the old literal, and each
+negative is contained in it. `check-words.cjs` checks that every SCREEN_ONLY
+Spanish word is the one at its `packages/i18n` path and has an English word.
+
+A journey that reads a sentence from the page's own source cannot see a change
+of that source's Spanish wording; a literal could. So the Spanish wording is
+pinned outside the journeys (17 December 2026, after an outside check changed
+«Estamos cancelando su pedido» and every journey still passed):
+`packages/i18n/src/web/spanish.test.ts` holds each `packages/i18n` sentence
+the rewritten checks read, word for word, and `tools/e2e/spanish-words.cjs`,
+run by `check-words.cjs`, holds the whole Spanish value of each rewritten
+check, read through the journeys' helpers (core's sentences included), with
+the literal it replaced: a positive must still contain that literal, and a
+negative must stay inside it. Changing Spanish wording on purpose means
+changing the pin in the same commit.
 
 ## 89. The card gateway's way back keeps the shopper's language
 
