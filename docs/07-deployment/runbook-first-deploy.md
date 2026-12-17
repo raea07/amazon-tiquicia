@@ -3080,22 +3080,45 @@ is not on the project's redirect list (it holds the four apps'
 `/auth/confirm` addresses only). The check first wrote that Auth would
 therefore fall back to the Site URL and land the person on the Spanish
 confirmation page; that was an expectation, not tested, and it was wrong.
-On 17 December 2026 it was tested without sending anything:
-`GET https://lfulotisyeyooxecwnox.supabase.co/auth/v1/verify` with an
-invalid made-up token, `type=recovery` and `redirect_to=<address>`, without
-following the redirect, answers `303` to the address when Auth accepts it
-(with an error in the fragment), or to the Site URL when it does not; no
-e-mail is sent and no account is touched. At 08:28 UTC the shop's
-`/en/auth/confirm` and `/auth/confirm` and `yuntera-vende`'s `/auth/confirm`
-were accepted; `yuntera-vende`'s `/en/auth/confirm` and
-`https://example.org/auth/confirm` went to the Site URL. So Auth accepts any
-address on the Site URL's own host (the shop), whatever its path, and only
-what the list matches on the other hosts. The shop's English link address
-is accepted today; the redirect list was not changed. Not verified: a real
-English e-mail arriving and its link opening the English page in a browser
-(no e-mail can be sent there), and until custom SMTP is set such an e-mail
-carries Supabase's default words and a link through Auth's `/verify`
-address (step 6).
+On 17 December 2026 it was tested without sending anything: a `GET` of
+Auth's `/verify` address with an invalid made-up token, `type=recovery` and
+the address to test, without following the redirect, answers `303` to the
+address when Auth accepts it (with an error in the fragment), or to the Site
+URL when it does not; no e-mail is sent and no account is touched:
+
+```bash
+curl -sS -m 30 -o /dev/null -D - -G --data-urlencode 'token=<made-up>' \
+  --data-urlencode 'type=recovery' --data-urlencode 'redirect_to=<address>' \
+  https://lfulotisyeyooxecwnox.supabase.co/auth/v1/verify
+```
+
+Read Auth's own status and `Location` lines: behind a proxy, the first
+header block is the proxy's `Connection Established`, not Auth's answer.
+At 08:28 UTC the shop's `/en/auth/confirm` and `/auth/confirm` and
+`yuntera-vende`'s `/auth/confirm` were accepted; `yuntera-vende`'s
+`/en/auth/confirm` and `https://example.org/auth/confirm` went to the Site
+URL. Between 08:32 and 08:33 UTC those five gave the same answers, the
+shop's `/cuenta/pedidos` was accepted, and these went to the Site URL: the
+shop's `/en/auth/confirm` over `http`, with port `8443`, or with its host in
+capitals; `yuntera-vende`'s `/auth/confirm` with a query string or with one
+more path segment; the look-alike hosts `yuntera-web.vercel.app@example.org`,
+`yuntera-web.vercel.app.example.org` and `x.yuntera-web.vercel.app`; and an
+address with no scheme. A `javascript:` address got no redirect at all. So
+Auth accepts any path on the Site URL's exact origin (`https`, the host as
+written in the Site URL, no port), and on any other origin only an address
+that matches a list entry exactly. Not tried: a query string or fragment on
+the Site URL's origin, wildcard list entries, and production, where the same
+rule is only inferred. Security note: because every path on the shop's
+origin is accepted, a reset link that someone requests for another person's
+address can be made to land on any page of the shop, with what Auth adds to
+the address; to use that, an attacker would also need a page on the shop
+that passes it on to another site (an open redirect or injected script) and
+the person to open the e-mail, and no such page was looked for in this check.
+The shop's English link address is accepted today; the redirect list was not
+changed. Not verified: a real English e-mail arriving and its link opening
+the English page in a browser (no e-mail can be sent there), and until
+custom SMTP is set such an e-mail carries Supabase's default words and a
+link through Auth's `/verify` address (step 6).
 
 **The outside attack, 17 December 2026**, after the deploy, on the shop's
 new parts. `curl` and Node against the shop through one bypass secret of
@@ -3346,11 +3369,13 @@ the full object contains secrets, so print only the fields you change.
 | Custom SMTP                        | `smtp_*`                                              | Not set                                                      | **Required**                    |
 
 The Site URL and redirect URLs are set once the apps' Vercel addresses exist
-(step 7). The redirect list must hold each app's `/auth/confirm` address: every
-e-mail link goes there. Auth accepts any address on the Site URL's own host
-(the shop) whatever its path, so the list is what lets the other three
-websites' addresses through, and the shop's `/en/auth/confirm` needs no entry
-(tested on the preview on 17 December 2026, see
+(step 7). The redirect list holds each app's `/auth/confirm` address: every
+e-mail link goes there. Auth also accepts any path on the Site URL's exact
+origin (`https`, the host as written in the Site URL, no port), so the shop's
+`/en/auth/confirm` needs no entry, and the shop's own `/auth/confirm` entry is
+redundant while the shop is the Site URL but kept for the case where it is
+not. The list is what lets the other apps' addresses through, each only as
+listed exactly (tested on the preview on 17 December 2026, see
 [above](#what-was-done-on-the-preview-16-and-17-december-2026)).
 `supabase/scripts/auth-config.sh plan <ref> preview` shows, and `apply` sets,
 these settings and the Spanish e-mail templates from `supabase/auth/*.json`

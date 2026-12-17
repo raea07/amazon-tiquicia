@@ -167,9 +167,10 @@ index and the footer name the "How we order results" page differently. The
 Spanish pager has the same gap as the English one by reading the code (not
 seen). An English account e-mail's link asks Auth for the shop's
 `/en/auth/confirm`; on 17 December 2026, without sending an e-mail, the
-hosted Auth was shown to accept that address, because it accepts any address
-on the Site URL's own host (the shop), so the redirect list needs no new
-entry and was not changed.
+hosted Auth was shown to accept that address, because it accepts any path on
+the Site URL's exact origin (`https://yuntera-web.vercel.app`, the shop; not
+over `http`, with another port or with the host in capitals), so the redirect
+list needs no new entry and was not changed.
 
 _The outside attack._ On 17 December 2026 a second check attacked the shop's
 new parts from outside, as a visitor, as two throwaway shoppers and, with
