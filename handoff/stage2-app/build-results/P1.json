@@ -1,0 +1,219 @@
+{
+ "id": "P1",
+ "status": "stopped",
+ "stoppedWhy": "The work is built and every required check passed, but two places where the repository differs from the brief need a supervisor ruling. I did the closest equivalent in each case, as K1A did and R39 accepted. (1) The brief says to use the kit StatusTag \"tone from lib/labels.ts (ORDER_TONE, SHIPMENT_TONE)\". At K1A, StatusTag has no tone prop: its sign and word come from core's statusWord. I used <StatusTag kind=\"order_status\"|\"shipment_status\" value viewer=\"shopper\" locale={locale}/>. The Spanish words match the old badge words exactly. ORDER_TONE and SHIPMENT_TONE in lib/labels.ts are now unused exports, and I left them in place. (2) The brief asks for SearchField with the placeholder «¿Qué ocupa?» (shell.search.placeholder). At K1A, SearchField has no placeholder prop, and I may not change the kit, so the field shows no placeholder. The word stays in the word files, pinned to the web, for K3. Smaller deviations are listed under needsRuling and notVerified.",
+ "branch": "s2app/P1",
+ "head": "7b1193778991fb52bf7c55fdaac5cfe483c9d039",
+ "worktree": "/root/yuntera-work/s2app-P1",
+ "base": "4ad0b6ae15e4cc350fcbe7491e6eec748b1afe60 (S2_BASE a56b28a with s2app/K1A merged as a fast-forward; D0 = e9dca8c776c48cdfede5b365c354a86128dde214 is in it)",
+ "resumedEarlierAttempt": "",
+ "commits": [
+  "be1d3cb Give the shopper app the Carreta theme, held light, and the kit's language provider",
+  "cdb0ae5 Give the shopper app its own word files in Spanish and English, by area",
+  "9974ccb Move the shopper app's notices and not-found words into their areas",
+  "e959d64 Split the shopper app's source checks by area",
+  "f3d0b9d Split the shopper app's journey helper into one file per area",
+  "738c0a6 Replace the shopper app's copies of the kit's controls with the kit's parts",
+  "7b11937 Rebuild the shopper app's shell in the Carreta design"
+ ],
+ "filesChanged": [
+  "apps/shop-native/src/app/(tabs)/_layout.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/(tabs)/carrito.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/(tabs)/categorias.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/(tabs)/cuenta.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/(tabs)/index.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/+not-found.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/_layout.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/c/[slug].tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/cuenta/notificaciones.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/direcciones/nueva.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/ingresar.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/p/[slug].tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/pagar.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/pedidos/[numero].tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/pedidos/index.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/app/zona.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/badges.tsx deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/cart-alternative.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/district-picker.tsx deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/kept-notice.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/listing.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/order-actions.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/pin-picker.tsx deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/product-photo.tsx new (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/product-tile.tsx new (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/product.tsx deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/quantity.tsx deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/rating.tsx new (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/search-box.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/select-sheet.tsx deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/components/shell/tab-bar.tsx new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/cart-context.tsx (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/cart.test.ts (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/cart.ts (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/checks/account.test.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/checks/catalogue.test.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/checks/orders.test.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/checks/purchase.test.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/checks/shell.test.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/checks/source.ts new, the shared helper of the checks (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/guard.test.ts deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/kept-reads.test.ts deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/kept-reads.ts (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/locate.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/order-notice.test.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/order-notice.ts new (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/wording.test.ts deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/wording.ts deleted (apps/shop-native/src/**)",
+  "apps/shop-native/src/lib/words.ts new (apps/shop-native/src/**)",
+  "packages/i18n/src/index.test.ts (packages/i18n/src/index.ts and index.test.ts)",
+  "packages/i18n/src/index.ts (packages/i18n/src/index.ts and index.test.ts)",
+  "packages/i18n/src/shared/phone-kit/en.ts new (packages/i18n/src/shared/phone-kit/**)",
+  "packages/i18n/src/shared/phone-kit/es.ts new (packages/i18n/src/shared/phone-kit/**)",
+  "packages/i18n/src/shop/{index.ts,same-as-web.ts,shop.test.ts} new (packages/i18n/src/shop/**)",
+  "packages/i18n/src/shop/{shell,catalogue,purchase,orders,account}/{es.ts,en.ts,same-as-web.test.ts} new, 15 files (packages/i18n/src/shop/**)",
+  "packages/i18n/src/web/web.test.ts: the single allowed edit, spelling-test sources only (the brief's one exception)",
+  "tools/native-e2e/README.md (tools/native-e2e/README.md)",
+  "tools/native-e2e/lib/journeys.test.cjs (tools/native-e2e/lib/journeys.test.cjs)",
+  "tools/native-e2e/lib/shop.cjs (tools/native-e2e/lib/shop.cjs)",
+  "tools/native-e2e/lib/shop/{shell,catalogue,purchase,orders,account,words}.cjs new (tools/native-e2e/lib/shop/**)",
+  "tools/native-e2e/testids/shop.json (tools/native-e2e/testids/shop.json)"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "pnpm --filter @yuntera/shop-native test",
+   "result": "pass",
+   "detail": "16 files, 90 tests"
+  },
+  {
+   "name": "STD-base pnpm lint",
+   "result": "pass",
+   "detail": "exit 0 (203 warnings and 257 infos, none of them errors)"
+  },
+  {
+   "name": "STD-base pnpm typecheck",
+   "result": "pass",
+   "detail": "21 of 21 tasks succeeded"
+  },
+  {
+   "name": "STD-base pnpm test",
+   "result": "pass",
+   "detail": "18 of 18 tasks succeeded"
+  },
+  {
+   "name": "STD-base dependency diff vs D0",
+   "result": "pass",
+   "detail": "printed 'no dependency change'"
+  },
+  {
+   "name": "STD-base supabase/packages/db diff vs BASE",
+   "result": "pass",
+   "detail": "printed nothing"
+  },
+  {
+   "name": "STD-base cross-package path baseline",
+   "result": "pass",
+   "detail": "1 new line, a read and not an import: apps/shop-native/src/lib/checks/shell.test.ts: sources(join(SRC, \"../../../packages/next-kit/src\")). The import/require filter printed nothing. The other reads of other packages in lib/checks go through readRepo(\"packages/...\") with a path from the repository root, so the REL pattern does not match them. They read the kit's ui/feedback.tsx, i18n shared/phone-kit/es.ts, shared/kit/es.ts, web/<area>/es.ts and shop/<area>/es.ts, and the website's apps/web/src/app/[lang]/not-found.tsx and apps/web/src. Four old lines left with the deleted kept-reads.test.ts and wording.test.ts."
+  },
+  {
+   "name": "STD-i18n",
+   "result": "pass",
+   "detail": "pnpm --filter @yuntera/i18n test: 11 files, 188 tests"
+  },
+  {
+   "name": "STD-ids check.mjs",
+   "result": "pass",
+   "detail": "exit 0. shop: all 114 listed ids are in the source, no 'not listed yet' line. expo-kit: 73, unchanged by me"
+  },
+  {
+   "name": "STD-ids native-e2e test",
+   "result": "pass",
+   "detail": "23 pass, 0 fail, including the new 'a shop helper lives in exactly one area file' and 'the shop's words load in both languages, every area'"
+  },
+  {
+   "name": "STD-ratchet (brief file list)",
+   "result": "pass",
+   "detail": "files 23, total 0"
+  },
+  {
+   "name": "pnpm --filter @yuntera/brand test",
+   "result": "pass",
+   "detail": "5 files, 216 tests"
+  },
+  {
+   "name": "STD-bundle-shop",
+   "result": "pass",
+   "detail": "Run with EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1: expo config OK, expo install --check 'Dependencies are up to date' (offline), expo export ios+android exit 0, scan-bundles 'No cipher or hash implementation in 2 bundle file(s).' dist removed."
+  },
+  {
+   "name": "STD-shop-web lane 12",
+   "result": "pass",
+   "detail": "Ran stack.sh up 12, then native 12 shop warehouse, then native-e2e 12 with the 8 journeys: 'All 8 native journeys passed.' Log: /root/yuntera-work/s2app-P1-shop.log. accounts-shop took the website branch: line 301 'ok: the link, opened on the shop's website, sets the new password there'. The fallback line did not print. Then stack.sh down 12: 'lane 12: stopped'."
+  },
+  {
+   "name": "Tab press proof (R39a)",
+   "result": "pass",
+   "detail": "This is the first running proof that tabBarOf opens routes. In shop.cjs, a press on Categorías was followed by the departments list on /categorias. A press on Buscar reached /buscar. A press on Carrito reached /carrito, after 'the cart tab shows one unit'. A press on Cuenta reached /cuenta. shop-parity also pressed Buscar and Categorías. Every press opened its route. No journey presses the Inicio tab, so that tab's press is not proven; 'its back button leads to the shop's home, with the tabs' passed."
+  },
+  {
+   "name": "STD-locale (list only)",
+   "result": "pass",
+   "detail": "Last line 'uses 101, without locale 101' (before: 'uses 102, without locale 102'). Lines in the files I rebuilt: the bare ScreenErrorBoundary re-exports in app/_layout.tsx and (tabs)/_layout.tsx, and messageOf(error) in components/kept-notice.tsx. None is a formatDate or legacy default-word line. One formatDate line remains in components/cart-alternative.tsx; that file was only re-pointed."
+  },
+  {
+   "name": "STD-journeys-unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- tools/native-e2e/journeys run.mjs serve.mjs printed nothing"
+  },
+  {
+   "name": "Hazard: app.config.ts and package.json unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- apps/shop-native/app.config.ts apps/shop-native/package.json printed nothing; version stays 0.2.0 from D0"
+  },
+  {
+   "name": "copy-import rg after commit 6",
+   "result": "pass",
+   "detail": "rg for imports of product|quantity|select-sheet|pin-picker|district-picker|badges printed nothing"
+  }
+ ],
+ "ratchet": "Brief list: files 23, total 0. Whole app apps/shop-native/src: before 'files 67, total 262', after 'files 71, total 178'. Files re-pointed only for an import or a word key, with ratchet before and after; none rose: (tabs)/index 20->20, (tabs)/carrito 8->8, (tabs)/categorias 5->5, (tabs)/cuenta 2->2, zona 0->0, direcciones/nueva 0->0, p/[slug] 28->28, c/[slug] 8->8, pedidos/index 14->14, pedidos/[numero] 32->32, cuenta/notificaciones 0->0, pagar 7->7, components/order-actions 6->6, components/listing 21->21, components/cart-alternative 1->1.",
+ "testIds": [
+  "shop.json changes, made by hand in commit 6 (738c0a6) and formatted with biome: '${testIDPrefix}-${product.slug}' files -> components/product-tile.tsx",
+  "'product' files -> components/product-tile.tsx",
+  "'province', 'canton', 'district' files -> app/direcciones/nueva.tsx and app/zona.tsx (written literally as province={{ testID: \"province\" }} and so on)",
+  "removed '${testID}-filter', '${testID}-more', '${testID}-option-${item.value}' from shop.json: only the kit writes them now, and expo-kit.json lists all three against packages/expo-kit/src/carreta/controls.tsx",
+  "No new id. A 'sign-in-lockup' id was tried and then dropped before commit, so check.mjs reports no 'not listed yet' line. Kept ids: 'kept-notice' (default) and '${testID}-retry' in kept-notice.tsx, 'search-input' (default) and '${testID}-submit' in search-box.tsx."
+ ],
+ "kitGaps": [
+  "SearchField (carreta/search.tsx) has no placeholder prop, so «¿Qué ocupa?» (shell.search.placeholder, pinned to web.shell.header.searchPlaceholder) cannot be shown. It also has no autoFocus prop; no caller passed one.",
+  "StatusTag has no tone prop, so the brief's 'tone from lib/labels.ts' cannot be applied. Its tone comes from core's statusWord. ORDER_TONE and SHIPMENT_TONE in lib/labels.ts are now unused.",
+  "stackHeaderOf defaults to safeTop false. A custom stack header replaces the native one, which padded the status bar, so I pass safeTop: true for every stack screen, including the zona modal. Whether the modal should skip that padding on iOS needs a phone to check.",
+  "PhoneProductCard draws no stars, only a 'rating' string. The tile passes «4,5 de 5» (es-CR, Spanish) for P2 to turn into words. The «Hecho en Costa Rica» stamp is not shown for this wave, because stamp is a K1B prop; the brief anticipated this and P2 restores it."
+ ],
+ "englishMissing": [
+  "components/rating.tsx Stars: «Sin reseñas todavía», «de 5» with es-CR number format, «reseña»/«reseñas». Left Spanish on purpose for P2.",
+  "components/product-tile.tsx: the rating string «X de 5» (es-CR). Left for P2.",
+  "app/pedidos/[numero].tsx: the literal «Devolución en trámite.» before words.orders.unread.return (that screen is P4's).",
+  "Every screen outside the shell still has its own Spanish literals (cart, checkout, orders, account and catalogue screens). Those are the area packages' work.",
+  "The kit's legacy ErrorState, LoadingState and ScreenErrorBoundary still have no locale (STD-locale lists 101 uses)."
+ ],
+ "statusParagraph": "Shopper phone app, stage 2 part 2, package P1 (foundation and shell), on branch s2app/P1, not merged. The app's version is 0.2.0 since D0, and it has not been built. The app now uses the Carreta theme held light (ThemeProvider outside AppProviders, LocaleProvider inside). It reads its words through useWords() from packages/i18n/src/shop/<area>/{es,en}.ts, in Spanish and English, pinned to the website's words where the website says the same thing. Its shell is rebuilt in Carreta: the kit's stack header with a «Volver a …» back button, the kit's tab bar named «Secciones» with the cart count in the cart tab's name, a not-found StateBlock, the kept-read notice as a warn Notice, the kit's SearchField, and the sign-in frame with the lockup. The app's six copies of kit controls are gone; screens now use the kit's product card, stepper, select, district picker, pin picker and status tag. The source checks are split by area under lib/checks, and the journey helper is split into tools/native-e2e/lib/shop/<area>.cjs with one word loader. Verified on lane 12 with the websites up: all 8 shop journeys passed, including the first proof that pressing the Categorías, Buscar, Carrito and Cuenta tabs opens each route. The password-reset step ran on the real website. Lint, typecheck, unit tests, bundle export and the ratchet (0 on every rebuilt file) passed. Not verified here: the 0.2.0 build itself, safe areas on a phone, and a press on the Inicio tab (no journey does it). The other screens come next.",
+ "notVerified": [
+  "The 0.2.0 build itself (no eas command was allowed).",
+  "Safe areas on a phone: the stack header's safeTop and the tab bar's safeBottom were seen only in the web export.",
+  "A press on the Inicio tab: no journey presses it.",
+  "The English language on a running app: the journeys run in es-CR contexts. NATIVE_LOCALE=en was not run (STD-shop-en is not required of P1). The English words are checked by unit tests only.",
+  "ShellTabBar (components/shell/tab-bar.tsx) is not placed on any screen, as the brief says, so it has not been drawn in a journey.",
+  "The kit PinPicker with lib/locate.ts on a real phone: location permission and GPS."
+ ],
+ "needsRuling": [
+  "StatusTag without a tone prop: I used kind/value/viewer/locale (see stoppedWhy 1). Should ORDER_TONE and SHIPMENT_TONE be removed from lib/labels.ts, and by whom?",
+  "SearchField without a placeholder: should K3 add a placeholder prop, or is the visible label enough under SISTEMA 8.1?",
+  "Commit order differs from the brief. lib/words.ts went into commit 2, because shopWords did not exist in commit 1. All the word files were written in full in commit 2 rather than in commits 2 and 3. The four control copies were not switched to useWords() in commit 3: they were deleted in commit 6 and the kit parts take the words there. The root layout's titles, the tab words and the search box's words were moved in the shell rebuild (commit 7) rather than in commit 3. The end state matches the brief.",
+  "Words added beyond tables A and B, each listed: shell.lockup.{wordmark,home}; shell.controls.select.noMatch; pin.otherPlace; pin.plusCodeExample (required by the kit); account.titles.{createAccount,recovery}; account.signIn.* and account.signUp.* (the ingresar frame); orders.notice.* (the composed order notice in English); catalogue.card.regularPrice (pinned to web.shell.card.regularPrice, for PhoneProductCard's regular label). The catalogue.card.* words are pinned now in catalogue/same-as-web.test.ts, where the brief gave P2 that task.",
+  "web.test.ts: at S2_BASE the spelling test is named 'spells the American way, in the shop's words, next-kit's and the story books' (decision 84)' and sits at about line 322, not at the brief's 838150b line numbers. The single allowed edit adds the five shop areas and phone-kit as sources of that same test.",
+  "The kit Notice and StateBlock are used through @yuntera/expo-kit/ui. The legacy Screen frame is kept in ingresar, because CarretaScreen is K1B's."
+ ],
+ "summary": "P1 is built in 7 commits on s2app/P1 (head 7b11937, base 4ad0b6a). Every check the brief asks for passed: the app's tests, lint, typecheck and the whole test suite; no dependency or database change; i18n; ids; ratchet 'files 23, total 0' and brand; offline bundle; STD-shop-web on lane 12, where all 8 journeys passed and accounts-shop took the website branch; and journeys unchanged. The tab presses for Categorías, Buscar, Carrito and Cuenta opened their routes through tabBarOf; Inicio is not pressed by any journey. Status is \"stopped\" only because of rulings: the StatusTag in the kit has no tone prop, the SearchField has no placeholder prop, and the commit order and added words differ from the brief, all listed. Helper areas: shell.cjs has backToHome, tabs, pageNotFound, loadFailed, retryButtons, signedOut. catalogue.cjs has home, popularHeading, departments, productCards, homeProducts, allProducts, brandEmpty, clearBrand, categoryNotFound, search. purchase.cjs is empty. orders.cjs has requestReturn, openWithdrawal, confirmWithdrawal, withdrawn, orderOpen, openComplaintFromOrder, caseAnswersText, cancelReasonText. account.cjs has signIn, signInToOrders, helpText, helpComplaintButton, complaintOrderNumber, typeComplaint, chooseComplaintCategory, sendComplaint, complaintMessage, complaintFiled, openMyCasesFromComplaint, helpServiceHours. That makes 36 names, the same set as before. No journey reads shop.words, so nothing is re-exported for it. Moved word key paths: TRY_AGAIN -> shell.kept.tryAgain; Consultando… -> shell.kept.checking; KEPT.{listing,product,categories,home} -> catalogue.kept.*; KEPT.{cart,checkout} -> purchase.kept.*; KEPT.{order,orders,payment}, PAYMENT_UNREAD, AMOUNT_UNREAD, RETURN_UNREAD -> orders.kept.*, orders.unread.{payment,amount,return}; KEPT.{account,districts,notifications} -> account.kept.*; orderNotice -> lib/order-notice.ts with orders.notice.*; the tab words -> shell.tabs.{home,categories,search,cart,account,label,cartCount}; the back word -> shell.header.{backTo,back}; the screen titles -> catalogue.titles.{product,category,report}, purchase.titles.checkout, orders.titles.{orders,order,cases}, account.titles.{signIn,createAccount,recovery,help,newAddress,complaint,notifications,password,deleteAccount,zone}; NOT_FOUND -> shell.notFound.{title,body,action,screenTitle}; the search words -> shell.search.{label,placeholder,button}; the tile words -> catalogue.card.{madeHere,deliveredByUs,shippedBySeller,outOfStock,regularPrice}; the legacy defaults -> shell.form.optional and shell.busy.oneMoment; the cart refusals -> shell.cart.{invalidQuantity,cartFull}; the control words -> shell.controls.{quantity,select,district,pin}.*; the ingresar frame -> account.signIn.* and account.signUp.*. Lane 12 was stopped at the end. No dist folder is left, nothing was pushed, and the primary checkout was not touched."
+}

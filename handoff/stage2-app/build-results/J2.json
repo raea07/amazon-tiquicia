@@ -1,0 +1,130 @@
+{
+  "id": "J2",
+  "status": "done",
+  "stoppedWhy": "",
+  "branch": "s2app/J2",
+  "head": "e3ff2f3e41fd3f1330cf7df5a6c37a9b2df3403b",
+  "worktree": "/root/yuntera-work/s2app-J2",
+  "base": "e39cc3031667cf7a02089db83871696b3979e222",
+  "resumedEarlierAttempt": "",
+  "commits": [
+    "e7f517c Let the screenshot comparison take the shopper phone app's shots",
+    "4cfe24a Check the shop's signed-out account tab and Ayuda in the run's language",
+    "50c1434 Run the shop's account journey in Spanish or English",
+    "e3ff2f3 Check the language rule in the shop's account journey"
+  ],
+  "filesChanged": [
+    "tools/e2e/compare.mjs (tools/e2e/compare.mjs)",
+    "tools/e2e/compare/shop-native.json (tools/e2e/compare/shop-native.json, new)",
+    "tools/native-e2e/README.md (tools/native-e2e/README.md)",
+    "tools/native-e2e/journeys/accounts-shop.cjs (tools/native-e2e/journeys/{...,accounts-shop}.cjs)",
+    "tools/native-e2e/journeys/shop-complaint.cjs (tools/native-e2e/journeys/{...,shop-complaint,...}.cjs)",
+    "tools/native-e2e/journeys/shop.cjs (tools/native-e2e/journeys/{shop,...}.cjs)",
+    "tools/native-e2e/lib/accounts.cjs (tools/native-e2e/lib/accounts.cjs)",
+    "tools/native-e2e/lib/journeys.test.cjs (tools/native-e2e/lib/journeys.test.cjs)",
+    "tools/native-e2e/lib/shop/shell.cjs (tools/native-e2e/lib/shop/**)",
+    "tools/native-e2e/lib/shop/words.cjs (tools/native-e2e/lib/shop/**)"
+  ],
+  "outsideOwnership": [],
+  "checks": [
+    {
+      "name": "STD-start",
+      "result": "pass",
+      "detail": "Worktree made from a56b28a; P5 merged by fast-forward (7be4697) and J1 merged with no conflict (e39cc30 = BASE). Ancestors 7be4697, 652c374 and 2a2fd9b confirmed. pnpm install --frozen-lockfile --prefer-offline took 4.1 s; apps/shop-native/node_modules/@yuntera lists brand, core, db, expo-kit and i18n; the tree stayed clean."
+    },
+    {
+      "name": "pnpm --filter @yuntera/native-e2e test",
+      "result": "pass",
+      "detail": "On HEAD e3ff2f3: pass 33, fail 0. This includes 2 new tests in journeys.test.cjs: phone() opens es-CR by default and en-US when asked; only accounts-shop passes a 4th argument to phone()."
+    },
+    {
+      "name": "STD-base: pnpm lint && pnpm typecheck && pnpm test",
+      "result": "pass",
+      "detail": "lint exit 0. typecheck exit 0 (21 of 21 tasks). test exit 0 (18 of 18 tasks). The only output was turbo's 'no output files' warnings."
+    },
+    {
+      "name": "STD-base: dependency diff against D0",
+      "result": "pass",
+      "detail": "git diff --quiet e9dca8c -- pnpm-lock.yaml '**/package.json' printed 'no dependency change'."
+    },
+    {
+      "name": "STD-base: git diff --stat BASE -- supabase packages/db",
+      "result": "pass",
+      "detail": "Printed nothing."
+    },
+    {
+      "name": "STD-base: REL cross-package check",
+      "result": "pass",
+      "detail": "rel.before and rel.after are both 17 lines in /root/yuntera-work/s2app-J2-scratch. comm -13 printed no new line, and the import rg printed nothing."
+    },
+    {
+      "name": "STD-ids",
+      "result": "pass",
+      "detail": "node tools/native-e2e/testids/check.mjs exit 0. Shop: 131 listed ids, all present; 16 are new and not listed yet (all from P4/P5; J2 added none). Seller 210, driver 51, warehouse 83 and expo-kit 75: all present."
+    },
+    {
+      "name": "STD-shop-web LANE=1 (Spanish), 8 journeys",
+      "result": "pass",
+      "detail": "With set -o pipefail and EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1: up 1 exit 0; native 1 shop warehouse exit 0; native-e2e of the 8 journeys exit 0 with 'All 8 native journeys passed' and 238 ok lines. Log: /root/yuntera-work/s2app-J2-shop.log. Website branch: s2app-J2-shop.log:305 'ok: the link, opened on the shop's website, sets the new password there' (reset link ${WEBSITE}/auth/confirm)."
+    },
+    {
+      "name": "STD-shop-en (NATIVE_LOCALE=en), 8 journeys",
+      "result": "pass",
+      "detail": "Exit 0, 'All 8 native journeys passed', 240 ok lines, screenshots in .lane/1/native-screenshots-en. Log: /root/yuntera-work/s2app-J2-shop-en.log. Website branch: s2app-J2-shop-en.log:305 'ok: the link, opened on the shop's website, sets the new password there'; the page opened was ${WEB}/en/auth/confirm${link.search} and its words were read in English. Before J2, at BASE, the English run failed in shop (step 11, the literal 'Crear una cuenta') and shop-complaint (core's Spanish literals in Ayuda); both now pass."
+    },
+    {
+      "name": "Language step in accounts-shop (sub-steps 7.1-7.6), Spanish run",
+      "result": "pass",
+      "detail": "ok: an account that never chose keeps a Spanish phone in Spanish (Inicio, Categorías, Buscar, Carrito, Cuenta); no sideways scrolling at 360 px; choosing English turns the app English; the profile holds en; signed out, the app stays English; signed in again it is English and the profile still holds en; a Spanish phone that never chose opens in Spanish; signing in with a profile that holds en turns it English; an English phone opens in English; signing in with a profile that never chose keeps it English; nothing was written to that profile (still es-CR). ERRORS: none."
+    },
+    {
+      "name": "Language step in accounts-shop, English run",
+      "result": "pass",
+      "detail": "The same checks, plus the English-only 7.2: choosing Español turns the app Spanish (Inicio, Categorías, Buscar, Carrito, Cuenta) and the profile holds es-CR; then choosing English turns it back and saves en. All are ok; ERRORS: none."
+    },
+    {
+      "name": "Other apps' account journeys (accounts-seller accounts-field staff)",
+      "result": "pass",
+      "detail": "up 1 exit 0; native 1 (all apps) exit 0; native-e2e 1 accounts-seller accounts-field staff exit 0 with 'All 3 native journeys passed' (118 ok lines; log /root/yuntera-work/s2app-J2-other.log); down 1 exit 0."
+    },
+    {
+      "name": "compare.mjs web --shots .lane/1/screenshots",
+      "result": "pass",
+      "detail": "exit 0, with 35 'missing journey' lines (web: 0 of 35 pairs). The web apps' output is unchanged."
+    },
+    {
+      "name": "compare.mjs --shots .lane/1/screenshots (no app)",
+      "result": "pass",
+      "detail": "exit 0 with no ENOENT. web 0 of 35, seller 0 of 20, ops 0 of 30, field 0 of 11, and 'shop-native: 0 of 0 pairs'."
+    },
+    {
+      "name": "STD-sizes",
+      "result": "pass",
+      "detail": "git diff BASE -- tools/native-e2e/journeys | rg for overflow/boundingBox/>=44/===5/===0/.toBe( printed no line (rg exit 1). No size or count check was changed."
+    },
+    {
+      "name": "Lane 1 down at the end",
+      "result": "pass",
+      "detail": "tools/dev/stack.sh down 1 exit 0 at 12:50:38 UTC; no lane-1 process remains. git status is clean. The compare HTML output lands under the gitignored tools/e2e/screenshots."
+    }
+  ],
+  "ratchet": "Not applicable: J2 changes no file under apps/shop-native/src (only tools/native-e2e and tools/e2e/compare).",
+  "testIds": [
+    "No new id added by J2.",
+    "testids shop: all 131 listed ids are in the source; 16 new, not listed yet: address-phone, address-recipient, address-senas, cancel-confirm, cancel-dialog, cancel-keep, cancel-order, complaint-category-${value}, payer-kind-${value}, profile-form, profile-message, profile-name, profile-phone, profile-save, return-kind-${value}, zone-message"
+  ],
+  "kitGaps": [],
+  "englishMissing": [
+    "The 8 journeys found no Spanish app or kit word on an English screen; no app-side failure is listed for INT.",
+    "Not a defect: seeded data (product names, categories, shop names, addresses) stays Spanish on English screens by design.",
+    "Not probed screen by screen: J2 checked only what the journeys assert. Ayuda's core sentences in English are checked through one literal per language in shop-complaint.cjs, because packages/core may not change."
+  ],
+  "statusParagraph": "The shopper phone app's eight native journeys (shop, shop-cancel-reasons, shop-complaint, shop-followups, shop-parity, shop-stopped-order, order-followups, accounts-shop) pass in Spanish and English on a local lane. The account journey reads every word from the shop and kit word files in the run's language. The password-reset link goes to /auth/confirm in Spanish and /en/auth/confirm in English, and the website page it opens is checked in that language. A new step chooses the language in Cuenta, signs out and in, and checks that the app keeps the choice and the profile holds it. It also checks that a phone's own language is used until the shopper chooses, and that signing in never overwrites a profile that has not chosen. The screenshot comparison now accepts the phone app (no reference rows yet), and its rows can give a scale for phone shots. Not verified here: the hosted Supabase Auth redirect allow list for /en/auth/confirm with a real English e-mail opened on a phone, and a real phone's language list.",
+  "notVerified": [
+    "Hosted Supabase Auth redirect allow list for /en/auth/confirm: the supervisor probed the setting, but a real English reset e-mail, and its link opened on a phone, are not verified. Locally the dev-api allow list is set by the journey.",
+    "A real phone's language list (iOS or Android system language driving the first-run language): only the browser locale (es-CR / en-US) of the web build is exercised.",
+    "English screens were checked only where the journeys assert; there was no exhaustive screen-by-screen Spanish-word audit."
+  ],
+  "needsRuling": [],
+  "summary": "J2 is done on s2app/J2 at e3ff2f3 (base e39cc30), with 4 commits, all in owned files. The account steps (accounts-shop.cjs, lib/accounts.cjs, the shell helper and shop.cjs step 9/11) now use the run's language:\n- phone() takes { locale }.\n- newPasswordOnWebsite and deleteThroughScreen read the kit words of the URL's or phone's language.\n- The reset link is /en/auth/confirm in English, and the website branch opens ${WEB}/en/auth/confirm${link.search}.\nshop-complaint keeps one literal per language for core's sentences, with comments naming core's functions. The new language step 7 in accounts-shop passes in both runs; its checks cover the choice, sign-out and sign-in, the profile locale, and a phone that never chose. compare.mjs gains shop-native and an optional row scale, and shop-native.json has empty rows. All required checks pass:\n- the native-e2e tests (33/33);\n- lint, typecheck and test;\n- no dependency, supabase or db change, and no new REL line;\n- ids, with 16 not listed yet, none of them J2's;\n- 8/8 journeys in Spanish and in English, with the website branch at line 305 of both logs;\n- accounts-seller, accounts-field and staff (3/3);\n- compare.mjs exit 0 for both runs, with shop-native 0 of 0;\n- STD-sizes: no lines.\nLane 1 is down. No app-side English failure was found."
+}

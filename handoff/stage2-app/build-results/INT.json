@@ -1,0 +1,183 @@
+{
+  "id": "INT",
+  "status": "done",
+  "stoppedWhy": "",
+  "branch": "s2app/INT",
+  "head": "8eccea338ac001ddffe7026517fed15f04401c10",
+  "worktree": "/root/yuntera-work/s2app-INT",
+  "base": "e3ff2f3e41fd3f1330cf7df5a6c37a9b2df3403b",
+  "resumedEarlierAttempt": "",
+  "commits": [
+    "9a95bbd Name decision 90 in the language module instead of notes outside the repository",
+    "76ecda1 Let the cart tab's visible text follow the order of its name",
+    "0f556c0 Name the empty district fields and the home zone link by the words they show",
+    "167f28a Put each order and each search suggestion in a list item",
+    "9aa84b8 Make product name links 44 pt high and keep an order line's amounts whole",
+    "09efe7e Make the shop's web export one main landmark",
+    "4592bcf List the cancel, payer, return, address, complaint, profile and zone ids the shop screens now carry",
+    "616d49c Leave the main landmark to the story screen on its own route",
+    "8eccea3 Mark the notification form's phone number optional in the form's language"
+  ],
+  "filesChanged": [
+    "apps/shop-native/src/app/(tabs)/buscar.tsx (apps/shop-native/src/**)",
+    "apps/shop-native/src/app/(tabs)/index.tsx (apps/shop-native/src/**)",
+    "apps/shop-native/src/app/_layout.tsx (apps/shop-native/src/**)",
+    "apps/shop-native/src/app/pedidos/index.tsx (apps/shop-native/src/**)",
+    "apps/shop-native/src/components/orders/products.tsx (apps/shop-native/src/**)",
+    "apps/shop-native/src/components/purchase/cart-line.tsx (apps/shop-native/src/**)",
+    "packages/expo-kit/src/account/notifications.tsx (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/carreta/components.test.tsx (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/carreta/frame.tsx (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/locale/index.ts (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/locale/locale.test.tsx (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/locale/phone.ts (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/locale/provider.tsx (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/locale/storage.ts (packages/expo-kit/src/**)",
+    "packages/expo-kit/src/ui/shared-screens-language.test.tsx (packages/expo-kit/src/**)",
+    "packages/i18n/src/shared/phone-kit/en.ts (packages/i18n/src/**)",
+    "packages/i18n/src/shared/phone-kit/es.ts (packages/i18n/src/**)",
+    "packages/i18n/src/shop/catalogue/en.ts (packages/i18n/src/**)",
+    "packages/i18n/src/shop/catalogue/es.ts (packages/i18n/src/**)",
+    "packages/i18n/src/shop/shell/en.ts (packages/i18n/src/**)",
+    "packages/i18n/src/shop/shell/es.ts (packages/i18n/src/**)",
+    "tools/native-e2e/testids/shop.json (tools/native-e2e/testids/shop.json)"
+  ],
+  "outsideOwnership": [],
+  "checks": [
+    {
+      "name": "STD-start",
+      "result": "pass",
+      "detail": "Merged s2app/J2 by fast-forward to e3ff2f3. All ancestors were present. pnpm install --frozen-lockfile --prefer-offline took 3.7 s. apps/shop-native/node_modules/@yuntera lists brand, core, db, expo-kit and i18n. The tree stayed clean."
+    },
+    {
+      "name": "pnpm lint && pnpm typecheck && pnpm test (final tree)",
+      "result": "pass",
+      "detail": "Exit codes 0/0/0 after the last commit. Turbo ran 18 of 18 tasks. Counts: shop-native 138/138 (21 files), expo-kit 782/782 (46 files), i18n 1302/1302, core 503, ui 640, next-kit 297, brand 216, db 32 passed with 224 skipped. Logs are lint2.log, tc2.log and test2.log in /root/yuntera-work/s2app-INT-scratch."
+    },
+    {
+      "name": "STD-i18n",
+      "result": "pass",
+      "detail": "pnpm --filter @yuntera/i18n test: 1302 passed."
+    },
+    {
+      "name": "STD-ids",
+      "result": "pass",
+      "detail": "node tools/native-e2e/testids/check.mjs exit 0. shop: all 147 listed ids are in the source, none not listed yet. seller 210, driver 51, warehouse 83 and expo-kit 75 all present. pnpm --filter @yuntera/native-e2e test: pass 33, fail 0."
+    },
+    {
+      "name": "STD-locale",
+      "result": "pass",
+      "detail": "locale-wiring.mjs last line: uses 88, without locale 0."
+    },
+    {
+      "name": "STD-bundle-all (after the last kit change)",
+      "result": "pass",
+      "detail": "Exit 0. All four apps report expo config and 'Dependencies are up to date', and export for ios and android. scan-bundles: 'No cipher or hash implementation in 8 bundle file(s).' apps/*-native/dist was removed. Log: bundle2.log."
+    },
+    {
+      "name": "STD-kit-web lane 18: up 18, native 18 (all), all 19 journeys (es)",
+      "result": "pass",
+      "detail": "Final run (tag 3): /root/yuntera-work/s2app-INT-kit-3.log ends 'All 19 native journeys passed', with 716 ok lines. accounts-shop :118 took the website branch. Line 159: 'ok: the link, opened on the shop's website, sets the new password there'. In the earlier run (tag 1), staff failed once: the warehouse app with a wrong account waited 30 s for testID no-access while the load average was 4.7. No INT change touches the warehouse sign-in, and staff passed in the baseline run and in the final run, so this is recorded as a timing flake."
+    },
+    {
+      "name": "8 shop journeys with NATIVE_LOCALE=en",
+      "result": "pass",
+      "detail": "/root/yuntera-work/s2app-INT-shop-en-3.log: 'All 8 native journeys passed', 240 ok lines. Line 305 shows the website branch of the reset step."
+    },
+    {
+      "name": "Story runs (EXPO_PUBLIC_YUNTERA_STORIES=1 native 18; stories/run.cjs; native 18 again; stories/off.cjs)",
+      "result": "pass",
+      "detail": "Final run: '64 runs, 0 failed'. In run 1, the new root main landmark wrapped the story screen's own main, and 16 shop runs failed axe landmark-main-is-top-level, landmark-no-duplicate-main and landmark-unique. Commit 616d49c fixed this: on the sistema-interno route the root view takes no role."
+    },
+    {
+      "name": "native 18 shop + measure/app.cjs (after the journeys)",
+      "result": "pass",
+      "detail": "Exit 0. light es, light en, dark es and dark en each report 32 measures, 0 findings, 0 noted, 0 screens not reached and 0 page errors. Log: /root/yuntera-work/s2app-INT-measure-3.log. Before INT's fixes, J1's measurement gave 50 findings and 1 noted per file (/root/yuntera-work/s2app-INT-measure-0.log). No threshold was changed and no screen was skipped."
+    },
+    {
+      "name": "down 18",
+      "result": "pass",
+      "detail": "tools/dev/stack.sh down 18 ran at the end of the run. No process listens on the lane's ports (54680-54689, 4810-4819). No apps/*-native/dist is left."
+    },
+    {
+      "name": "git diff --stat $S2_BASE -- supabase packages/db packages/brand/ratchet",
+      "result": "pass",
+      "detail": "Printed nothing."
+    },
+    {
+      "name": "git diff --stat $S2_BASE -- tools/e2e/compare ':!tools/e2e/compare/shop-native.json'",
+      "result": "pass",
+      "detail": "Printed nothing. The node check prints 'rows: [] ok' for shop-native.json."
+    },
+    {
+      "name": "git diff --quiet $D0 -- pnpm-lock.yaml '**/package.json'",
+      "result": "pass",
+      "detail": "No dependency change against D0 e9dca8c."
+    },
+    {
+      "name": "STD-sizes against S2_BASE",
+      "result": "pass",
+      "detail": "6 lines, all in tools/native-e2e/journeys/shop.cjs. The tab count changes from 0 to 5 ('a product opened by link keeps the tab bar'): this is R4's line. 'no payment method is pre-selected' moved (-1377/+1397), and two 'checkout has no sideways scrolling' overflow checks were added (1398, 1417): these are R26's checkout passages. INT changed no journey."
+    },
+    {
+      "name": "R39 check",
+      "result": "pass",
+      "detail": "Outside docs/ it prints nothing. The 2 remaining hits are in docs/02-architecture/decisions.md (decision 90: 'rulings R6 and R7', 'ruling R28'); they are F1's. packages/expo-kit/src/locale/** was cleaned in 9a95bbd."
+    },
+    {
+      "name": "REL comm against rel.before",
+      "result": "pass",
+      "detail": "comm -13 rel.before rel.after prints nothing new against BASE e3ff2f3, and the import filter prints nothing. Against S2_BASE there are 2 new lines, both file reads in tests, not imports: shell.test.ts reading next-kit/src, and notification-rules.test.ts reading i18n phone-kit/es.ts. Both came from earlier packages."
+    },
+    {
+      "name": "Ratchet",
+      "result": "pass",
+      "detail": "ratchet-of.mjs apps/shop-native/src: files 121, total 0."
+    },
+    {
+      "name": "Language rule against README section 6 (step 5)",
+      "result": "pass",
+      "detail": "Checked point by point in locale/{phone,storage,provider}.tsx and auth/session.tsx; rules 1 to 9 all hold. phoneLocale reads navigator on the web and loads expo-localization lazily. The choice is stored under appStorage key yt_idioma with value es or en. keepChoice calls set_locale with en or es-CR and swallows a failure. Only signedOut or secondStep to signedIn counts as a sign-in, and it applies only 'en', stores it, and wins over the stored choice. signUp writes no language. J2's accounts-shop language step passed in es and en."
+    },
+    {
+      "name": "Leftovers (step 6)",
+      "result": "pass",
+      "detail": "es-CR: 2 lines, labels.ts:16 and (tabs)/index.tsx:120. Each picks the Costa Rican Spanish column of a data table (ORDER_STATUS_LABEL, brand.taglines) from the app's language with `locale === \"en\" ? \"en\" : \"es-CR\"`. Neither hard-codes the language; the website's layout uses the same expression. The kit's dbLocale is not reachable from a public kit entry, and changing package.json exports is not allowed. Accented characters: only comments, a regex in core-words.ts, and the proper names in lib/orders/names.ts that R43(h) keeps. buy-now and «Comprar ahora»: no match. offline and scanner are not imported by the shop. Kit default words rg: 4 lines (rules.ts:84, fields.tsx:26, second-step.ts:85, adapters.ts:60). The shop reaches none of them: it uses no legacy TextField or Button, and session.tsx uses codeRequired(locale). After the fix in 8eccea3, no kit form the shop uses calls the legacy TextField with `optional`. The English screenshots show «(optional)» on the report, complaint, return-form and notifications screens."
+    },
+    {
+      "name": "R41(k) loading and error words",
+      "result": "pass",
+      "detail": "A scripted scan of every <LoadingState|ErrorState|EmptyState|SignInForm|SignUpForm|ResetPasswordForm> in apps/shop-native/src (to the closing />) found 48 uses, 0 without locale. Every messageOf call in the shop and in kit account/auth passes locale, except session.tsx:199 rolesError, which only NoAccessScreen shows; the shop excludes that screen by its type. KeptNotice passes locale. The kit's Spanish constants (GENERIC_ERROR, PHONE_INVALID, SAVED, CHANGED_ELSEWHERE, TOO_MANY_TRIES and the rules.ts texts) have no runtime user outside their own files; their localized functions are used. The English run found one Spanish word, «(opcional)» on the notifications phone field; 8eccea3 fixes it."
+    },
+    {
+      "name": "R41(d) CarretaTextField ref",
+      "result": "pass",
+      "detail": "Only groups receive wrapper-View focus (moveFocusTo plus tabIndex -1): the radio groups in reportar and reclamo, the district and pin groups in direcciones/nueva, and the payment choices in pagar/pago. Every text field in reportar, reclamo, direcciones/nueva and profile-form is focused through its CarretaTextField ref. In the kit, only error-summary uses moveFocusTo."
+    }
+  ],
+  "ratchet": "files 121, total 0 (apps/shop-native/src)",
+  "testIds": [
+    "shop.json, newly listed (were 'not listed yet'): address-phone, address-recipient, address-senas, cancel-confirm, cancel-dialog, cancel-keep, cancel-order, complaint-category-${value}, payer-kind-${value}, profile-form, profile-message, profile-name, profile-phone, profile-save, return-kind-${value}, zone-message"
+  ],
+  "kitGaps": [
+    "Fixed in the kit: TabBar's visible text order. The label Text now comes before the icon in the DOM, laid out with column-reverse, and a badge tab gets a trailing space on the web, so the visible text reads 'Carrito 1' and matches the name «Carrito, 1 producto» (axe label-content-name-mismatch).",
+    "Fixed in the kit: NotificationChoicesForm's phone field used the legacy TextField, which always wrote «(opcional)». It now uses CarretaTextField with the phone-kit word phoneOptional: «(opcional)» in es, «(optional)» in en.",
+    "Fixed in i18n: shell select.summary now starts with the visible placeholder words («Elija…» / «Choose…») when nothing is chosen, and the home zone link is named by the words it shows.",
+    "P5's two gaps (no DOM renderer; the Biome CarretaText rule) are out of this job by R43(j) and were not touched.",
+    "J1's signInMessage locale and KeptNotice messageOf: confirmed fixed by the grep in the R41(k) check."
+  ],
+  "englishMissing": [],
+  "statusParagraph": "Shopper phone app integration (INT, wave 7) merges every stage 2 part 2 package up to J2. On this machine it passes every check in Spanish and English: lint, typecheck, all unit tests (shop 138, kit 782, i18n 1302), the id, locale and bundle checks, all 19 phone journeys, the 8 shop journeys in English, the 64 story runs, and the shop measurement in light and dark in both languages with 0 findings. INT fixed J1's measurement findings: landmarks, the cart tab's name, the district fields' and zone link's names, list items, 44 pt product links, and amounts that broke across lines. INT also listed the 16 new shop ids, removed a Spanish «(opcional)» from the English notifications screen, and cleaned the notes outside the repository from the language module's comments. Still to do: P6 builds the filter sheet, the home strip's unknown case and the catalogue's English payment line. F1 owns the ruling words in decision 90 of docs/02-architecture/decisions.md. Z closes the stage. Not verified: anything on a real phone (screen reader order, safe areas, dark mode, expo-localization), a real English reset e-mail opened on a phone, and the payment gateway. The page's main landmark exists in the web export only.",
+  "notVerified": [
+    "Anything on a real phone: TalkBack/VoiceOver tab order (the TabBar label now precedes its icon in the tree), safe areas, dark mode on a device.",
+    "The main landmark and the column-reverse tab layout were checked only in the web export (react-native-web); phones have no landmarks.",
+    "expo-localization reading the phone's language on a device.",
+    "A real English password-reset e-mail and its link opened on a phone (the journeys use the local mail stand-in and the lane's website).",
+    "The payment gateway (fake gateway only).",
+    "A Select opened inside a sheet: INT built none.",
+    "P6 note: RN Modal/Sheet content renders outside the root main landmark on the web. P6's planned measurement screen 'category-filters', with the sheet open, may hit the axe region rule. INT did not probe this.",
+    "The order-line amount fix (row wraps, price pushed right, words column flexBasis 160) was proven by the measurement reporting 0 noted lines after the journeys ran. The final measurement JSON does not include the ₡289 000 item text, so I could not confirm that this order was the measured one."
+  ],
+  "needsRuling": [],
+  "summary": "INT is done on s2app/INT at 8eccea3: 9 commits on BASE e3ff2f3, all inside INT's W7 ownership, with no database, dependency, ratchet or compare change. J1's measurement went from 50 findings and 1 noted per file to 0 and 0 in all four modes, with measure/app.cjs exit 0. The fixes were: one main landmark on the web export (omitted on the story route), the cart tab's visible text in the same order as its name, district Select and zone link names that start with their visible words, listitem wrappers on the orders and search suggestion lists, 44 pt product name links, and order lines that wrap instead of breaking an amount. The 16 'not listed yet' ids are listed in shop.json in the check's own format (not with --write). The English run showed a Spanish «(opcional)» on the notifications phone field; the kit now uses CarretaTextField with a new phone-kit word, and a test pins the English word. The R39 cleanup of packages/expo-kit/src/locale is done; the remaining hits are F1's in docs/decisions.md. Final lane 18 run: 19/19 journeys (accounts-shop took the website branch), 8/8 shop journeys in English, 64/64 stories and the measurement at 0; lane 18 is down. The two remaining '\\\"es-CR\\\"' lines pick a data table's Spanish column from the app's language (the website does the same). I left them as they are and explained them in the leftovers check. One staff journey timeout in an earlier run did not recur."
+}

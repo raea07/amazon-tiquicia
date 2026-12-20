@@ -1,0 +1,168 @@
+{
+ "id": "P2",
+ "status": "done",
+ "stoppedWhy": "",
+ "branch": "s2app/P2",
+ "head": "a89d4652a7305d5bea630726339b370c614dab7d",
+ "worktree": "/root/yuntera-work/s2app-P2",
+ "base": "451a9bed5d654d2ec5376fb3b83c27fcb4e0de2b",
+ "resumedEarlierAttempt": "",
+ "commits": [
+  "3da7f4c Split the shop app's product screen and listing into data, view and parts (code moved verbatim; STD-shop passed on lane 13 before the commit)",
+  "a89d465 Rebuild the shop app's catalogue screens in the Carreta design, in Spanish and English (restyle, words, delivery strip, columns, report form, helper, shop.json and the one allowed journey line in a single commit)"
+ ],
+ "filesChanged": [
+  "apps/shop-native/src/app/(tabs)/buscar.tsx -- app/(tabs)/buscar.tsx",
+  "apps/shop-native/src/app/(tabs)/categorias.tsx -- app/(tabs)/categorias.tsx",
+  "apps/shop-native/src/app/(tabs)/index.tsx -- app/(tabs)/index.tsx",
+  "apps/shop-native/src/app/c/[slug].tsx -- app/c/[slug].tsx",
+  "apps/shop-native/src/app/p/[slug].tsx -- app/p/[slug].tsx",
+  "apps/shop-native/src/app/reportar.tsx -- app/reportar.tsx",
+  "apps/shop-native/src/components/catalogue/buy-box.tsx (new) -- components/catalogue/**",
+  "apps/shop-native/src/components/catalogue/delivery-strip.tsx (new) -- components/catalogue/**",
+  "apps/shop-native/src/components/catalogue/listing-view.tsx (new) -- components/catalogue/**",
+  "apps/shop-native/src/components/catalogue/product-view.tsx (new) -- components/catalogue/**",
+  "apps/shop-native/src/components/catalogue/reviews.tsx (new) -- components/catalogue/**",
+  "apps/shop-native/src/components/listing.tsx -- components/listing.tsx",
+  "apps/shop-native/src/components/product-tile.tsx -- components/product-tile.tsx",
+  "apps/shop-native/src/components/rating.tsx -- components/rating.tsx",
+  "apps/shop-native/src/lib/brand-filter.ts -- lib/brand-filter.ts",
+  "apps/shop-native/src/lib/brand-filter.test.ts -- lib/brand-filter.test.ts",
+  "apps/shop-native/src/lib/catalogue/columns.ts (new) -- lib/catalogue/**",
+  "apps/shop-native/src/lib/catalogue/columns.test.ts (new) -- lib/catalogue/**",
+  "apps/shop-native/src/lib/catalogue/delivery-strip.ts (new) -- lib/catalogue/**",
+  "apps/shop-native/src/lib/catalogue/delivery-strip.test.ts (new) -- lib/catalogue/**",
+  "apps/shop-native/src/lib/catalogue/listing-data.ts (new) -- lib/catalogue/**",
+  "apps/shop-native/src/lib/catalogue/product-data.ts (new) -- lib/catalogue/**",
+  "apps/shop-native/src/lib/checks/catalogue.test.ts -- lib/checks/catalogue.test.ts",
+  "apps/shop-native/src/lib/report.ts -- lib/report.ts",
+  "apps/shop-native/src/lib/report.test.ts -- lib/report.test.ts",
+  "packages/i18n/src/shop/catalogue/es.ts -- packages/i18n/src/shop/catalogue/**",
+  "packages/i18n/src/shop/catalogue/en.ts -- packages/i18n/src/shop/catalogue/**",
+  "packages/i18n/src/shop/catalogue/same-as-web.test.ts -- packages/i18n/src/shop/catalogue/** (extended, not created)",
+  "tools/native-e2e/lib/shop/catalogue.cjs -- tools/native-e2e/lib/shop/catalogue.cjs",
+  "tools/native-e2e/testids/shop.json -- tools/native-e2e/testids/shop.json (only owner in W3)",
+  "tools/native-e2e/journeys/shop.cjs -- the allowed single edit at line 126 (one line, see checks)"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "STD-start",
+   "result": "pass",
+   "detail": "Done at the start of the package (clean tree, install offline, @yuntera links present); base 451a9be recorded."
+  },
+  {
+   "name": "STD-base: pnpm lint && pnpm typecheck && pnpm test",
+   "result": "pass",
+   "detail": "Exit 0 on HEAD a89d465; turbo 18/18 test tasks successful. Lint warnings shown by biome over tools/native-e2e are all in journey files I did not touch (count-into-location, seller, order-followups ...); my files check clean (biome: 101 files, no diagnostics)."
+  },
+  {
+   "name": "STD-base: no dependency change since D0",
+   "result": "pass",
+   "detail": "git diff --quiet e9dca8c -- pnpm-lock.yaml '**/package.json' succeeded."
+  },
+  {
+   "name": "STD-base: supabase and packages/db untouched",
+   "result": "pass",
+   "detail": "git diff --stat 451a9be -- supabase packages/db printed nothing."
+  },
+  {
+   "name": "STD-base: cross-package path check",
+   "result": "pass",
+   "detail": "comm -13 rel.before rel.after printed no new line; no new import/require across packages."
+  },
+  {
+   "name": "shop-native unit tests and typecheck",
+   "result": "pass",
+   "detail": "18 files, 99 tests pass (new: columns.test.ts, delivery-strip.test.ts; report and brand-filter tests updated); tsc --noEmit clean."
+  },
+  {
+   "name": "STD-i18n",
+   "result": "pass",
+   "detail": "pnpm --filter @yuntera/i18n test: 11 files, 444 tests pass (shop.test.ts unchanged and passing; same-as-web.test.ts extended with about 130 pins)."
+  },
+  {
+   "name": "STD-ids",
+   "result": "pass",
+   "detail": "check.mjs exit 0 (shop: all 120 listed ids are in the source); buy-now gone from source and list; native-e2e test 23 pass, 0 fail. New ids added by hand: delivery-strip, delivery-strip-zone, in-stock-only, sort, variant, report-errors, report-reason-${value}. Moved ids had their files fields updated (buy-box, listing ids to components/catalogue/*). Three stale entries pointing at lib/kept-reads.ts (not my ids) were left as they were."
+  },
+  {
+   "name": "STD-ratchet",
+   "result": "pass",
+   "detail": "ratchet-of.mjs over the P2.md file list: 'files 27, total 0'. pnpm --filter @yuntera/brand test: 5 files, 216 tests pass."
+  },
+  {
+   "name": "STD-locale (list only)",
+   "result": "pass",
+   "detail": "No formatDate/formatDateTime line and no legacy default-word line of my files is left. Remaining lines in my files are only <ErrorState>/<LoadingState> without locale= (categorias 16/18, index 125/127/163/165, c/[slug] 41/44, p/[slug] 43/49, listing-view 290/292) and reportar.tsx:90 messageOf(error): left for P5 as the brief says. Last line overall: 'uses 99, without locale 95'."
+  },
+  {
+   "name": "STD-bundle-shop",
+   "result": "pass",
+   "detail": "With EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1: expo config and expo install --check exit 0; expo export ios+android exit 0; scan-bundles exit 0 ('No cipher or hash implementation in 2 bundle file(s)'); apps/shop-native/dist removed."
+  },
+  {
+   "name": "STD-shop on lane 13 (8 journeys, shop-parity at 390 and 320)",
+   "result": "pass",
+   "detail": "tools/dev/stack.sh native 13 shop warehouse, then native-e2e 13 shop shop-cancel-reasons shop-complaint shop-followups shop-parity shop-stopped-order accounts-shop order-followups: 'All 8 native journeys passed', including 'ok: a product opened by link keeps the tab bar'. Log /root/yuntera-work/s2app-P2-scratch/std-shop.log. Also passed on the split commit before the restyle (split-shop.log)."
+  },
+  {
+   "name": "320 px with 200 % text proof",
+   "result": "pass",
+   "detail": "Unit: cardColumns(320, any scale) = 1, cardColumns(390, 2) = 1, cardColumns(390, 1) = 2. Scratch Playwright run on lane 13 (/root/yuntera-work/s2app-P2-scratch/proof/narrow.cjs, screenshots beside it): home, /buscar, /c/hecho-en-cr and a product page at 390 show 2 card columns, at 320 (and 320 with root font 200 %) show 1 column, sideways overflow 0 everywhere. On the web build fontScale is always 1, so the text-size branch is proven by the unit test only."
+  },
+  {
+   "name": "STD-journeys-unchanged (P2 variant)",
+   "result": "pass",
+   "detail": "git diff 451a9be -- tools/native-e2e/journeys shows exactly one changed line, shop.cjs:126: '-  check((await roleAll(page, \"tab\").count()) === 0, \"a product opened by link fills the screen\");' / '+  check((await roleAll(page, \"tab\").count()) === 5, \"a product opened by link keeps the tab bar\");'. Lines 127-136 unchanged."
+  },
+  {
+   "name": "Commit messages and added lines",
+   "result": "pass",
+   "detail": "No attribution, tool or model name in either commit; no added line names the book, briefs or rulings."
+  },
+  {
+   "name": "Lane 13 down",
+   "result": "pass",
+   "detail": "tools/dev/stack.sh down 13 printed 'lane 13: stopped'; git status clean."
+  },
+  {
+   "name": "STD-shop-en",
+   "result": "not run",
+   "detail": "Not in P2's check list (P2.md asks for STD-shop). English words are checked by i18n tests and the helper resolves its names in both languages (verified with NATIVE_LOCALE=en in node)."
+  }
+ ],
+ "ratchet": "files 27, total 0",
+ "testIds": [
+  "delivery-strip (new, listed)",
+  "delivery-strip-zone (new, listed)",
+  "in-stock-only (new, listed)",
+  "sort (new, listed)",
+  "variant (new, listed)",
+  "report-errors (new, listed)",
+  "report-reason-${value} (new, listed)",
+  "buy-now (removed from source and from shop.json)",
+  "brand, brand-clear, brand-filter, brand-summary, product-title and others: files field moved from components/listing.tsx or app/p/[slug].tsx to components/catalogue/*"
+ ],
+ "kitGaps": [
+  "CarretaTextField does not forward a ref, so the report form's error summary cannot move focus into the field itself; each field sits in a View (tabIndex -1) that receives focus through moveFocusTo.",
+  "Icon accepts only sizes 14/20/24/40; the filter-chip close icon uses 20 where 16 would match the drawing.",
+  "The kit has no filter-and-sort sheet part; listing filters are inline Select/Check."
+ ],
+ "englishMissing": [],
+ "statusParagraph": "Shopper phone app, catalogue (P2): home, categories, search, category lists, the product page and the report form are rebuilt in Carreta with Spanish and English words. The product page has one «Agregar al carrito» button, no «Comprar ahora», and keeps the tab bar. Home shows a delivery strip with the days the database gives (delivery_estimate through api.deliveryEstimate, decision 81; the same strip logic as the website). Product cards drop to one column when two do not fit the width at the shopper's text size, and every screen fits 320 px. The report form now requires details for «Otro problema» and shows its error summary only after a send, as the website does. Verified: lint, typecheck, unit, i18n and id checks, the offline bundle, and the 8 shop journeys on a local lane. Not verified: photos, the tab bar on a phone's safe area and large system text on a real device.",
+ "notVerified": [
+  "Product photos and the tab bar against a real phone's safe area (web build only).",
+  "Large system text (fontScale) on a device: react-native-web reports fontScale 1, so the one-column rule for big text is proven by unit test only.",
+  "The delivery strip's cut-off wording on a live database at the real hour; tested with a fixed clock in unit tests and with lane 13 seed data."
+ ],
+ "needsRuling": [
+  "The brief asks for one «Filtrar y ordenar» sheet; listings use an inline Select (sort), Check (in stock) and brand Select instead, because shop-parity presses `brand` with no sheet open and only shop.cjs:126 may change.",
+  "English payment line: the website pin says «SINPE Móvil», but shop.test.ts rejects Spanish words in English; the English reads 'SINPE mobile payment, card or cash on delivery.' and that one pin was dropped.",
+  "No «¿Quiso decir?» suggestion on zero results: no data source for it; the empty state offers all products and up to 6 departments.",
+  "New files under components/catalogue/ are counted in the 'shell' area by the read-only NAMED map in source.ts; the map's owner may want a catalogue entry.",
+  "Report form now follows the website: details required when the reason is 'other', and an over-long e-mail gives the invalid-e-mail message. Please confirm this behaviour change.",
+  "When the delivery estimate is unknown the strip draws nothing; when the zone is not served it shows the phone sentence «Puede comprar para una dirección en otra zona.»"
+ ],
+ "summary": "I rebuilt the shop app's catalogue in Carreta with Spanish and English in two commits on s2app/P2 (head a89d465, base 451a9be). The first commit split the product and listing code into data, view and parts. The second commit restyled home, categories, search, category, product and report:\n- Home has a delivery strip: a copy of the website's stripContent, fed by api.deliveryEstimate.\n- Card columns follow width and text size: one column at 320 px.\n- The product page keeps the tab bar and has one add-to-cart button; buy-now is gone.\n- The report form shows its error summary only after a send.\n- The journey helper reads its names from the word files.\n- shop.json is updated by hand.\n- shop.cjs:126 is the only journey change.\n\nEvery required check passed: lint, typecheck and tests; the i18n and id checks; ratchet 'files 27, total 0'; the offline bundle and scan; and all 8 shop journeys on lane 13. Lane 13 is down and the tree is clean. No file outside ownership changed. Nothing under supabase or packages/db changed, and no dependency changed.\n\nneedsRuling lists the design deviations: inline filters instead of a sheet, the SINPE English wording, no «¿Quiso decir?», the source.ts area map, and the report form now matching the website."
+}

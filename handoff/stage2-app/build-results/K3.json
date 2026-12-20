@@ -1,0 +1,203 @@
+{
+ "id": "K3",
+ "status": "done",
+ "stoppedWhy": "",
+ "branch": "s2app/K3",
+ "head": "2a2fd9be9b9444e094eb7ca499461abeddf778d7",
+ "worktree": "/root/yuntera-work/s2app-K3",
+ "base": "aa4d165396b2be5ce7523395986419709861fc4e",
+ "resumedEarlierAttempt": "No earlier attempt existed: there was no s2app/K3 branch and no worktree before this one. The worktree was created from S2_BASE a56b28a, s2app/P2 was merged (fast-forward to a89d465), then s2app/P4 was merged (merge commit aa4d165, which is BASE). This run continued after a context summary in the same session. Nothing from another attempt was kept.",
+ "commits": [
+  "c0fc315 Record the shared screens as the other apps see them",
+  "0c3f290 Let the kit's search field show an example inside it",
+  "9beb156 Let the delivery code block name its digits for the journeys and screen readers",
+  "10d08f3 Let a Carreta text field hand its input to the screen",
+  "1ac451e Add one filter-and-sort sheet to the kit for the shop's listings",
+  "da5ac83 Give the phone kit's messages and account rules a language",
+  "fc054b8 Draw the kit's shared screens in Carreta and English inside the shopper app",
+  "ce27e2d Show the kit's account screens on the shopper's story screen",
+  "ae86cfc Keep the kit's interface module free of the session and the router",
+  "2a2fd9b Hide the loading spinner's own progressbar inside the shopper app"
+ ],
+ "filesChanged": [
+  "packages/expo-kit/src/__snapshots__/shared-screens.test.tsx.snap (A) — packages/expo-kit/src/__snapshots__/**",
+  "packages/expo-kit/src/shared-screens.test.tsx (A) — packages/expo-kit/src/shared-screens.test.tsx",
+  "packages/expo-kit/src/account/flows.ts — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/notification-rules.ts — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/notification-rules.test.ts — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/notifications.tsx — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/pieces.tsx (A) — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/rules.ts — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/rules.test.ts — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/account/screens.tsx — packages/expo-kit/src/account/**",
+  "packages/expo-kit/src/auth/forms.tsx — packages/expo-kit/src/auth/**",
+  "packages/expo-kit/src/auth/password-fields.test.ts — packages/expo-kit/src/auth/**",
+  "packages/expo-kit/src/auth/second-step.ts — packages/expo-kit/src/auth/**",
+  "packages/expo-kit/src/auth/session.tsx — packages/expo-kit/src/auth/**",
+  "packages/expo-kit/src/carreta/components.test.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/delivery.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/field.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/field.test.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/filter-sheet.test.tsx (A) — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/more.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/search.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/search.test.tsx — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/carreta/state.tsx (A) — packages/expo-kit/src/carreta/**",
+  "packages/expo-kit/src/errors.ts — packages/expo-kit/src/errors.ts",
+  "packages/expo-kit/src/errors.test.ts — packages/expo-kit/src/errors.test.ts",
+  "packages/expo-kit/src/offline/queue.ts (only its two default strings, plus the import they need) — packages/expo-kit/src/offline/**",
+  "packages/expo-kit/src/stories/gallery.tsx — packages/expo-kit/src/stories/**",
+  "packages/expo-kit/src/stories/gallery.test.tsx — packages/expo-kit/src/stories/**",
+  "packages/expo-kit/src/ui/feedback.tsx — packages/expo-kit/src/ui/**",
+  "packages/expo-kit/src/ui/index.ts — packages/expo-kit/src/ui/**",
+  "packages/expo-kit/src/ui/kit-text.tsx (A) — packages/expo-kit/src/ui/**",
+  "packages/expo-kit/src/ui/shared-screens-language.test.tsx (A) — packages/expo-kit/src/ui/**",
+  "packages/i18n/src/shared/phone-kit/es.ts — packages/i18n/src/shared/phone-kit/**",
+  "packages/i18n/src/shared/phone-kit/en.ts — packages/i18n/src/shared/phone-kit/**",
+  "packages/i18n/src/phone-stories/es.ts — packages/i18n/src/phone-stories/**",
+  "packages/i18n/src/phone-stories/en.ts — packages/i18n/src/phone-stories/**"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "pnpm --filter @yuntera/expo-kit test (snapshots unchanged)",
+   "result": "pass",
+   "detail": "47 files, 782 tests passed at HEAD 2a2fd9b; the 59 snapshots recorded in c0fc315 never changed (vitest never run with -u after that commit)."
+  },
+  {
+   "name": "pnpm --filter @yuntera/i18n test",
+   "result": "pass",
+   "detail": "902 tests passed (American-spelling test covers the new phone-kit English)."
+  },
+  {
+   "name": "STD-base: pnpm lint",
+   "result": "pass",
+   "detail": "exit 0 (only pre-existing warnings/infos; one pre-existing warning in auth/second-step.test.ts:124)."
+  },
+  {
+   "name": "STD-base: pnpm typecheck",
+   "result": "pass",
+   "detail": "21/21 tasks successful; kit tsc re-run clean after the last commit."
+  },
+  {
+   "name": "STD-base: pnpm test",
+   "result": "pass",
+   "detail": "18/18 tasks successful (run after ae86cfc; the last commit 2a2fd9b touched only ui/feedback.tsx and its test, and the kit suite was re-run after it: 782 passed)."
+  },
+  {
+   "name": "STD-base: no dependency change since D0",
+   "result": "pass",
+   "detail": "git diff --quiet e9dca8c -- pnpm-lock.yaml '**/package.json' exit 0."
+  },
+  {
+   "name": "STD-base: supabase and packages/db unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- supabase packages/db printed nothing."
+  },
+  {
+   "name": "STD-base: cross-package path check",
+   "result": "pass",
+   "detail": "One new line, a test that only READS a file by path: packages/expo-kit/src/account/notification-rules.test.ts: source(\"./notifications.tsx\") + source(\"../../../i18n/src/shared/phone-kit/es.ts\"). No new import/import()/require() across packages."
+  },
+  {
+   "name": "STD-ids: check.mjs",
+   "result": "pass",
+   "detail": "exit 0. shop: all 120 listed ids are in the source; 6 new, not listed yet: cancel-confirm, cancel-dialog, cancel-keep, cancel-order, payer-kind-${value}, return-kind-${value} (all P4's, not K3's). seller 210, driver 51, warehouse 83, expo-kit 75: all listed ids in source. K3 added no new literal kit id, so expo-kit.json is unchanged."
+  },
+  {
+   "name": "STD-ids: pnpm --filter @yuntera/native-e2e test",
+   "result": "pass",
+   "detail": "23 pass, 0 fail."
+  },
+  {
+   "name": "STD-bundle-all",
+   "result": "pass",
+   "detail": "expo config + expo install --check + expo export (ios, android) passed for shop, seller, driver and warehouse with EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1; scan-bundles: No cipher or hash implementation in 8 bundle file(s); apps/*-native/dist removed."
+  },
+  {
+   "name": "STD-kit-web: all 19 native journeys on lane 6",
+   "result": "pass",
+   "detail": "stack.sh up 6, native 6, native-e2e 6 (log /root/yuntera-work/s2app-K3-kit.log). My background run was cut at its 10-minute time limit after 15 journeys had passed (accounts-field, accounts-seller, accounts-shop, count-into-location, driver, driver-removed-stop, order-followups, seller, seller-listings, seller-stock-logo, shop, shop-cancel-reasons, shop-complaint, shop-followups, shop-parity); the other 4 (shop-stopped-order, staff, warehouse-stock, warehouse) were then run by name and passed (exit 0, appended to the same log). After the last commit (2a2fd9b, shopper-only loading spinner change) the 8 shop journeys (shop, shop-cancel-reasons, shop-complaint, shop-followups, shop-parity, shop-stopped-order, accounts-shop, order-followups) were re-run on a fresh native export and all passed (exit 0, /root/yuntera-work/s2app-K3-scratch/shop-rerun.log)."
+  },
+  {
+   "name": "accounts-shop reset branch (accounts-shop.cjs:118)",
+   "result": "pass",
+   "detail": "The website branch printed in both runs: 'ok: the link, opened on the shop's website, sets the new password there' (kit.log line 159, shop-rerun.log line 301)."
+  },
+  {
+   "name": "STD-kit: story runs (four apps)",
+   "result": "pass",
+   "detail": "First run: 16 of 64 failed, all shop, axe aria-progressbar-name on the spinner inside the newly shown LoadingState; fixed in 2a2fd9b; re-run: 64 runs, 0 failed."
+  },
+  {
+   "name": "STD-kit: stories off",
+   "result": "pass",
+   "detail": "After re-export without stories, off.cjs: story screens 0 in shop, seller, driver, warehouse."
+  },
+  {
+   "name": "Lane 6 stopped",
+   "result": "pass",
+   "detail": "tools/dev/stack.sh down 6 exit 0; worktree clean."
+  },
+  {
+   "name": "git diff BASE -- packages/expo-kit/src/__snapshots__",
+   "result": "pass",
+   "detail": "Only the file added in step 2's commit (c0fc315); git diff c0fc315 -- __snapshots__ is empty."
+  },
+  {
+   "name": "git diff --stat BASE -- apps",
+   "result": "pass",
+   "detail": "printed nothing."
+  },
+  {
+   "name": "git diff --stat BASE -- tools/native-e2e",
+   "result": "pass",
+   "detail": "printed nothing (no helper line changed, expo-kit.json unchanged)."
+  },
+  {
+   "name": "git diff --stat BASE -- format.ts format.test.ts packages/db",
+   "result": "pass",
+   "detail": "printed nothing."
+  },
+  {
+   "name": "STD-journeys-unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- tools/native-e2e/journeys run.mjs serve.mjs printed nothing."
+  },
+  {
+   "name": "STD-locale (informational before P5)",
+   "result": "pass",
+   "detail": "locale-wiring.mjs last line: uses 93, without locale 71 (all in apps/shop-native, which K3 may not change)."
+  },
+  {
+   "name": "No reference to the book, briefs or rulings; no attribution",
+   "result": "pass",
+   "detail": "grep of added lines (snapshot excluded) and of all ten commit messages for ruling/R<n>/brief/README/book/package ids/Co-Authored/tool names found nothing."
+  }
+ ],
+ "ratchet": "Not applicable: K3 changed no file under apps/shop-native/src (git diff --stat BASE -- apps is empty), so there is nothing to count.",
+ "testIds": [],
+ "kitGaps": [
+  "P2: CarretaTextField took no ref — fixed in 10d08f3: optional ref?: Ref<TextInputInstance> on CarretaTextField (PasswordField passes it on); render test in carreta/field.test.tsx; output without a ref unchanged.",
+  "P2: Icon sizes — no change (accepted at 20 by ruling).",
+  "P2: no filter-and-sort sheet — fixed in 1ac451e: FilterSheet in carreta/more.tsx, exported from ui/index.ts (props: label, open, onOpenChange(open), title, closeLabel, applyLabel, onApply?, children, testID? (trigger), sheet?: { testID? }, apply?: { testID? }); Sheet gained an optional footer; Sheet without footer renders as before; carreta/filter-sheet.test.tsx (8 tests).",
+  "P4: CodeBlock digits had no testID or spoken label — fixed in 9beb156: optional codeTestID? and codeLabel? on CodeBlock, applied to the digits' Text as testID and aria-label; without them the output is unchanged (test in carreta/components.test.tsx). Heads-up for P5: check.mjs reads only testID/testIDPrefix props and object keys (regex \\btestID), so a literal codeTestID=\"delivery-pin\" is NOT seen and shop.json's listed id delivery-pin would read as missing once delivery-code.tsx drops its own testID. P5 can keep check.mjs green inside its own file by naming the id through an object key, e.g. const PIN = { testID: \"delivery-pin\" } as const; <CodeBlock codeTestID={PIN.testID} ... />.",
+  "P1: SearchField had no placeholder — fixed in 0c3f290: optional placeholder?: string, drawn in inkMuted; tests in carreta/search.test.tsx.",
+  "P1: StatusTag tone — no change (ruled). P1: safeTop — left to P5 as ruled.",
+  "Found while building: carreta/more.tsx imports expo-router (Link), and stories/gallery.tsx is exported through ui/index.ts, so anything the gallery or the shared states import reaches every app's ui import. StateBlock moved to carreta/state.tsx (still exported from more.tsx) and PasswordRules/DeletionTerms to account/pieces.tsx (still exported from account/screens.tsx), so ui/index pulls in no session and no router (ae86cfc)."
+ ],
+ "englishMissing": [
+  "SignInScreen and NoAccessScreen (auth/forms.tsx) stay Spanish only and take no locale: they are the seller, driver and warehouse apps' own whole screens (NoAccessScreen's type excludes shop), the shopper app does not use them, and those apps must render exactly as today.",
+  "ui/feedback.tsx EmptyState and FormMessage take every word as a prop (no locale, as the brief says).",
+  "Words that come from packages/db (messageFor, authErrorMessage, waitText, ApiError.userMessage) are called with \"en\" in English; their English is db's own."
+ ],
+ "statusParagraph": "K3 (kit shared screens, wave 4): the phone kit's shared screens — sign-in, second step, sign-out, sign-up, forgotten and changed password, notification choices, account deletion and the deleted notice, and the loading, empty and error states and the error boundary — now take an optional language (Spanish by default) and, inside a ThemeProvider (the shopper app), draw Carreta type steps, theme colours (light and dark) and Carreta state blocks, with the sign-in answer above the fields; outside a ThemeProvider and without a language (seller, driver, warehouse) they render exactly what they rendered before, proved by 59 recorded snapshots that never changed. The kit's messageOf, signInMessage and signUpMessage, the account rules and flows, the second-step messages, the notification rules and the session's signIn/signUp/verifySecondStep take the same optional language; the reset link points to /en/auth/confirm in English. Phone-only words live in packages/i18n/src/shared/phone-kit (Spanish and English); the rest come from the shared kit words. The kit also gained a search placeholder, a text-field ref, a delivery-code digits id and spoken label, and a filter-and-sort sheet. Verified locally: lint, typecheck, all unit tests, the four apps bundled offline, all 19 native journeys and the four story runs (64 runs, light/dark, Spanish/English, 390/320 px, 100/200 % text) on lane 6. Not verified here: VoiceOver and TalkBack on these screens; the reset e-mail opened on a phone; the hosted Auth redirect allow-list for the English confirm page /en/auth/confirm.",
+ "notVerified": [
+  "VoiceOver and TalkBack on the moved screens (needs real phones).",
+  "The reset e-mail opened on a phone, and the hosted Supabase Auth redirect allow-list accepting https://<shop>/en/auth/confirm (needs the real project; locally only the Spanish link is exercised by accounts-shop).",
+  "The English branch inside the running shopper app: the app passes no locale yet (P5 wires it), so the journeys exercised the Spanish Carreta branch; English is proved by render tests only.",
+  "The sign-in answer's position above the fields was checked by code and by the journey's one-alert check (shop.cjs), not by a render test with an error in state (static rendering cannot set state)."
+ ],
+ "needsRuling": [],
+ "summary": "K3 is built and checked on branch s2app/K3 (HEAD 2a2fd9b, BASE aa4d165, ten commits, every changed file inside K3's ownership, no app, tools/native-e2e, db or supabase file touched, no helper line changed).\n\nSignatures for P5 (all new parameters optional and last):\n- errors.ts: export function messageOf(error: unknown, locale: \"es\" | \"en\" = \"es\"): string; export function signInMessage(error: unknown, locale: \"es\" | \"en\" = \"es\"): string; export function signUpMessage(error: unknown, locale: \"es\" | \"en\" = \"es\"): string; validateSignIn(email, password, locale = \"es\"); validateSignUp(input, locale = \"es\"); new helpers genericError(locale), dbLocale(locale), type KitLocale. GENERIC_ERROR, SIGN_IN_FAILED, SIGN_OUT_FAILED, SECOND_FACTOR_NOT_IN_APP keep their names and Spanish values.\n- auth/session.tsx SessionValue: signIn(email: string, password: string, locale?: \"es\" | \"en\"): Promise<string | null>; signUp(input: {fullName, email, password, accepted}, locale?: \"es\" | \"en\"): Promise<{ error?; ok?; signedIn? }>; verifySecondStep(code: string, locale?: \"es\" | \"en\"): Promise<string | null>.\n- account/rules.ts: resetLinkFor(website: string, locale: \"es\" | \"en\" = \"es\") → `${website without trailing slashes}/auth/confirm` or `.../en/auth/confirm`; passwordProblem(password, options, locale); passwordRules(locale); blockerMessages(blockers, locale); ordersKeptText(n, locale); deletionWords(locale). account/flows.ts: requestPasswordReset(auth, raw, locale), changePassword(input, deps, locale), deleteAccount(input, deps, locale). account/notification-rules.ts: checkChoices(form, context, locale), saveChoices(audience, input, save, reload, locale), grantedDate(iso, locale) (\"November 22, 2026\" in English). auth/second-step.ts: codeRequired(locale), lockedMessage(reservation, locale), refusedMessage(error, reservation, locale). All exported Spanish constants (RESET_SENT, RESET_NEXT, PASSWORD_RULES, DELETION_*, ACCOUNT_DELETED, PASSWORD_CHANGED, CURRENT_PASSWORD_WRONG, TOO_MANY_TRIES, PHONE_INVALID, SAVED, CHANGED_ELSEWHERE*, CODE_REQUIRED) are kept and a test holds them equal to the word files.\n- Components with locale?: \"es\" | \"en\" (default \"es\"): LoadingState (label now optional, default t(locale).busy.loading), ErrorState (title optional, default t(locale).states.errorTitle; retry phoneKitWords(locale).states.retry), ScreenErrorBoundary, SignInForm, SecondStepForm, SignOutButton (label now optional, default phoneKitWords(locale).signIn.signOut), SignUpForm, ForgotPasswordForm, ChangePasswordForm, PasswordRules, DeletionTerms, DeleteAccountScreenBody, DeleteAccountScreen, AccountDeletedNotice, NotificationChoicesForm. Forms pass their locale to the session callbacks, the flows and resetLinkFor. Every testID is kept.\n\nCarreta look: new ui/kit-text.tsx (KitText = today's Text outside a ThemeProvider, a Carreta type step in theme colours inside; kitColors(moved)). Inside a provider: EmptyState/ErrorState draw StateBlock (ErrorState with the error picture), LoadingState uses the ink spinner (hidden from screen readers, so one named progressbar), account and notification screens use theme colours, PasswordSignIn shows its one FormMessage above the fields (tree positions outside a provider kept identical so React ids and snapshots do not move). Buttons, fields, notices, cards and screens were already Carreta parts.\n\nWords moved: new packages/i18n/src/shared/phone-kit/{es,en}.ts keys — errors.{tooManyTries, accountExists, signOutFailed, secondFactorNotInApp, signUpSent}; states.{retry «Intentar de nuevo», boundaryTitle, boundaryBody}; signIn.{email, forgot, secondStepIntro, signingInAs.{before,after}, confirmCode, cancelSecondStep, signOut, signingOut, fullName, creating, create}; reset.{intro, sent, next}; deletion.{onThisPhone, blockedNext, signedOutFailed, understood}; notifications.{headingBefore, aboutShopper, aboutShop, email, emailLockedShop, emailLockedShopper, emailHint, whatsapp, whatsappShop, whatsappShopper, sms, smsHint, push, pushHint, phoneShop, phoneShopper, phonePlaceholder, phoneHint, adsTitle, adsBefore, adsOfShop, adsOfShopper, adsMiddle, adsToShop, adsToShopper, adsAfter, consent, consentGiven(date), consentNone, ownerOnly, save, phoneInvalid, phoneNeededShop, phoneNeededShopper, savedShopper, savedShop, changedElsewhereShopper, changedElsewhereShop, reloadFailed}; offline.{unknownOutcome, failed} (the queue's two defaults now read phoneKitWords(\"es\")). Reused from kitWords: common.{genericError, emailInvalid, signInToContinue, signIn, checking, sending, saving, deleting}, code.{label, appMissing}, password.{ruleLength, ruleGuess, ruleSame, rulesLabel, met, notMet, newLabel, repeatLabel, tooShort, tooLong, isEmail, differ}, recovery.{title, checkTitle, email, send, sendAgain, remembered, backToSignIn}, change.{current, currentMissing, currentWrong, submit, done}, secondFactor.{title, lockedRetry, wrongLocked, wrongLeft}, deletion.*, deleted.*, signIn.{noMatch, passwordShort, fullName, consent, signUpFailed}; from t(): busy.{loading, signingIn}, password.{label, show, hide}, states.errorTitle. phone-stories gained sharedScreens («Pantallas de la cuenta» / \"Account screens\"). The shop's shell check still finds «Intentar de nuevo» in shared/phone-kit/es.ts.\n\nStories: the shop's story screen has a new section story-account (loading, error, password rules, deletion terms, notification choices) in the switched language and theme; the other three apps' story screens are unchanged.\n\nTests added: shared-screens.test.tsx (59 snapshots, no provider, no locale), ui/shared-screens-language.test.tsx (English and theme branches, light and dark, testIDs kept, no Spanish on English screens, one named progressbar, locale handed to session/reset link), English cases in errors.test.ts and account/rules.test.ts (reset link, parity of Spanish constants with the word files, English problems/blockers/dates), gallery story test, field/search/delivery/filter-sheet tests. Two source-reading tests (auth/password-fields.test.ts, account/notification-rules.test.ts) now read the word files instead of inline literals.\n\nHelper lines changed in tools/native-e2e/lib/accounts.cjs and lib/shop/account.cjs: none.\n\nChecks: lint, typecheck, unit tests, i18n, ids, native-e2e unit, bundle-all (4 apps), 19 native journeys (15 in a run my own time limit cut, the remaining 4 by name, then the 8 shop journeys again on the final commit), story runs 64/64 after one fix, stories off, lane 6 down — all pass. Logs: /root/yuntera-work/s2app-K3-kit.log, /root/yuntera-work/s2app-K3-scratch/."
+}

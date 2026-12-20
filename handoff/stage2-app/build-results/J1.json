@@ -1,0 +1,173 @@
+{
+ "id": "J1",
+ "status": "done",
+ "stoppedWhy": "",
+ "branch": "s2app/J1",
+ "head": "590d2996f4ce6e028c75d498c2b3bf5f4380db2b",
+ "worktree": "/root/yuntera-work/s2app-J1",
+ "base": "c8ed24f72aecf0ced9c1ec8a9f2a98b087a404a9",
+ "resumedEarlierAttempt": "No earlier J1 branch or worktree existed. The worktree was created from S2_BASE a56b28a. s2app/P3 was merged as a fast-forward to 652c374, and 652c374 is confirmed as an ancestor. s2app/K3 was merged as merge commit c8ed24f, which is BASE. D0 = e9dca8c776c48cdfede5b365c354a86128dde214.",
+ "commits": [
+  "590d299 Find the home screen by its testIDs when measuring both languages",
+  "405b89f Keep the follow-ups journey's error-title check a check of the screen's words",
+  "5623b7f Format the journey changes and simplify a words test",
+  "8c2f012 Keep the stopped order's old parcel word Spanish in both languages",
+  "39372b4 Explain English runs and the app measurement in the journeys README",
+  "814981f Run the shop's journeys in Spanish or English",
+  "b5042da Give the shop's journey helpers their words in the run's language",
+  "8823058 Measure the shop app's own screens at phone width",
+  "36497e7 Keep English native screenshots apart from the Spanish ones",
+  "d398071 Keep the native web export offline and without telemetry (the commit of its own that adds EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 to the lane tool's expo export)"
+ ],
+ "filesChanged": [
+  "tools/dev/stack.sh -> tools/dev/stack.sh",
+  "tools/native-e2e/README.md -> tools/native-e2e/README.md",
+  "tools/native-e2e/journeys/shop.cjs -> tools/native-e2e/journeys/shop.cjs",
+  "tools/native-e2e/journeys/shop-cancel-reasons.cjs -> tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+  "tools/native-e2e/journeys/shop-complaint.cjs -> tools/native-e2e/journeys/shop-complaint.cjs",
+  "tools/native-e2e/journeys/shop-followups.cjs -> tools/native-e2e/journeys/shop-followups.cjs",
+  "tools/native-e2e/journeys/shop-parity.cjs -> tools/native-e2e/journeys/shop-parity.cjs",
+  "tools/native-e2e/journeys/shop-stopped-order.cjs -> tools/native-e2e/journeys/shop-stopped-order.cjs",
+  "tools/native-e2e/journeys/order-followups.cjs -> tools/native-e2e/journeys/order-followups.cjs",
+  "tools/native-e2e/lib/journeys.test.cjs -> tools/native-e2e/lib/journeys.test.cjs",
+  "tools/native-e2e/lib/words.cjs -> tools/native-e2e/lib/words.cjs",
+  "tools/native-e2e/lib/words.test.cjs -> tools/native-e2e/lib/words.test.cjs",
+  "tools/native-e2e/lib/shop/words.cjs -> tools/native-e2e/lib/shop/words.cjs",
+  "tools/native-e2e/lib/shop/shell.cjs -> tools/native-e2e/lib/shop/shell.cjs",
+  "tools/native-e2e/lib/shop/orders.cjs -> tools/native-e2e/lib/shop/orders.cjs",
+  "tools/native-e2e/stories/run.cjs -> tools/native-e2e/stories/run.cjs",
+  "tools/native-e2e/measure/app.cjs (new) -> tools/native-e2e/measure/**"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "STD-start",
+   "result": "pass",
+   "detail": "git status was clean. `pnpm install --frozen-lockfile --prefer-offline` finished in 4.8 s. The tree was still clean afterwards."
+  },
+  {
+   "name": "STD-shop baseline before any change (LANE=1, Spanish)",
+   "result": "pass",
+   "detail": "Ran `tools/dev/stack.sh native 1 shop warehouse`, then the 8 journeys. All 8 passed with 224 'ok' checks: shop 36, shop-cancel-reasons 8, shop-complaint 14, shop-followups 47, shop-parity 32, shop-stopped-order 5, accounts-shop 53, order-followups 29. The accounts-shop link check went through Auth because the lane's website was not running. Logs: /root/yuntera-work/s2app-J1-scratch/before-native.log and before-shop.log."
+  },
+  {
+   "name": "pnpm --filter @yuntera/native-e2e test",
+   "result": "pass",
+   "detail": "31 of 31 pass at HEAD. This includes the 7 new words tests for both languages and the new journeys.test guard that every shop journey takes LOCALE_TAG."
+  },
+  {
+   "name": "STD-base: pnpm lint",
+   "result": "pass",
+   "detail": "Exit 0 at HEAD with 207 warnings and 257 infos. A first run found 5 format-only errors in my files; they were fixed with biome format. Per file, the lint warnings in changed files equal BASE's counts, compared in a temporary worktree of BASE that I removed afterwards. The new files add only noConsole infos in measure/app.cjs, the same as the journeys."
+  },
+  {
+   "name": "STD-base: pnpm typecheck",
+   "result": "pass",
+   "detail": "21 of 21 tasks successful."
+  },
+  {
+   "name": "STD-base: pnpm test",
+   "result": "pass",
+   "detail": "18 of 18 tasks successful."
+  },
+  {
+   "name": "STD-base: dependencies",
+   "result": "pass",
+   "detail": "`git diff --quiet $D0 -- pnpm-lock.yaml '**/package.json'` printed: no dependency change."
+  },
+  {
+   "name": "STD-base: supabase and packages/db",
+   "result": "pass",
+   "detail": "`git diff --stat $BASE -- supabase packages/db` printed nothing."
+  },
+  {
+   "name": "STD-base: cross-package REL",
+   "result": "pass",
+   "detail": "rel.before and rel.after are in /root/yuntera-work/s2app-J1-scratch. `comm -13` printed no new lines, and the import filter printed nothing."
+  },
+  {
+   "name": "STD-ids",
+   "result": "pass",
+   "detail": "`node tools/native-e2e/testids/check.mjs` exited 0. Shop: all 128 listed ids are in the source; 6 are new and not listed yet: cancel-confirm, cancel-dialog, cancel-keep, cancel-order, payer-kind-${value}, return-kind-${value}. These were already there at BASE; J1 added none. Seller 210, driver 51, warehouse 83 and expo-kit 75 are all present. `--write` was never run."
+  },
+  {
+   "name": "STD-shop LANE=1 Spanish (the pass that counts)",
+   "result": "pass",
+   "detail": "Ran at HEAD's journeys (405b89f): `tools/dev/stack.sh native 1 shop warehouse` exited 0, then all 8 journeys passed. 225 'ok' checks: the baseline's 224 with identical wording, plus 1 new check ('the home tab, pressed from Categories, opens the home screen'). One check message was reworded, from 'named in Spanish' to 'named in the app's language'. Logs: s2app-J1-scratch/after-native.log and after-shop.log."
+  },
+  {
+   "name": "STD-shop-en listing (NATIVE_LOCALE=en, before down)",
+   "result": "pass",
+   "detail": "This is a listing only; the run exits 1 as expected. Log: s2app-J1-scratch/after-shop-en.log; screenshots in .lane/1/native-screenshots-en. shop stops at step 6: the sign-in screen (expo-kit, an account screen) still shows the Spanish 'El correo o la contraseña no coinciden.' and not kitWords.signIn.noMatch in English. shop-cancel-reasons passes. shop-complaint stops at step 3, 'Sus consultas' (cuenta/casos, account): the journey still expects core's Spanish 'Reclamo <ref>' because core/complaints.ts cannot be loaded by plain node. Ayuda, the complaint form and the receipt are still Spanish in the app (ayuda.tsx and reclamo.tsx use no words file). shop-followups stops at step 1: the payment notice is in English, but the reason under it, KeptNotice's messageOf(error), is Spanish ('Algo salió mal de nuestro lado...'). This is an app-side gap for INT and not an account word. My check uses kitWords.common.genericError in English, which is correct. shop-parity, shop-stopped-order, accounts-shop and order-followups pass."
+  },
+  {
+   "name": "conversion listing",
+   "result": "pass",
+   "detail": "/root/yuntera-work/s2app-J1-conversion.txt has 633 lines (regenerated at HEAD)."
+  },
+  {
+   "name": "LOCALE_TAG node -e",
+   "result": "pass",
+   "detail": "Printed: en en-US [ 'shell', 'catalogue', 'purchase', 'orders', 'account' ]"
+  },
+  {
+   "name": "node --check of the 7 journeys",
+   "result": "pass",
+   "detail": "All 7 pass."
+  },
+  {
+   "name": "measurement (measure/app.cjs)",
+   "result": "fail",
+   "detail": "This is record only: exit 1 is kept as it is, the threshold was not lowered and no screen was skipped. Ran `tools/dev/stack.sh native 1 shop`, eval env, then `node tools/native-e2e/measure/app.cjs`. Output: .lane/1/native-measure/{light-es,light-en,dark-es,dark-en}.json, plus a picture per screen in .lane/1/native-measure/<scheme>-<locale>/. Each file has 32 measures (16 screens x 100%/200%), 52 failures, 0 screens not reached, 0 page errors and no sideways scroll. Dark equals light: the app is forced light until Z. Findings are the same in all four files: (1) axe 'region' (moderate) on all 16 screens. (2) axe label-content-name-mismatch (serious): home a[href$=zona]; the cart tab aria-label 'Carrito, 1 producto' / 'Cart, 1 item' on carrito, cuenta-signed-out, pedidos, order and cuenta-signed-in; zona, 3 buttons 'Provincia: sin elegir. Cambiar' / 'Province: not chosen. Change'. (3) axe aria-required-children (critical): pedidos, a ul. (4) axe heading-order (moderate): order, div[data-testid=delivery-code] > h3. (5) Targets under 44 px: carrito, product link 226x40; order, product link 172x40. Noted, not failing: order at 200%, «000» broken in '1 × ₡289 000 · Vendido por/Sold by TecnoCasa'. Log: s2app-J1-scratch/measure.log."
+  },
+  {
+   "name": "story runs (four apps, LANE=1)",
+   "result": "pass",
+   "detail": "Ran `EXPO_PUBLIC_YUNTERA_STORIES=1 tools/dev/stack.sh native 1`, eval env, `node tools/native-e2e/stories/run.cjs`: 64 runs, 0 failed. To prove 'same results', a copy of BASE's run.cjs ran against the same export and was then deleted: result.json is identical apart from ranAt, and every per-run line is the same. Then `tools/dev/stack.sh native 1` and `node tools/native-e2e/stories/off.cjs`: 0 story screens in shop, seller, driver and warehouse."
+  },
+  {
+   "name": "STD-sizes",
+   "result": "pass",
+   "detail": "At HEAD, `git diff $BASE -- tools/native-e2e/journeys | rg ... (overflow|boundingBox|>= ?44|=== ?5|=== ?0|.toBe()` prints nothing. An earlier line in shop-followups (a count === 0 of the error state) was turned back into a text check of the screen's words. No size check changed."
+  },
+  {
+   "name": "apps/packages/account files untouched",
+   "result": "pass",
+   "detail": "`git diff --stat $BASE -- apps packages tools/native-e2e/journeys/accounts-shop.cjs tools/native-e2e/lib/accounts.cjs tools/native-e2e/lib/shop/account.cjs` printed nothing."
+  },
+  {
+   "name": "no references to the book in comments, tests or messages",
+   "result": "pass",
+   "detail": "Searched the added lines and the commit messages for brief, ruling, R<nn>, book, package ids and attribution lines: none found."
+  },
+  {
+   "name": "lane down and tree clean",
+   "result": "pass",
+   "detail": "`tools/dev/stack.sh down 1` printed 'lane 1: stopped'. Ports 54410, 3110, 3113 and 3100 no longer answer. There is no apps/*/dist, and git status is clean."
+  }
+ ],
+ "ratchet": "N/A: J1 owns no app files, so it changes no app counts.",
+ "testIds": [
+  "None added or moved by J1. check.mjs reports 6 shop ids as 'not listed yet' that already existed at BASE: cancel-confirm, cancel-dialog, cancel-keep, cancel-order, payer-kind-${value}, return-kind-${value}."
+ ],
+ "kitGaps": [
+  "Plain node cannot load packages/core/src/complaints.ts, lifecycle.ts or service-times.ts: they use extensionless imports. Their sentences therefore stay as literals in the journeys. These are core's Spanish fee-kept sentence in order-followups (passed through orders.fromCore.feeKept for the run's language) and core's complaint, receipt and service-time words in shop-complaint. A requirable mirror, or exports from a word file, would let these checks read the English too.",
+  "expo-kit sign-in: on the English app the screen shows the Spanish kitWords.signIn.noMatch. signInMessage appears to be called without the app's locale.",
+  "apps/shop-native KeptNotice (components/kept-notice.tsx): messageOf(error) gives the Spanish generic error under English notices."
+ ],
+ "englishMissing": [
+  "The app draws these in Spanish on an English phone; no English key in packages/i18n is missing for what J1 converted. apps/shop-native/src/app/ayuda.tsx and reclamo.tsx use no words file: service hours, response times, the complaint form refusal and the receipt are core Spanish only.",
+  "apps/shop-native/src/app/(tabs)/cuenta.tsx:160 hard-codes 'Crear una cuenta' (an account word, left in lib/shop/shell.cjs signedOut).",
+  "The KeptNotice error reason (messageOf) is Spanish under English notices.",
+  "The expo-kit sign-in failure message is Spanish on English phones."
+ ],
+ "statusParagraph": "J1 (shop journeys in two languages, app measurement): the shopper app's seven shop journeys now run in Spanish (default) or English (`NATIVE_LOCALE=en`). The browser asks for es-CR or en-US, and every word a check reads comes from the app's own word files or from core's sentences through them; data and the warehouse's phone stay Spanish. English screenshots go to `.lane/<n>/native-screenshots-en`, apart from the Spanish ones. The shop journey now also presses the Inicio tab from another tab. The lane tool's expo export runs with EXPO_OFFLINE=1 and EXPO_NO_TELEMETRY=1. `tools/native-e2e/measure/app.cjs` measures the app's own 16 screens at 390 px, light and dark, Spanish and English, at normal and doubled text. It writes `.lane/<n>/native-measure/<scheme>-<language>.json` and exits 1 while findings remain. Today: axe 'region' on every screen, a few name-mismatch, heading-order and list-role findings, and two product links 40 px high; no sideways scrolling. Verified on lane 1: the Spanish journeys give the same results as before (225 checks, one new), and the story runs are unchanged (64/64). English runs of shop-parity, shop-cancel-reasons, shop-stopped-order and order-followups pass. English runs still stop at sign-in, «Sus consultas» and the error reason under the order page's notices, which the app still draws in Spanish. Dark mode measures the same as light until the dark palette is switched on. Not verifiable here: real phones.",
+ "notVerified": [
+  "Real phones (iOS/Android): everything ran on the web export in Chromium.",
+  "In English, the steps after each stop are not verified: shop after step 6 (checkout, payment, delivery code, return status, withdrawal, sign-out), shop-complaint after the receipt, and shop-followups after the first notice.",
+  "Dark scheme: the app is forced light, so the dark measurement equals the light one by construction.",
+  "The measurement's order screen is the demo shopper's latest order at that moment, which the earlier journeys left on the lane; it is not a fixed fixture."
+ ],
+ "needsRuling": [],
+ "summary": "J1 is done on branch s2app/J1, HEAD 590d299, BASE c8ed24f; 10 commits, all in owned files, nothing outside ownership.\n\n**What changed**\n- **stack.sh:** the expo export runs with EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1, in a commit of its own. With NATIVE_LOCALE=en, NATIVE_SHOTS points at native-screenshots-en, and the usage comment says so.\n- **lib/shop/words.cjs:** adds exports only: LOCALE_TAG, SLOT and around(wordFunction, ...args). around gives the fixed words before and after a value; the app does the same in tracking.tsx.\n- **lib/words.cjs:**\n  - makeWord(source, locale=\"es\"), derivedWord(..., locale=\"es\"), returnLine(state, locale=\"es\"), new shopWord and shopDerivedWord.\n  - The English table TODAY_EN (order_stopping only) is read from the shop's English order words and core's derived word, not typed.\n  - word and derivedWord stay Spanish.\n  - words.test.cjs covers both languages, including a child process with NATIVE_LOCALE=en.\n- **Helpers:**\n  - lib/shop/shell.cjs: the not-found title comes from shell.notFound.title, the error title from sharedWords.states.errorTitle and retry from phoneKitWords.states.retry. signedOut 'Crear una cuenta' stays: it is an account word and is hard-coded in cuenta.tsx.\n  - lib/shop/orders.cjs: returnLine takes the run's language. New CANCEL_REASON, cancellationText(reason, paid, feeKept) (core's cancellationWords through orders.fromCore, mirroring the app's core-words.ts) and feeKeptText.\n- **stories/run.cjs:** exports { walkFocus, measure, runOne, main, doubleText, AXE, WIDTHS, SCHEMES, TEXT, LOCALES }. doubleText and AXE are added beyond the listed names because measure/app.cjs reuses them. It runs main only when started directly, and measure takes an optional minTarget. Story results are identical to BASE's runner.\n- **measure/app.cjs:** new; results as in the checks.\n- **README:** how to run in English, the screenshot folder, the measurement.\n- **journeys.test.cjs:** a guard that every shop journey takes LOCALE_TAG and never fixes es-CR.\n\n**Journey lines changed, with reasons.** All contexts use LOCALE_TAG. A positive fragment became the whole word (stricter). A negative fragment became every whole word that carried it; where the app could still show untranslated Spanish, the Spanish fragment is kept too.\n- **shop:**\n  - buy box: product.soldBy and product.arrives.\n  - wrong password: kitWords.signIn.noMatch.\n  - checkout message: purchase.checkout.choosePayment.\n  - return status: the whole returns.title('withdrawal', units(1)) and returns.approved.\n  - The 8-day sentence stays a Spanish literal guard (no key exists), plus order.returnPending.\n  - New step 2b presses the home tab from Categories.\n  - Steps 9 and 11 are unchanged.\n- **shop-cancel-reasons:**\n  - cancellationText(unpaid, false): title, body and history.\n  - cart: summary.total, the arrives and arrivesBetween leads, summary.nothingToBuy, both unavailableFooter sentences, summary.continue and unavailable.unnamed.\n  - The SQL reason is CANCEL_REASON.unpaid (data).\n- **shop-complaint:** only LOCALE_TAG. Its words come from core complaints and service times, which have no loadable English source; they are left for J2.\n- **shop-followups:**\n  - unread.payment title and body, kitWords.common.genericError, shell.kept.tryAgain, unread.amount and order.title.\n  - shopWord replaces word.\n  - Money-back leads come from condition.backMoney, cancel.tooLate and cancel.consequencePaid, plus money.totalLead.\n  - notice titles are built as in order-notice.ts; also notice.orderFine, orderKept and paymentKept, and backMoney(amount, true).\n  - Listing: brandSummary for Nimbo and Volcán (exact count), kept.listing, list.categoryNotFound and the errorTitle.\n  - Cart: the unchecked, nobodyElse and checking tails, nothingToBuy, and the arrival leads.\n- **shop-parity:** brandLoading, brandSummary, shell.notFound.body and action, product.zoneTitle and zoneOtherAddress, unavailable.offSaleUnnamed, otherSells, the arrival leads, nothingToBuy, the swap lead passed into evaluate, and cart.soldBy. Seller and product names stay (data).\n- **shop-stopped-order:**\n  - cancellationText(stopped, true); the returned-kind title and history plus the Spanish DB fragment as negatives.\n  - shopDerivedWord and shopWord, with orders.history.parcel.\n  - The old parcel word 'Devuelto' stays Spanish: it never had English, and English 'Refunded' is rightly the order's status.\n- **order-followups:**\n  - phone(locale='es-CR'): the shop's phone takes LOCALE_TAG and the warehouse keeps es-CR.\n  - shopWord; condition.backMoney, listLine, nothingCharged and backWhy; money.totalLead + totalAll; history.title; arrival leads from list and tracking.\n  - promisesMoney keeps the Spanish /le devolvemos/i and adds every money sentence in the run's language.\n  - The fee line is core's Spanish sentence through feeKeptText.\n  - The kept notice uses cancellationText(returned, true, feeLine), not the no-fee body of any reason, and keeps the Spanish fragment.\n  - The warehouse lines are unchanged.\n\n**App-side items for INT**\n1. In the English run, the order page's KeptNotice reason is Spanish (shop-followups step 1).\n2. The expo-kit sign-in message is Spanish on English phones (shop step 6).\n3. ayuda.tsx and reclamo.tsx are Spanish only.\n4. Flaky: in one trial Spanish run, right after a reload the order page's cancellation notice briefly showed 'Le devolvemos lo que pagó por el mismo medio con que pagó' without the fee-kept line, and order-followups failed 'after the check-in the notice says why the fee stays'. A rerun and the counted STD-shop both passed. The app seems to draw the notice before its fee-kept fact is known.\n5. Measurement findings as listed: axe region, label-content-name-mismatch, aria-required-children on pedidos, heading-order on order, and 40 px product links on carrito and order.\n\n**For J2:** the English stops are listed in the STD-shop-en check: sign-in (shop), «Sus consultas» and complaint words (shop-complaint), and the 'Crear una cuenta' signed-out link.\n\n**Paths**\n- Conversion listing: /root/yuntera-work/s2app-J1-conversion.txt\n- Measurement JSON: /root/yuntera-work/s2app-J1/.lane/1/native-measure/{light-es,light-en,dark-es,dark-en}.json\n- Logs: /root/yuntera-work/s2app-J1-scratch/"
+}

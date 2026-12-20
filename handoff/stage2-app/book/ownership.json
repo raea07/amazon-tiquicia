@@ -1,0 +1,765 @@
+{
+  "book": "/root/yuntera-audit/stage2-app/book",
+  "note": "Globs are relative to the repository root. No package changes any package.json or pnpm-lock.yaml except D0. Verification packages own no file. Waves are numbers: W0 = 0 ... W12 = 12. Order (R33): D0, K1A, K1B beside P1, P4 beside P2, P3 beside K3, P5 beside J1, J2, INT, Z (the close), V1A beside V1B, F1, then V2A beside V2B and F2 only if round 1 found a critical or major finding (\"conditional\": true). Estimates are ESTIMATES (R21). R43 (g), 17 December 2026: package P6 added after INT and before Z; Z builds on P6.",
+  "totalEstimateTokensK": 8880,
+  "totalWithoutSecondRoundK": 8380,
+  "packages": [
+    {
+      "id": "D0",
+      "title": "Version 0.2.0 (first commit, alone), then the dependencies: expo-localization, i18n in the kit, the locale export",
+      "wave": 0,
+      "lane": 17,
+      "startsStack": true,
+      "buildsOn": [],
+      "owns": [
+        "packages/expo-kit/package.json",
+        "apps/shop-native/package.json",
+        "apps/shop-native/app.config.ts",
+        "pnpm-lock.yaml",
+        "packages/expo-kit/src/no-native-cipher.test.ts",
+        "packages/expo-kit/src/resolved-config.test.ts",
+        "packages/expo-kit/src/config.test.ts",
+        "packages/expo-kit/src/locale/index.ts"
+      ],
+      "creates": [
+        "packages/expo-kit/src/locale/index.ts"
+      ],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 130,
+      "conditional": false
+    },
+    {
+      "id": "K1A",
+      "title": "Kit API commit: header, bridges, moved parts, locale mechanism, the date helpers with a locale",
+      "wave": 1,
+      "lane": 6,
+      "startsStack": true,
+      "buildsOn": [
+        "D0"
+      ],
+      "owns": [
+        "packages/expo-kit/src/carreta/**",
+        "packages/expo-kit/src/ui/**",
+        "packages/expo-kit/src/theme/**",
+        "packages/expo-kit/src/stories/**",
+        "packages/expo-kit/src/locale/**",
+        "packages/expo-kit/src/auth/provider.tsx",
+        "tools/native-e2e/testids/expo-kit.json",
+        "packages/expo-kit/src/format.ts",
+        "packages/expo-kit/src/format.test.ts"
+      ],
+      "creates": [
+        "packages/expo-kit/src/carreta/router.tsx",
+        "packages/expo-kit/src/carreta/controls.tsx",
+        "packages/expo-kit/src/carreta/place.tsx",
+        "packages/expo-kit/src/carreta/search.tsx",
+        "packages/expo-kit/src/carreta/photo.tsx",
+        "packages/expo-kit/src/carreta/types.ts",
+        "packages/expo-kit/src/locale/provider.tsx",
+        "packages/expo-kit/src/locale/phone.ts",
+        "packages/expo-kit/src/locale/storage.ts",
+        "packages/expo-kit/src/locale/locale.test.tsx"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "docs/02-architecture/decisions.md",
+          "what": "Append one decision (R28): the whole language rule of README section 6, with the next free number at S2_BASE (88 at 838150b); nothing else in the file."
+        }
+      ],
+      "estimateTokensK": 620,
+      "conditional": false
+    },
+    {
+      "id": "K1B",
+      "title": "Kit fill parts for phone screens, with stories",
+      "wave": 2,
+      "lane": 6,
+      "startsStack": true,
+      "buildsOn": [
+        "K1A"
+      ],
+      "owns": [
+        "packages/expo-kit/src/carreta/**",
+        "packages/expo-kit/src/ui/**",
+        "packages/expo-kit/src/theme/**",
+        "packages/expo-kit/src/stories/**",
+        "packages/i18n/src/phone-stories/**",
+        "tools/native-e2e/testids/expo-kit.json"
+      ],
+      "creates": [
+        "packages/expo-kit/src/carreta/text.tsx",
+        "packages/expo-kit/src/carreta/screen.tsx",
+        "packages/expo-kit/src/carreta/dialog.tsx",
+        "packages/expo-kit/src/carreta/error-summary.tsx"
+      ],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 700,
+      "conditional": false
+    },
+    {
+      "id": "P1",
+      "title": "App foundation and shell: providers, words API, splits, copies deleted, controls/cart/not-found words, one node word loader",
+      "wave": 2,
+      "lane": 12,
+      "startsStack": true,
+      "buildsOn": [
+        "K1A"
+      ],
+      "owns": [
+        "apps/shop-native/src/**",
+        "packages/i18n/src/shop/**",
+        "packages/i18n/src/shared/phone-kit/**",
+        "packages/i18n/src/index.ts",
+        "packages/i18n/src/index.test.ts",
+        "tools/native-e2e/lib/shop.cjs",
+        "tools/native-e2e/lib/shop/**",
+        "tools/native-e2e/lib/journeys.test.cjs",
+        "tools/native-e2e/README.md",
+        "tools/native-e2e/testids/shop.json"
+      ],
+      "creates": [
+        "packages/i18n/src/shop/index.ts",
+        "packages/i18n/src/shop/shop.test.ts",
+        "packages/i18n/src/shop/same-as-web.ts",
+        "packages/i18n/src/shop/shell/es.ts",
+        "packages/i18n/src/shop/shell/en.ts",
+        "packages/i18n/src/shop/shell/same-as-web.test.ts",
+        "packages/i18n/src/shop/catalogue/es.ts",
+        "packages/i18n/src/shop/catalogue/en.ts",
+        "packages/i18n/src/shop/catalogue/same-as-web.test.ts",
+        "packages/i18n/src/shop/purchase/es.ts",
+        "packages/i18n/src/shop/purchase/en.ts",
+        "packages/i18n/src/shop/purchase/same-as-web.test.ts",
+        "packages/i18n/src/shop/orders/es.ts",
+        "packages/i18n/src/shop/orders/en.ts",
+        "packages/i18n/src/shop/orders/same-as-web.test.ts",
+        "packages/i18n/src/shop/account/es.ts",
+        "packages/i18n/src/shop/account/en.ts",
+        "packages/i18n/src/shop/account/same-as-web.test.ts",
+        "packages/i18n/src/shared/phone-kit/es.ts",
+        "packages/i18n/src/shared/phone-kit/en.ts",
+        "apps/shop-native/src/lib/words.ts",
+        "apps/shop-native/src/lib/locate.ts",
+        "apps/shop-native/src/lib/order-notice.ts",
+        "apps/shop-native/src/lib/order-notice.test.ts",
+        "apps/shop-native/src/lib/checks/shell.test.ts",
+        "apps/shop-native/src/lib/checks/catalogue.test.ts",
+        "apps/shop-native/src/lib/checks/purchase.test.ts",
+        "apps/shop-native/src/lib/checks/orders.test.ts",
+        "apps/shop-native/src/lib/checks/account.test.ts",
+        "apps/shop-native/src/components/product-tile.tsx",
+        "apps/shop-native/src/components/product-photo.tsx",
+        "apps/shop-native/src/components/rating.tsx",
+        "apps/shop-native/src/components/shell/tab-bar.tsx",
+        "tools/native-e2e/lib/shop/shell.cjs",
+        "tools/native-e2e/lib/shop/catalogue.cjs",
+        "tools/native-e2e/lib/shop/purchase.cjs",
+        "tools/native-e2e/lib/shop/orders.cjs",
+        "tools/native-e2e/lib/shop/account.cjs",
+        "tools/native-e2e/lib/shop/words.cjs"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "packages/i18n/src/web/web.test.ts",
+          "what": "In the test 'spells the American way' (lines 295-313) add the five phone areas of shopWords('en') and phoneKitWords('en') to the spelling sources; nothing else."
+        }
+      ],
+      "estimateTokensK": 900,
+      "conditional": false
+    },
+    {
+      "id": "P4",
+      "title": "Orders, payment and follow-ups (Area 4)",
+      "wave": 3,
+      "lane": 12,
+      "startsStack": true,
+      "buildsOn": [
+        "P1",
+        "K1B"
+      ],
+      "owns": [
+        "apps/shop-native/src/app/pedidos/**",
+        "apps/shop-native/src/app/cuenta/casos.tsx",
+        "apps/shop-native/src/components/gateway-payment.tsx",
+        "apps/shop-native/src/components/order-actions.tsx",
+        "apps/shop-native/src/components/case-answers.tsx",
+        "apps/shop-native/src/components/orders/**",
+        "apps/shop-native/src/lib/gateway-payment.ts",
+        "apps/shop-native/src/lib/gateway-payment.test.ts",
+        "apps/shop-native/src/lib/labels.ts",
+        "apps/shop-native/src/lib/labels.test.ts",
+        "apps/shop-native/src/lib/refund-outlook.ts",
+        "apps/shop-native/src/lib/refund-outlook.test.ts",
+        "apps/shop-native/src/lib/returns.ts",
+        "apps/shop-native/src/lib/returns.test.ts",
+        "apps/shop-native/src/lib/order-notice.ts",
+        "apps/shop-native/src/lib/order-notice.test.ts",
+        "apps/shop-native/src/lib/orders/**",
+        "apps/shop-native/src/lib/checks/orders.test.ts",
+        "packages/i18n/src/shop/orders/**",
+        "tools/native-e2e/lib/shop/orders.cjs"
+      ],
+      "creates": [
+        "apps/shop-native/src/components/orders/**",
+        "apps/shop-native/src/lib/orders/**"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "apps/shop-native/src/lib/checks/shell.test.ts",
+          "what": "Only if the split moves a signInPath( call of pedidos/index, pedidos/[numero] or cuenta/casos into components/orders/** or lib/orders/**: replace that path in the sorted list of the 9 files that call signInPath(; nothing else."
+        }
+      ],
+      "estimateTokensK": 1000,
+      "conditional": false
+    },
+    {
+      "id": "P2",
+      "title": "Catalogue and product (Area 2), with the R4 product page and the product card",
+      "wave": 3,
+      "lane": 13,
+      "startsStack": true,
+      "buildsOn": [
+        "P1",
+        "K1B"
+      ],
+      "owns": [
+        "apps/shop-native/src/app/(tabs)/index.tsx",
+        "apps/shop-native/src/app/(tabs)/categorias.tsx",
+        "apps/shop-native/src/app/(tabs)/buscar.tsx",
+        "apps/shop-native/src/app/c/**",
+        "apps/shop-native/src/app/p/**",
+        "apps/shop-native/src/app/reportar.tsx",
+        "apps/shop-native/src/components/listing.tsx",
+        "apps/shop-native/src/components/rating.tsx",
+        "apps/shop-native/src/components/product-photo.tsx",
+        "apps/shop-native/src/components/product-tile.tsx",
+        "apps/shop-native/src/components/catalogue/**",
+        "apps/shop-native/src/lib/brand-filter.ts",
+        "apps/shop-native/src/lib/brand-filter.test.ts",
+        "apps/shop-native/src/lib/offers.ts",
+        "apps/shop-native/src/lib/report.ts",
+        "apps/shop-native/src/lib/report.test.ts",
+        "apps/shop-native/src/lib/catalogue/**",
+        "apps/shop-native/src/lib/checks/catalogue.test.ts",
+        "packages/i18n/src/shop/catalogue/**",
+        "tools/native-e2e/lib/shop/catalogue.cjs",
+        "tools/native-e2e/testids/shop.json"
+      ],
+      "creates": [
+        "apps/shop-native/src/components/catalogue/**",
+        "apps/shop-native/src/lib/catalogue/**"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "tools/native-e2e/journeys/shop.cjs",
+          "what": "Line 126 only (R4): the count of tabs on a product opened by link changes from 0 to 5, message 'a product opened by link keeps the tab bar', in the same commit as the product screen, buy-now's removal from shop.json and the helper."
+        }
+      ],
+      "estimateTokensK": 780,
+      "conditional": false
+    },
+    {
+      "id": "P3",
+      "title": "Cart and checkout (Area 3), with the undo of «Quitar»; checkout as three stack steps under app/pagar/_layout.tsx (R26, option B)",
+      "wave": 4,
+      "lane": 13,
+      "startsStack": true,
+      "buildsOn": [
+        "P2",
+        "P4"
+      ],
+      "owns": [
+        "apps/shop-native/src/app/(tabs)/carrito.tsx",
+        "apps/shop-native/src/app/pagar.tsx",
+        "apps/shop-native/src/app/pagar/**",
+        "apps/shop-native/src/components/cart-alternative.tsx",
+        "apps/shop-native/src/components/purchase/**",
+        "apps/shop-native/src/lib/cart-wording.ts",
+        "apps/shop-native/src/lib/cart-wording.test.ts",
+        "apps/shop-native/src/lib/purchase/**",
+        "apps/shop-native/src/lib/checks/purchase.test.ts",
+        "packages/i18n/src/shop/purchase/**",
+        "tools/native-e2e/lib/shop/purchase.cjs",
+        "tools/native-e2e/testids/shop.json"
+      ],
+      "creates": [
+        "apps/shop-native/src/app/pagar/_layout.tsx",
+        "apps/shop-native/src/app/pagar/index.tsx",
+        "apps/shop-native/src/app/pagar/pago.tsx",
+        "apps/shop-native/src/app/pagar/revisar.tsx",
+        "apps/shop-native/src/components/purchase/**",
+        "apps/shop-native/src/lib/purchase/**"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "apps/shop-native/src/lib/cart.ts",
+          "what": "Add one pure function restoreLine(items, line, index) for the undo of «Quitar» (R31); additive only, nothing else in the file changes."
+        },
+        {
+          "path": "apps/shop-native/src/lib/cart-context.tsx",
+          "what": "Add one method restore(line, index) to CartValue and its provider, persisting restoreLine(...) as setQuantity does; additive only (R31)."
+        },
+        {
+          "path": "apps/shop-native/src/lib/cart.test.ts",
+          "what": "Add the tests of restoreLine; existing tests unchanged (R31)."
+        },
+        {
+          "path": "apps/shop-native/src/lib/checks/shell.test.ts",
+          "what": "The pagar line only (R26): in the sorted list of the 9 files that call signInPath(, replace app/pagar.tsx by app/pagar/_layout.tsx; nothing else."
+        },
+        {
+          "path": "apps/shop-native/src/app/_layout.tsx",
+          "what": "The Stack.Screen name=\"pagar\" line only (R26): add headerShown: false to its options and keep its title (purchase.titles.checkout); the nested app/pagar/_layout.tsx draws the step headers; nothing else."
+        },
+        {
+          "path": "tools/native-e2e/journeys/shop.cjs",
+          "what": "The checkout passage only, lines 236-262 at 838150b (R26), whose first two lines (236-237, the sign-in) stay as they are: replaced by the three-step passage written in P3.md, a change of flow only; every id and every check of the old passage stays, on the step that shows it."
+        },
+        {
+          "path": "tools/native-e2e/journeys/shop-parity.cjs",
+          "what": "The checkout passage only, lines 364-376 at 838150b (R26): replaced by the three-step passage written in P3.md, a change of flow only; every id and every check of the old passage stays, on the step that shows it."
+        },
+        {
+          "path": "packages/i18n/src/shop/shop.test.ts",
+          "what": "In a commit of its own before the purchase words: add to KEPT_IN_SPANISH the entries of the website's kept list (packages/i18n/src/web/web.test.ts) that the shop's words use, copied exactly, and the word dimex to the shop's shared-word list if the test has one and needs it; nothing else changes (R41 b)."
+        }
+      ],
+      "estimateTokensK": 550,
+      "conditional": false
+    },
+    {
+      "id": "K3",
+      "title": "Shared kit screens in Carreta with a language parameter, and kit gaps of W3",
+      "wave": 4,
+      "lane": 6,
+      "startsStack": true,
+      "buildsOn": [
+        "P2",
+        "P4"
+      ],
+      "owns": [
+        "packages/expo-kit/src/account/**",
+        "packages/expo-kit/src/auth/**",
+        "packages/expo-kit/src/carreta/**",
+        "packages/expo-kit/src/ui/**",
+        "packages/expo-kit/src/stories/**",
+        "packages/expo-kit/src/theme/**",
+        "packages/expo-kit/src/errors.ts",
+        "packages/expo-kit/src/errors.test.ts",
+        "packages/expo-kit/src/offline/**",
+        "packages/expo-kit/src/shared-screens.test.tsx",
+        "packages/expo-kit/src/__snapshots__/**",
+        "packages/i18n/src/shared/phone-kit/**",
+        "packages/i18n/src/phone-stories/**",
+        "packages/i18n/src/index.ts",
+        "packages/i18n/src/index.test.ts",
+        "tools/native-e2e/testids/expo-kit.json"
+      ],
+      "creates": [
+        "packages/expo-kit/src/shared-screens.test.tsx",
+        "packages/expo-kit/src/__snapshots__/**"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "tools/native-e2e/lib/accounts.cjs",
+          "what": "Finders only (on(id)/getByTestId/getByRole lookups of signIn, requestReset, changePassword, openAccount, deleteThroughScreen), only when a Carreta part cannot keep the role, accessible name or testID used today; never a word or expectation a check compares."
+        },
+        {
+          "path": "tools/native-e2e/lib/shop/account.cjs",
+          "what": "Finders only, same rule as lib/accounts.cjs, for the shared kit screens K3 moves."
+        }
+      ],
+      "estimateTokensK": 720,
+      "conditional": false
+    },
+    {
+      "id": "P5",
+      "title": "Account, sign-in forms, addresses, zone, help, the language row (Area 5), and the kit locale passed in every area",
+      "wave": 5,
+      "lane": 12,
+      "startsStack": true,
+      "buildsOn": [
+        "P3",
+        "K3"
+      ],
+      "owns": [
+        "apps/shop-native/src/**",
+        "packages/i18n/src/shop/account/**",
+        "tools/native-e2e/lib/shop/account.cjs",
+        "tools/native-e2e/testids/shop.json"
+      ],
+      "creates": [
+        "apps/shop-native/src/components/account/language-choice.tsx",
+        "apps/shop-native/src/components/account/**",
+        "apps/shop-native/src/lib/account/**",
+        "apps/shop-native/src/components/shell/error-boundary.tsx"
+      ],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 770,
+      "conditional": false
+    },
+    {
+      "id": "J1",
+      "title": "Shop journeys in two languages (non-account; Spanish pass, English listing), screenshot split, stories exports, app measurement",
+      "wave": 5,
+      "lane": 1,
+      "startsStack": true,
+      "buildsOn": [
+        "P3",
+        "K3"
+      ],
+      "owns": [
+        "tools/native-e2e/journeys/shop.cjs",
+        "tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+        "tools/native-e2e/journeys/shop-complaint.cjs",
+        "tools/native-e2e/journeys/shop-followups.cjs",
+        "tools/native-e2e/journeys/shop-parity.cjs",
+        "tools/native-e2e/journeys/shop-stopped-order.cjs",
+        "tools/native-e2e/journeys/order-followups.cjs",
+        "tools/native-e2e/run.mjs",
+        "tools/native-e2e/lib/words.cjs",
+        "tools/native-e2e/lib/words.test.cjs",
+        "tools/native-e2e/lib/journeys.test.cjs",
+        "tools/native-e2e/lib/screen.cjs",
+        "tools/native-e2e/lib/shop.cjs",
+        "tools/native-e2e/lib/shop/shell.cjs",
+        "tools/native-e2e/lib/shop/catalogue.cjs",
+        "tools/native-e2e/lib/shop/purchase.cjs",
+        "tools/native-e2e/lib/shop/orders.cjs",
+        "tools/native-e2e/lib/shop/words.cjs",
+        "tools/native-e2e/stories/run.cjs",
+        "tools/native-e2e/measure/**",
+        "tools/native-e2e/README.md",
+        "tools/dev/stack.sh"
+      ],
+      "creates": [
+        "tools/native-e2e/measure/app.cjs"
+      ],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 440,
+      "conditional": false
+    },
+    {
+      "id": "J2",
+      "title": "Account journeys in two languages, the whole English pass, the language step (R11), compare.mjs for the phone app with an empty rows file",
+      "wave": 6,
+      "lane": 1,
+      "startsStack": true,
+      "buildsOn": [
+        "P5",
+        "J1"
+      ],
+      "owns": [
+        "tools/native-e2e/journeys/shop.cjs",
+        "tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+        "tools/native-e2e/journeys/shop-complaint.cjs",
+        "tools/native-e2e/journeys/shop-followups.cjs",
+        "tools/native-e2e/journeys/shop-parity.cjs",
+        "tools/native-e2e/journeys/shop-stopped-order.cjs",
+        "tools/native-e2e/journeys/order-followups.cjs",
+        "tools/native-e2e/journeys/accounts-shop.cjs",
+        "tools/native-e2e/lib/accounts.cjs",
+        "tools/native-e2e/lib/shop.cjs",
+        "tools/native-e2e/lib/shop/**",
+        "tools/native-e2e/lib/words.cjs",
+        "tools/native-e2e/lib/words.test.cjs",
+        "tools/native-e2e/lib/journeys.test.cjs",
+        "tools/native-e2e/lib/screen.cjs",
+        "tools/native-e2e/run.mjs",
+        "tools/native-e2e/stories/run.cjs",
+        "tools/native-e2e/measure/**",
+        "tools/native-e2e/README.md",
+        "tools/dev/stack.sh",
+        "tools/e2e/compare.mjs",
+        "tools/e2e/compare/shop-native.json"
+      ],
+      "creates": [
+        "tools/e2e/compare/shop-native.json"
+      ],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 320,
+      "conditional": false
+    },
+    {
+      "id": "INT",
+      "title": "Integration of the merged tree",
+      "wave": 7,
+      "lane": 18,
+      "startsStack": true,
+      "buildsOn": [
+        "J2"
+      ],
+      "owns": [
+        "apps/shop-native/src/**",
+        "apps/shop-native/app.config.ts",
+        "packages/expo-kit/src/**",
+        "packages/i18n/src/**",
+        "tools/native-e2e/journeys/shop.cjs",
+        "tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+        "tools/native-e2e/journeys/shop-complaint.cjs",
+        "tools/native-e2e/journeys/shop-followups.cjs",
+        "tools/native-e2e/journeys/shop-parity.cjs",
+        "tools/native-e2e/journeys/shop-stopped-order.cjs",
+        "tools/native-e2e/journeys/order-followups.cjs",
+        "tools/native-e2e/journeys/accounts-shop.cjs",
+        "tools/native-e2e/lib/**",
+        "tools/native-e2e/run.mjs",
+        "tools/native-e2e/stories/**",
+        "tools/native-e2e/measure/**",
+        "tools/native-e2e/testids/shop.json",
+        "tools/native-e2e/testids/expo-kit.json",
+        "tools/native-e2e/README.md",
+        "tools/e2e/compare.mjs",
+        "tools/dev/stack.sh"
+      ],
+      "creates": [],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 350,
+      "conditional": false
+    },
+    {
+      "id": "P6",
+      "title": "The listing's one filter sheet, the home strip's unknown case, the catalogue's English payment line (added by ruling R43 g)",
+      "wave": 7.5,
+      "lane": 13,
+      "startsStack": true,
+      "buildsOn": [
+        "INT"
+      ],
+      "owns": [
+        "apps/shop-native/src/components/catalogue/**",
+        "apps/shop-native/src/lib/catalogue/**",
+        "apps/shop-native/src/lib/brand-filter.ts",
+        "apps/shop-native/src/lib/brand-filter.test.ts",
+        "apps/shop-native/src/lib/checks/catalogue.test.ts",
+        "packages/i18n/src/shop/catalogue/**",
+        "packages/i18n/src/shop/orders/same-as-web.test.ts",
+        "tools/native-e2e/lib/shop/catalogue.cjs",
+        "tools/native-e2e/testids/shop.json"
+      ],
+      "creates": [
+        "apps/shop-native/src/components/catalogue/**",
+        "apps/shop-native/src/lib/catalogue/**"
+      ],
+      "allowedSingleEdits": [
+        {
+          "path": "tools/native-e2e/journeys/shop-parity.cjs",
+          "what": "The brand filter passage: only the calls that open and close the filter sheet; and one new passage right after it (P6.md step 7)."
+        },
+        {
+          "path": "tools/native-e2e/journeys/shop-followups.cjs",
+          "what": "The passage that presses brand and reads brand-summary: only the calls that open and close the filter sheet."
+        },
+        {
+          "path": "tools/native-e2e/measure/app.cjs",
+          "what": "One more screen entry after category, named category-filters: the category listing with the sheet open."
+        },
+        {
+          "path": "packages/expo-kit/src/carreta/more.tsx",
+          "what": "FilterSheet's own code only, and only if the part cannot do what P6.md asks; Sheet renders exactly as before for every other caller."
+        },
+        {
+          "path": "packages/expo-kit/src/carreta/filter-sheet.test.tsx",
+          "what": "The test of that FilterSheet change."
+        }
+      ],
+      "estimateTokensK": 250,
+      "conditional": false
+    },
+    {
+      "id": "Z",
+      "title": "The close: ratchet 0, automatic appearance, iOS languages, lists, comparison, its runs; then verified from outside",
+      "wave": 8,
+      "lane": 12,
+      "startsStack": true,
+      "buildsOn": [
+        "P6"
+      ],
+      "owns": [
+        "apps/shop-native/src/**",
+        "apps/shop-native/app.config.ts",
+        "apps/shop-native/locales/**",
+        "packages/i18n/src/**",
+        "packages/expo-kit/src/**",
+        "packages/brand/ratchet/shop-native.json",
+        "tools/native-e2e/journeys/shop.cjs",
+        "tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+        "tools/native-e2e/journeys/shop-complaint.cjs",
+        "tools/native-e2e/journeys/shop-followups.cjs",
+        "tools/native-e2e/journeys/shop-parity.cjs",
+        "tools/native-e2e/journeys/shop-stopped-order.cjs",
+        "tools/native-e2e/journeys/order-followups.cjs",
+        "tools/native-e2e/journeys/accounts-shop.cjs",
+        "tools/native-e2e/lib/**",
+        "tools/native-e2e/run.mjs",
+        "tools/native-e2e/stories/**",
+        "tools/native-e2e/measure/**",
+        "tools/native-e2e/testids/*.json",
+        "tools/native-e2e/README.md",
+        "tools/e2e/compare/shop-native.json",
+        "tools/dev/stack.sh"
+      ],
+      "creates": [
+        "apps/shop-native/locales/es.json",
+        "apps/shop-native/locales/en.json"
+      ],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 550,
+      "conditional": false
+    },
+    {
+      "id": "V1A",
+      "title": "Whole-tree verification after the close, round 1",
+      "wave": 9,
+      "lane": 15,
+      "startsStack": true,
+      "buildsOn": [
+        "Z"
+      ],
+      "owns": [],
+      "creates": [],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 125,
+      "conditional": false
+    },
+    {
+      "id": "V1B",
+      "title": "Shopper walk in Spanish and English, light and dark, after the close, round 1",
+      "wave": 9,
+      "lane": 16,
+      "startsStack": true,
+      "buildsOn": [
+        "Z"
+      ],
+      "owns": [],
+      "creates": [],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 125,
+      "conditional": false
+    },
+    {
+      "id": "F1",
+      "title": "Fix round 1 (may change every file of the job; keeps the close's results)",
+      "wave": 10,
+      "lane": 11,
+      "startsStack": true,
+      "buildsOn": [
+        "Z",
+        "V1A",
+        "V1B"
+      ],
+      "owns": [
+        "apps/shop-native/src/**",
+        "apps/shop-native/app.config.ts",
+        "apps/shop-native/locales/**",
+        "packages/expo-kit/src/**",
+        "packages/i18n/src/**",
+        "packages/brand/ratchet/shop-native.json",
+        "tools/native-e2e/journeys/shop.cjs",
+        "tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+        "tools/native-e2e/journeys/shop-complaint.cjs",
+        "tools/native-e2e/journeys/shop-followups.cjs",
+        "tools/native-e2e/journeys/shop-parity.cjs",
+        "tools/native-e2e/journeys/shop-stopped-order.cjs",
+        "tools/native-e2e/journeys/order-followups.cjs",
+        "tools/native-e2e/journeys/accounts-shop.cjs",
+        "tools/native-e2e/lib/**",
+        "tools/native-e2e/run.mjs",
+        "tools/native-e2e/stories/**",
+        "tools/native-e2e/measure/**",
+        "tools/native-e2e/testids/shop.json",
+        "tools/native-e2e/testids/expo-kit.json",
+        "tools/native-e2e/README.md",
+        "tools/e2e/compare.mjs",
+        "tools/e2e/compare/shop-native.json",
+        "tools/dev/stack.sh"
+      ],
+      "creates": [],
+      "allowedSingleEdits": [
+        {
+          "path": "docs/02-architecture/decisions.md",
+          "what": "K1A's decision only (the one decision the job appended, R28), to fix an accepted round-1 finding on it (R33: the fix rounds may change every file of the job); it stays one decision with the same number; no other line of the file changes."
+        }
+      ],
+      "estimateTokensK": 300,
+      "conditional": false
+    },
+    {
+      "id": "V2A",
+      "title": "Whole-tree verification, round 2 (only if round 1 found a critical or major finding)",
+      "wave": 11,
+      "lane": 15,
+      "startsStack": true,
+      "buildsOn": [
+        "F1"
+      ],
+      "owns": [],
+      "creates": [],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 125,
+      "conditional": true
+    },
+    {
+      "id": "V2B",
+      "title": "Shopper walk in Spanish and English, light and dark, round 2 (only if round 1 found a critical or major finding)",
+      "wave": 11,
+      "lane": 16,
+      "startsStack": true,
+      "buildsOn": [
+        "F1"
+      ],
+      "owns": [],
+      "creates": [],
+      "allowedSingleEdits": [],
+      "estimateTokensK": 125,
+      "conditional": true
+    },
+    {
+      "id": "F2",
+      "title": "Fix round 2 (only if round 1 found a critical or major finding; may change every file of the job)",
+      "wave": 12,
+      "lane": 11,
+      "startsStack": true,
+      "buildsOn": [
+        "F1",
+        "V2A",
+        "V2B"
+      ],
+      "owns": [
+        "apps/shop-native/src/**",
+        "apps/shop-native/app.config.ts",
+        "apps/shop-native/locales/**",
+        "packages/expo-kit/src/**",
+        "packages/i18n/src/**",
+        "packages/brand/ratchet/shop-native.json",
+        "tools/native-e2e/journeys/shop.cjs",
+        "tools/native-e2e/journeys/shop-cancel-reasons.cjs",
+        "tools/native-e2e/journeys/shop-complaint.cjs",
+        "tools/native-e2e/journeys/shop-followups.cjs",
+        "tools/native-e2e/journeys/shop-parity.cjs",
+        "tools/native-e2e/journeys/shop-stopped-order.cjs",
+        "tools/native-e2e/journeys/order-followups.cjs",
+        "tools/native-e2e/journeys/accounts-shop.cjs",
+        "tools/native-e2e/lib/**",
+        "tools/native-e2e/run.mjs",
+        "tools/native-e2e/stories/**",
+        "tools/native-e2e/measure/**",
+        "tools/native-e2e/testids/shop.json",
+        "tools/native-e2e/testids/expo-kit.json",
+        "tools/native-e2e/README.md",
+        "tools/e2e/compare.mjs",
+        "tools/e2e/compare/shop-native.json",
+        "tools/dev/stack.sh"
+      ],
+      "creates": [],
+      "allowedSingleEdits": [
+        {
+          "path": "docs/02-architecture/decisions.md",
+          "what": "K1A's decision only (the one decision the job appended, R28), to fix an accepted round-2 finding on it (R33: the fix rounds may change every file of the job); it stays one decision with the same number; no other line of the file changes."
+        }
+      ],
+      "estimateTokensK": 250,
+      "conditional": true
+    }
+  ]
+}

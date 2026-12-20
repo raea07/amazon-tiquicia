@@ -1,0 +1,160 @@
+{
+ "id": "P3",
+ "status": "stopped",
+ "stoppedWhy": "Every required check passes except `pnpm test`. That run has 2 failures in apps/shop-native, both caused by a file P3 does not own. In apps/shop-native/src/lib/checks/source.ts, NAMED.purchase still lists \"app/pagar.tsx\" (P5 owns that map under R40(g)). Because of that, the new app/pagar/_layout.tsx counts as a shell file. Two tests fail as a result: shell.test \"are the shell's none: each area guards its own\" (it gets ['pagar/_layout.tsx']) and purchase.test \"ask for an account at checkout only\" (it gets []). I tried the fix in my worktree and reverted it. With it, shop-native passes 125/125 in 20 files. The diff is at /root/yuntera-work/s2app-P3-scratch/source-ts-fix.diff. Its change: purchase: (file) => file.startsWith(\"app/pagar/\") || file.startsWith(\"components/purchase/\") || [\"app/(tabs)/carrito.tsx\",\"components/cart-alternative.tsx\"].includes(file). It needs a ruling: P5 applies it, the supervisor applies it at merge, or P3 gets a single edit.",
+ "branch": "s2app/P3",
+ "head": "c38854981da9aa84393dd5a6c1bf330bf00ac449",
+ "worktree": "/root/yuntera-work/s2app-P3",
+ "base": "e07655596ab7281dd24edb566ce57d39b02602ad",
+ "resumedEarlierAttempt": "",
+ "commits": [
+  "22baa288528a560ef8ad881ba6c7161a35b2e84a Let the shop's English keep the names the website keeps in Spanish (packages/i18n/src/shop/shop.test.ts only)",
+  "a6d73a620dc9a90f592a8b26795d28d171a2afbb Move the checkout's reads and order placement into lib/purchase (STD-shop 8/8 passed on this tree)",
+  "af4ca56ae82c27139c5de2957aa87d13c27e4005 Rebuild the cart in the Carreta design, in Spanish and English",
+  "c38854981da9aa84393dd5a6c1bf330bf00ac449 Split checkout into three steps: address, payment, review and confirm"
+ ],
+ "filesChanged": [
+  "apps/shop-native/src/app/(tabs)/carrito.tsx -- owns apps/shop-native/src/app/(tabs)/carrito.tsx",
+  "apps/shop-native/src/app/pagar.tsx (deleted) -- owns apps/shop-native/src/app/pagar.tsx",
+  "apps/shop-native/src/app/pagar/_layout.tsx -- owns/creates apps/shop-native/src/app/pagar/**",
+  "apps/shop-native/src/app/pagar/index.tsx -- owns/creates apps/shop-native/src/app/pagar/**",
+  "apps/shop-native/src/app/pagar/pago.tsx -- owns/creates apps/shop-native/src/app/pagar/**",
+  "apps/shop-native/src/app/pagar/revisar.tsx -- owns/creates apps/shop-native/src/app/pagar/**",
+  "apps/shop-native/src/components/cart-alternative.tsx -- owns apps/shop-native/src/components/cart-alternative.tsx",
+  "apps/shop-native/src/components/purchase/cart-line.tsx -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/components/purchase/cart-summary.tsx -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/components/purchase/checkout-parts.tsx -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/components/purchase/checkout-provider.tsx -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/components/purchase/checkout-route.tsx -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/components/purchase/checkout-summary.tsx -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/components/purchase/checkout-words.ts -- apps/shop-native/src/components/purchase/**",
+  "apps/shop-native/src/lib/cart-wording.ts -- owns",
+  "apps/shop-native/src/lib/cart-wording.test.ts -- owns",
+  "apps/shop-native/src/lib/purchase/arrival.ts -- apps/shop-native/src/lib/purchase/**",
+  "apps/shop-native/src/lib/purchase/arrival.test.ts -- apps/shop-native/src/lib/purchase/**",
+  "apps/shop-native/src/lib/purchase/checkout-data.ts -- apps/shop-native/src/lib/purchase/**",
+  "apps/shop-native/src/lib/purchase/checkout-state.ts -- apps/shop-native/src/lib/purchase/**",
+  "apps/shop-native/src/lib/purchase/checkout-state.test.ts -- apps/shop-native/src/lib/purchase/**",
+  "apps/shop-native/src/lib/checks/purchase.test.ts -- owns",
+  "packages/i18n/src/shop/purchase/es.ts -- packages/i18n/src/shop/purchase/**",
+  "packages/i18n/src/shop/purchase/en.ts -- packages/i18n/src/shop/purchase/**",
+  "packages/i18n/src/shop/purchase/same-as-web.test.ts -- packages/i18n/src/shop/purchase/**",
+  "tools/native-e2e/lib/shop/purchase.cjs -- owns",
+  "tools/native-e2e/testids/shop.json -- owns",
+  "apps/shop-native/src/lib/cart.ts -- allowedSingleEdit (restoreLine, additive)",
+  "apps/shop-native/src/lib/cart-context.tsx -- allowedSingleEdit (restore, additive)",
+  "apps/shop-native/src/lib/cart.test.ts -- allowedSingleEdit (4 restoreLine tests)",
+  "apps/shop-native/src/lib/checks/shell.test.ts -- allowedSingleEdit (pagar line only)",
+  "apps/shop-native/src/app/_layout.tsx -- allowedSingleEdit (Stack.Screen pagar only; formatter wrapped it to 4 lines)",
+  "tools/native-e2e/journeys/shop.cjs -- allowedSingleEdit (checkout passage only)",
+  "tools/native-e2e/journeys/shop-parity.cjs -- allowedSingleEdit (checkout passage only)",
+  "packages/i18n/src/shop/shop.test.ts -- allowedSingleEdit (KEPT_IN_SPANISH, own first commit)"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "pnpm lint",
+   "result": "pass",
+   "detail": "exit 0; biome reports 89 warnings, the same count as before P3, and no errors"
+  },
+  {
+   "name": "pnpm typecheck",
+   "result": "pass",
+   "detail": "exit 0"
+  },
+  {
+   "name": "pnpm test",
+   "result": "fail",
+   "detail": "17/18 turbo tasks pass (run with --continue). shop-native: 2 failed and 123 passed, in 20 files. Both failures come from source.ts NAMED.purchase still naming app/pagar.tsx (P5's file). With the reverted fix in /root/yuntera-work/s2app-P3-scratch/source-ts-fix.diff: 125/125. Other counts: core 503, expo-kit 697, ui 640, next-kit 297, notifications 289, invoicing 73, db 32 (224 skipped, no DATABASE_URL), native-e2e 23, warehouse-native 33, driver-native 34, seller-native 71: all pass"
+  },
+  {
+   "name": "pnpm --filter @yuntera/i18n test",
+   "result": "pass",
+   "detail": "11 files, 1080 tests"
+  },
+  {
+   "name": "pnpm --filter @yuntera/brand test",
+   "result": "pass",
+   "detail": "5 files, 216 tests"
+  },
+  {
+   "name": "STD-shop journeys on lane 13 (R38 prefix)",
+   "result": "pass",
+   "detail": "native 13 shop warehouse; native-e2e 13 shop shop-cancel-reasons shop-complaint shop-followups shop-parity shop-stopped-order accounts-shop order-followups: All 8 native journeys passed, exit 0; log /root/yuntera-work/s2app-P3-scratch/final-shop.log"
+  },
+  {
+   "name": "STD-bundle-shop (R38 prefix)",
+   "result": "pass",
+   "detail": "expo config + expo install --check exit 0; expo export ios+android exit 0; scan-bundles: No cipher or hash implementation in 2 bundle file(s); dist removed"
+  },
+  {
+   "name": "testids check.mjs",
+   "result": "pass",
+   "detail": "exit 0; shop has 128 listed ids; the 6 unlisted ids are all P4's (cancel-confirm, cancel-dialog, cancel-keep, cancel-order, payer-kind-${value}, return-kind-${value})"
+  },
+  {
+   "name": "REL cross-package path check",
+   "result": "pass",
+   "detail": "comm -13 rel.before rel.after prints no new line; the import filter prints nothing"
+  },
+  {
+   "name": "no database change",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- supabase packages/db is empty"
+  },
+  {
+   "name": "no dependency change",
+   "result": "pass",
+   "detail": "git diff --quiet D0 -- pnpm-lock.yaml '**/package.json' exits 0"
+  },
+  {
+   "name": "commit messages",
+   "result": "pass",
+   "detail": "no attribution, tool, model, session or ruling text in BASE..HEAD"
+  },
+  {
+   "name": "ratchet over P3 paths",
+   "result": "pass",
+   "detail": "files 21, total 0"
+  },
+  {
+   "name": "lane 13 down",
+   "result": "pass",
+   "detail": "tools/dev/stack.sh down 13: lane 13: stopped; git status clean"
+  }
+ ],
+ "ratchet": "files 21, total 0 (ratchet-of.mjs over the P3 paths)",
+ "testIds": [
+  "new: cart-few-left (components/purchase/cart-line.tsx)",
+  "new: cart-remove (components/purchase/cart-line.tsx)",
+  "new: cart-removed (app/(tabs)/carrito.tsx)",
+  "new: cart-undo (app/(tabs)/carrito.tsx)",
+  "new: checkout-next (app/pagar/index.tsx, pago.tsx)",
+  "new: checkout-route (components/purchase/checkout-route.tsx)",
+  "new: address-${address.id} (app/pagar/index.tsx)",
+  "new: payment-${method} (app/pagar/pago.tsx)",
+  "moved: cart-line, cart-summary, cart-nothing-to-buy -> components/purchase/cart-line.tsx / cart-summary.tsx",
+  "moved: address -> app/pagar/index.tsx; payment -> app/pagar/pago.tsx; checkout-confirm -> app/pagar/revisar.tsx; checkout-kept -> components/purchase/checkout-parts.tsx; checkout-message -> app/pagar/pago.tsx and revisar.tsx; checkout-summary -> components/purchase/checkout-summary.tsx"
+ ],
+ "kitGaps": [],
+ "englishMissing": [
+  "ErrorState, LoadingState and messageOf are still called without locale in P3 files; the locale-wiring list allows this, and P5 finishes the wiring"
+ ],
+ "statusParagraph": "The shopper phone app's cart and checkout are rebuilt in Carreta in Spanish and English. Each cart line has an 88 pt photo, a compact quantity stepper and «Quitar». Removing a product can be undone with «Deshacer». The summary shows products, delivery and total with the arrival date. Checkout is three steps: address, payment, and review and confirm. A route line shows each step. Choosing nothing on the payment step shows «Elija cómo desea pagar.» with an error summary. The order key is made once per checkout. The words match the shopper website's words, and a test pins them. Verified on lane 13: lint, typecheck, unit tests (with 2 known failures in a check file P3 does not own), the i18n and brand tests, the shop bundle export and the 8 shop browser journeys. The payment gateway's page cannot be verified here. Nothing has run on a real phone. The journeys check the Spanish screens only.",
+ "notVerified": [
+  "the payment gateway's page (payments_mode test/live hands off to the gateway; the journeys use SINPE Móvil in simulation)",
+  "real iPhone and Android phones (all checks ran in the web export)",
+  "the English cart and checkout screens in a journey (only the unit and same-as-web tests check English)",
+  "shop-native 125/125 with the source.ts fix in place (verified in my worktree, then reverted; it is not on the branch)"
+ ],
+ "needsRuling": [
+  "1. source.ts NAMED.purchase (P5 owns it, R40(g)) still names app/pagar.tsx. Two tests fail until it matches the app/pagar/ folder and components/purchase/. Verified fix: /root/yuntera-work/s2app-P3-scratch/source-ts-fix.diff. Who applies it?",
+  "2. app/_layout.tsx single edit: the pagar Stack.Screen line went over 100 characters, so the formatter (biome, run by pnpm lint) wrapped it over 4 lines. The content is the one allowed change: headerShown: false is added and the title is kept.",
+  "3. Journey passages were formatted with biome, not prettier. pnpm exec prettier has no config in the repo and reformatted whole files to 80 columns. With biome, the diff is exactly the two passages.",
+  "4. tools/native-e2e/lib/shop/purchase.cjs: the brief's finder comment carried '(R26)'. I removed it to follow R39(c), and also dropped the header comment's 'None yet'.",
+  "5. The nested stack header uses stackHeaderOf({ backTo, safeTop: true }). The brief does not mention safeTop; I added it to match the other stack headers.",
+  "6. In the payment step, methodWords uses the gateway sentences when payments_mode is test or live, as the old pagar.tsx did.",
+  "7. A failed order placement on step 3 shows a Notice (err) with checkout-message and no ErrorSummary, because no field is at fault. After the failure, the quote and lines are fetched again."
+ ],
+ "summary": "P3 is built on s2app/P3 at c388549 (base e076555), in 4 commits. The cart is rebuilt in Carreta: 88 pt photo, compact stepper, «Quitar» with a «Deshacer» undo that calls restore(line,index), and a KeyValue/Price summary with the arrival date. Checkout is split into app/pagar/{_layout,index,pago,revisar}.tsx. _layout.tsx holds the sign-in guard, the only signInPath call, the CheckoutProvider (a pure reducer, with the idempotency key from useState(() => randomUUID()) made once) and the nested stack with stackHeaderOf. Each step shows the checkout-route RouteLine. Step 2 with no payment shows checkout-message «Elija cómo desea pagar.» plus an ErrorSummary. The words are in purchase {es,en}, and about 95 entries in same-as-web.test.ts pin them to the website.\n\nStep 1's back name: before the change it was «Inicio» (named «Volver a Inicio»), shown in /root/yuntera-work/s2app-P3-scratch/before-shots/native-shop-07-checkout.png. After the change it is still «Inicio», shown in the lane 13 screenshot native-shop-07-checkout.png. The nested header receives the parent's back, so there is no kit gap. The review step's back reads «Pago».\n\nJourney hunk shop.cjs (BASE lines 235-262): the sign-in lines are kept. The single /pagar wait, the summary and the confirm are replaced by:\n- checkoutStep address; check own address pre-selected; check no sideways scrolling; shot 07-checkout; checkoutNext\n- checkoutStep payment; check payment choices shown; check none pre-selected; check no sideways scrolling; shot 07-checkout-payment; checkoutNext\n- checkout-message «Elija cómo desea pagar.»; pick payment-sinpe_movil; checkoutNext\n- checkoutStep review; checkout-summary with its log line; check no sideways scrolling; shot 07-checkout-review; checkout-confirm\n\nJourney hunk shop-parity.cjs (BASE lines 364-376): the /pagar wait is replaced by checkoutStep address, checkoutNext, checkoutStep payment, payment-sinpe_movil, checkoutNext, checkoutStep review. The later payment-sinpe_movil click is removed.\n\nAssertions, old to new:\n- \"no payment method is pre-selected\": moves to the payment step.\n- \"the shopper's own address is the one thing pre-selected\": stays on the address step.\n- \"checkout has no sideways scrolling\": now checked on all 3 steps.\n- \"confirming without a payment method asks for one\": now triggered by checkout-next on the payment step.\n- The summary log moves to the review step.\n- The parity checkout-summary checks (TecnoCasa and its price) stay on the review step.\n- New check: \"the payment step shows the payment choices\".\n- Every old id is still used.\n\nResults: lint, typecheck, i18n (1080), brand (216), bundle export with scan, REL, testids, ratchet 0 and the 8 STD-shop journeys all pass. pnpm test fails only on the 2 source.ts-caused tests, which pass with the verified, reverted fix. Lane 13 is down, the tree is clean and nothing was pushed. The status is stopped only for the source.ts ruling (needsRuling 1)."
+}

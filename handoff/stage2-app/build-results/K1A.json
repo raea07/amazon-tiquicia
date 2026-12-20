@@ -1,0 +1,145 @@
+{
+ "id": "K1A",
+ "status": "stopped",
+ "stoppedWhy": "Every item (1-12, including 7b/9b and 10) is built and committed, and every required check passed. The status is \"stopped\" for one reason: the repository differs from the brief. Item 5 tells tabBarOf to call `props.navigation.emit({type:\"tabPress\",...})` and `props.navigation.navigate(route.name)`. In expo-router 58.0.32, `BottomTabBarProps` from \"expo-router/js-tabs\" is `{ state, descriptors, emitter, navigateToTab(routeKey), insets }`. It has no `navigation` field, so the brief's code does not typecheck (TS2339 \"Property 'navigation' does not exist on type 'BottomTabBarProps'\"). I used the closest equivalent, which is what expo-router's own BottomTabBar.js does at lines 319-327: `props.emitter.emit({ type: \"tabPress\", target: route.key, canPreventDefault: true })`, then `props.navigateToTab(route.key)` when the tab is not current and the event was not prevented. The supervisor must confirm this before P1 builds on it.",
+ "branch": "s2app/K1A",
+ "head": "4ad0b6ae15e4cc350fcbe7491e6eec748b1afe60",
+ "worktree": "/root/yuntera-work/s2app-K1A",
+ "base": "e9dca8c776c48cdfede5b365c354a86128dde214",
+ "resumedEarlierAttempt": "",
+ "commits": [
+  "e0e9700 Give the phone kit's header a named back button, export the focus helpers and follow the theme in the status bar",
+  "1a5f5e4 Add router bridges that draw the kit's stack header and tab bar",
+  "c2da099 Move the shop's quantity, select, district and pin controls into the kit in Carreta",
+  "9ce73c8 Add the kit's search field, product placeholder and the prop types of the next parts",
+  "6bbae87 Let the phone kit's date helpers write English when asked",
+  "96629e8 Add the phone apps' language mechanism to the kit, turned on by no app yet",
+  "4ad0b6a Record the shopper phone app's language rule as decision 90"
+ ],
+ "filesChanged": [
+  "docs/02-architecture/decisions.md (R28 single allowed edit: decision 90 appended, 57 additions, 0 deletions)",
+  "packages/expo-kit/src/auth/provider.tsx (auth/provider.tsx, status bar only)",
+  "packages/expo-kit/src/carreta/components.test.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/controls.test.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/controls.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/focus.test.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/frame.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/more.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/photo.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/place.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/router.test.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/router.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/search.test.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/search.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/status-bar.test.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/status-bar.tsx (carreta/**)",
+  "packages/expo-kit/src/carreta/types.ts (carreta/**)",
+  "packages/expo-kit/src/format.test.ts (format.test.ts, locale parameter only)",
+  "packages/expo-kit/src/format.ts (format.ts, locale parameter only)",
+  "packages/expo-kit/src/locale/index.ts (locale/**)",
+  "packages/expo-kit/src/locale/locale.test.tsx (locale/**)",
+  "packages/expo-kit/src/locale/phone.ts (locale/**)",
+  "packages/expo-kit/src/locale/provider.tsx (locale/**)",
+  "packages/expo-kit/src/locale/storage.ts (locale/**)",
+  "packages/expo-kit/src/stories/gallery.tsx (stories/**)",
+  "packages/expo-kit/src/ui/index.ts (ui/**)",
+  "tools/native-e2e/testids/expo-kit.json (tools/native-e2e/testids/expo-kit.json)"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "STD-start",
+   "result": "pass",
+   "detail": "git status was clean. git log -1 gave e9dca8c after merging s2app/D0 by fast-forward. pnpm install --frozen-lockfile --prefer-offline finished. apps/shop-native/node_modules/@yuntera lists brand core db expo-kit i18n."
+  },
+  {
+   "name": "pnpm --filter @yuntera/expo-kit test",
+   "result": "pass",
+   "detail": "38 files and 616 tests passed (run inside pnpm test). locale.test.tsx has 32 tests and format.test.ts has 24."
+  },
+  {
+   "name": "STD-base: pnpm lint && pnpm typecheck && pnpm test",
+   "result": "pass",
+   "detail": "Exit 0 with 18 of 18 turbo tasks. Lint reports 203 warnings repo-wide, all in files this package did not touch. biome check on the 26 changed code and json files gives no diagnostics."
+  },
+  {
+   "name": "STD-base: no dependency change since D0",
+   "result": "pass",
+   "detail": "git diff --quiet e9dca8c -- pnpm-lock.yaml '**/package.json' printed \"no dependency change\"."
+  },
+  {
+   "name": "STD-base: supabase and packages/db unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- supabase packages/db printed nothing."
+  },
+  {
+   "name": "STD-base: cross-package path baseline",
+   "result": "pass",
+   "detail": "rel.before has 19 lines. comm -13 printed no new line, and the import/require filter printed nothing. SCR=/root/yuntera-work/s2app-K1A-scratch."
+  },
+  {
+   "name": "STD-ids",
+   "result": "pass",
+   "detail": "check.mjs exit 0: shop 117/117, seller 210, driver 51, warehouse 83, expo-kit 73/73, no \"not listed yet\" line. pnpm --filter @yuntera/native-e2e test: 21 pass, 0 fail."
+  },
+  {
+   "name": "STD-bundle-all (offline, R38)",
+   "result": "pass",
+   "detail": "All four apps ran expo config and expo install --check (\"Dependencies are up to date\"), then the ios and android exports with EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1. scan-bundles found no cipher or hash implementation in 8 bundle files. apps/*-native/dist was removed afterwards."
+  },
+  {
+   "name": "STD-kit lane 6 (offline, R38)",
+   "result": "pass",
+   "detail": "native rc 0. native-e2e: \"All 19 native journeys passed\" (accounts-shop took the branch \"the lane's website is not running\"). Stories native rc 0. stories/run.cjs: 64 runs, 0 failed. native again rc 0. stories/off.cjs: all four apps show story screens 0. stack.sh down 6: \"lane 6: stopped\". Log: /root/yuntera-work/s2app-K1A-scratch/kit.log."
+  },
+  {
+   "name": "apps, journeys, lib, i18n unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- apps tools/native-e2e/journeys tools/native-e2e/lib packages/i18n printed nothing."
+  },
+  {
+   "name": "docs diff only decisions.md, additions only",
+   "result": "pass",
+   "detail": "1 file, 57 insertions, 0 deletion lines."
+  },
+  {
+   "name": "nothing outside src/locale imports it",
+   "result": "pass",
+   "detail": "The brief's rg command printed nothing (exit 1). The doc comment in locale/index.ts was reworded so it does not name the export path, because the brief's '!src/locale/**' glob does not exclude that folder when rg runs from the repo root."
+  },
+  {
+   "name": "STD-locale (listing only before P5)",
+   "result": "pass",
+   "detail": "The last line stays \"uses 102, without locale 102\". This package changed nothing under apps/shop-native/src."
+  },
+  {
+   "name": "STD-ratchet",
+   "result": "not run",
+   "detail": "Not applicable: K1A created or rebuilt no file under apps/shop-native/src."
+  }
+ ],
+ "ratchet": "Not applicable: K1A touches no file under apps/shop-native/src. Kit parts are written in Carreta style (useTheme(), textOf()) anyway.",
+ "testIds": [
+  "expo-kit.json gained 3 ids, all in packages/expo-kit/src/carreta/controls.tsx, all listed (none \"not listed yet\"): `${testID}-filter`, `${testID}-more`, `${testID}-option-${item.value}`",
+  "No id was moved between lists. shop 117/117 is unchanged."
+ ],
+ "kitGaps": [
+  "StatusBarFromTheme is rendered inside AppProviders (auth/provider.tsx) and reads useTheme(). If an app mounts ThemeProvider inside AppProviders, the status bar stays on the light theme's \"dark\" style. P1 must put ThemeProvider outside AppProviders, or the status bar placement needs a later kit change.",
+  "LocaleProvider uses useSession, so it must sit inside AppProviders (SessionProvider). Its doc comment says so.",
+  "stackHeaderOf passes `title = props.options.title ?? \"\"` and `back.label = props.back.title ?? \"\"`, because StackHeader's title and label are required strings. The brief shows them without the fallback.",
+  "Stories: gallery.tsx gained ProductPhotoPlaceholder and a QuantityStepper, which use the existing quantity words. Select, DistrictPicker, PinPicker and SearchField have no words in phoneStoryWords, so their stories are left to K1B as the brief says (no i18n export added).",
+  "The kit's tests have no DOM renderer (node environment, react-dom/server only), so LocaleProvider's effects (the stored-choice read and the sign-in sync) are tested through the exported steps the provider calls: keepChoice, isSignIn and languageAfterSignIn, plus readChoice. The provider's first render (phone language, ready false) and useLocale outside the provider are render-tested."
+ ],
+ "englishMissing": [],
+ "statusParagraph": "The phone kit gained the parts the shop's rebuild needs and the language mechanism, which no app turns on yet. Parts added: a back button named on every platform in StackHeader, with an optional top safe area; the status bar following the theme; router bridges for the stack header and tab bar; QuantityStepper, Select, DistrictPicker and PinPicker moved from the shop in Carreta; SearchField; a product photo placeholder; and the prop types of the next parts. The date helpers take an optional language. @yuntera/expo-kit/locale holds the provider and hook, the choice stored under yt_idioma, the phone's language read through a lazy expo-localization load, and the sign-in sync that applies only an English profile (decision 90). Verified locally: lint, typecheck and all unit tests; the four phone exports offline; all 19 native journeys and 64 story runs on lane 6. Not verified: the status bar and safe area on a real phone, and the phone language read on a real phone. The tab bar bridge uses expo-router's emitter and navigateToTab, not the brief's navigation object, and waits for a ruling.",
+ "notVerified": [
+  "The status bar following the theme, and the StackHeader/TabBar safe areas, on a real iPhone or Android phone (only the web export and render tests).",
+  "The phone language read through expo-localization on a real phone. In Node and the web export, only the navigator path and the missing-module fallback ran.",
+  "LocaleProvider's effects in a live render. Their logic is unit-tested through the functions the provider calls, because the kit has no DOM test renderer.",
+  "The tab press through emitter/navigateToTab in a running expo-router tab navigator. No app uses tabBarOf yet; only the render tests ran."
+ ],
+ "needsRuling": [
+  "Item 5 (tabBarOf): in expo-router 58.0.32, BottomTabBarProps from \"expo-router/js-tabs\" has no `navigation` field (its fields are state, descriptors, emitter, navigateToTab, insets), so the brief's props.navigation.emit and props.navigation.navigate(route.name) do not typecheck. Built instead, mirroring expo-router's own BottomTabBar.js:319-327: onPress emits props.emitter.emit({ type: \"tabPress\", target: route.key, canPreventDefault: true }), then calls props.navigateToTab(route.key) when the tab is not current and the event was not defaultPrevented. The router tests check the emit, navigation by route key, and no navigation when the tab is current or the event is prevented. Confirm, or rule another way."
+ ],
+ "summary": "K1A is built on s2app/K1A in 7 commits from base e9dca8c (D0) to head 4ad0b6a. Status is \"stopped\" for one reason: in expo-router 58.0.32, BottomTabBarProps has no `navigation` field, so tabBarOf uses emitter/navigateToTab as expo-router's own tab bar does. Every other check passed.\n\nDecision added: **90. \"The shopper phone app's language: the phone first, then the shopper's choice\"** (docs/02-architecture/decisions.md). It records rules 1-9, the smallest-rule reason, where the mechanism lives, and consequences (a) and (b) from R28.\n\nExports from @yuntera/expo-kit/ui:\n- **Focus helpers:** focusVisible, PRESSED_SHIFT, ringStyle, rippleOf, textOf, useFocusRing.\n- **stackHeaderOf**: `stackHeaderOf(options: StackHeaderOfOptions): (props: NativeStackHeaderProps) => ReactNode`, where `StackHeaderOfOptions = { backTo: (title: string) => string; safeTop?: boolean }`. It sets title = options.title ?? \"\". When back exists: back = { label: back.title ?? \"\", accessibilityLabel: backTo(back.title ?? \"\"), onPress: navigation.goBack, testID: undefined }.\n- **tabBarOf**: `tabBarOf(options: TabBarOfOptions): (props: BottomTabBarProps) => ReactNode`.\n  - `RouterTab { name; label; icon: IconName; badge?: { count; label }; testID? }`.\n  - `TabBarOfOptions { items: readonly RouterTab[]; label; safeBottom? }`.\n  - Routes come in state order; a route with no item is left out; current = index === state.index.\n- **How TabBar names tabs:** TabBar is unchanged. Each tab is role=\"tab\" with aria-selected={current} and aria-label `${label}, ${badge.label}` when there is a badge, else the label. The bar is role=\"tablist\" with aria-label={label}. For example, the cart reads «Carrito, 2 productos».\n- **StackHeader** gained `safeTop?: boolean` (default false). Its back control is now role=\"button\" with aria-label = back.accessibilityLabel on every platform; Android shows the icon only.\n- **QuantityStepper** props: `{ value; onChange; min? = 1; max; size?: \"default\" | \"compact\"; decreaseLabel; increaseLabel; valueLabel(n); testID? }`.\n- **Select** props: `{ label; value; options: SelectOption[]; onChange; disabled?; hint?; words: SelectWords; testID? }`.\n  - `SelectOption { value; label; note? }`.\n  - `SelectWords { placeholder; nameOf(label, chosen | null); closeLabel; filterLabel(label); noMatch }`.\n- **DistrictPicker** props: `{ districts: readonly District[]; postalCode; onChange; words: DistrictPickerWords; province?/canton?/district?: { testID? } }`.\n- **PinPicker** props: `{ pin: Pin | null; onChange; locate: () => Promise<PinFix>; words: PinPickerWords; testID? }`.\n  - `Pin { lat; lng; plusCode }`.\n  - `PinFix = { latitude; longitude } | \"denied\" | \"failed\"`.\n- **SearchField** props: `{ label; buttonLabel; value; onChangeText; onSubmit; testID?; button?: { testID? } }`.\n- **ProductPhotoPlaceholder** props: `{ testID? }`.\n- **Types only, for K1B:** CarretaTextTint, CarretaTextProps, CarretaScreenProps, ArrivalDateProps, DeliveryStripProps, ErrorSummaryItem, ErrorSummaryProps, DialogAction, DialogProps, DisclosureProps, SkeletonProps, PhoneProductCardExtras. PhoneProductCardProps extends PhoneProductCardExtras; the card ignores the extras when drawing.\n- **Status bar:** StatusBarFromTheme (carreta/status-bar.tsx) replaces the fixed StatusBar in auth/provider.tsx. It is \"dark\" outside a ThemeProvider and on light, \"light\" on dark.\n\nDate helpers in format.ts:\n- `formatDate(value: string, options: Intl.DateTimeFormatOptions = { weekday: \"long\", day: \"numeric\", month: \"long\" }, locale: \"es\" | \"en\" = \"es\"): string`\n- `formatDateTime(value: string, now: Date = new Date(), locale: \"es\" | \"en\" = \"es\"): string`\n- Output is byte-identical without the third argument.\n\n@yuntera/expo-kit/locale exports exactly AppLocale, LOCALE_KEY (\"yt_idioma\"), phoneLocale, readChoice, writeChoice, LocaleProvider and useLocale. useLocale() returns `{ locale, ready, setLocale(next): Promise<void> }`, and outside the provider `{ locale: \"es\", ready: true, setLocale: async () => {} }`. expo-localization is only required lazily, and nothing outside src/locale imports the mechanism.\n\nIds added to expo-kit.json: `${testID}-filter`, `${testID}-more` and `${testID}-option-${item.value}`.\n\nChecks that passed:\n- lint, typecheck and all unit tests;\n- no dependency or database change;\n- no new cross-package import;\n- testids 73/73, shop 117/117, native-e2e unit tests 21/21;\n- all four phone exports, offline;\n- STD-kit on lane 6: 19 of 19 journeys, 64 of 64 story runs, stories off, lane stopped.\n\nNothing was pushed. No attribution lines were used (R36). The scratch logs are in /root/yuntera-work/s2app-K1A-scratch."
+}

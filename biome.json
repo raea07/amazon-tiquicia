@@ -29,7 +29,8 @@
       "!pnpm-lock.yaml",
       "!**/dist-web",
       "!tools/native-e2e/screenshots",
-      "!docs/brand/system"
+      "!docs/brand/system",
+      "!handoff"
     ]
   },
   "formatter": {

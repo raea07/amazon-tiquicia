@@ -5,6 +5,10 @@ Read `STATUS.md` for what exists and what does not, and
 `docs/02-architecture/overview.md` and `decisions.md` for how it fits together
 and why. This file is the short list of rules that are easy to break.
 
+**A handoff is in progress.** Read `handoff/README.md` before you act: it
+holds the job that is paused (the shopper phone app rebuild), how to restore
+it on a new machine, and the owner's standing rules for hosted services.
+
 ## Layout
 
 - `apps/web` shop, `apps/seller` seller centre, `apps/ops` staff console,

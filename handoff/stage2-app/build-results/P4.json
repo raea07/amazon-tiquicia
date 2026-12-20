@@ -1,0 +1,158 @@
+{
+ "id": "P4",
+ "status": "stopped",
+ "stoppedWhy": "All the work is built, committed and checked. Every required check passed: lint, typecheck, unit tests, i18n, ids, ratchet 0, bundle, the 8 shop journeys and the unchanged journeys. Three points needed a choice the book does not give. Each was done the closest way and needs a ruling before INT: (1) the kit's CodeBlock has no digit testID and no spoken label, so the delivery code is drawn in an app-side band from kit parts; (2) the delivery code shows by the website's rule (paid, not coming back, not delivered), not \"from Preparando\", because shop.cjs reads delivery-pin right after the sandbox payment while the order is still \"confirmed\"; (3) shop.test.ts rejects Spanish text in English leaves, so the proper names SINPE Móvil, Cédula de identidad, DIMEX and Cédula jurídica are passed into the order words as arguments from one app constant (lib/orders/names.ts) instead of sitting in the word files.",
+ "branch": "s2app/P4",
+ "head": "878697d0998d8abd2e8f581e5dd599f966873474",
+ "worktree": "/root/yuntera-work/s2app-P4",
+ "base": "275e39a25ac08a48c92246611d957dd8dc210585",
+ "resumedEarlierAttempt": "",
+ "commits": [
+  "11d27d4 Split the order screen's history, parcel flags and old payment steps into their own files",
+  "16cabe2 Move the money-in-review notice and the refund list out of the gateway payment",
+  "2dc2a74 Split the order's actions into cancel, review and return files",
+  "d9c1407 Rebuild the shopper app's order screens in the Carreta design, in Spanish and English",
+  "3f06381 Remove the order and parcel colour maps and payment names nothing uses any more",
+  "878697d Read the order screens' colours through one local name"
+ ],
+ "filesChanged": [
+  "M apps/shop-native/src/app/cuenta/casos.tsx (apps/shop-native/src/app/cuenta/casos.tsx)",
+  "M apps/shop-native/src/app/pedidos/[numero].tsx (apps/shop-native/src/app/pedidos/**)",
+  "M apps/shop-native/src/app/pedidos/index.tsx (apps/shop-native/src/app/pedidos/**)",
+  "M apps/shop-native/src/components/case-answers.tsx (apps/shop-native/src/components/case-answers.tsx)",
+  "M apps/shop-native/src/components/gateway-payment.tsx (apps/shop-native/src/components/gateway-payment.tsx)",
+  "M apps/shop-native/src/components/order-actions.tsx (apps/shop-native/src/components/order-actions.tsx)",
+  "A apps/shop-native/src/components/orders/cancel-dialog.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/delivery-code.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/form-result.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/history.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/money.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/order-template.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/parcels.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/payment-instructions.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/products.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/return-forms.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/review-form.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/section.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/side.tsx (apps/shop-native/src/components/orders/**)",
+  "A apps/shop-native/src/components/orders/tracking.tsx (apps/shop-native/src/components/orders/**)",
+  "M apps/shop-native/src/lib/checks/orders.test.ts (apps/shop-native/src/lib/checks/orders.test.ts)",
+  "M apps/shop-native/src/lib/gateway-payment.test.ts (apps/shop-native/src/lib/gateway-payment.test.ts)",
+  "M apps/shop-native/src/lib/gateway-payment.ts (apps/shop-native/src/lib/gateway-payment.ts)",
+  "M apps/shop-native/src/lib/labels.test.ts (apps/shop-native/src/lib/labels.test.ts)",
+  "M apps/shop-native/src/lib/labels.ts (apps/shop-native/src/lib/labels.ts)",
+  "A apps/shop-native/src/lib/orders/core-words.ts (apps/shop-native/src/lib/orders/**)",
+  "A apps/shop-native/src/lib/orders/history.ts (apps/shop-native/src/lib/orders/**)",
+  "A apps/shop-native/src/lib/orders/names.ts (apps/shop-native/src/lib/orders/**)",
+  "A apps/shop-native/src/lib/orders/order-view.ts (apps/shop-native/src/lib/orders/**)",
+  "A apps/shop-native/src/lib/orders/tracking.ts (apps/shop-native/src/lib/orders/**)",
+  "M apps/shop-native/src/lib/returns.test.ts (apps/shop-native/src/lib/returns.test.ts)",
+  "M apps/shop-native/src/lib/returns.ts (apps/shop-native/src/lib/returns.ts)",
+  "M packages/i18n/src/shop/orders/en.ts (packages/i18n/src/shop/orders/**)",
+  "M packages/i18n/src/shop/orders/es.ts (packages/i18n/src/shop/orders/**)",
+  "M packages/i18n/src/shop/orders/same-as-web.test.ts (packages/i18n/src/shop/orders/**)",
+  "M tools/native-e2e/lib/shop/orders.cjs (tools/native-e2e/lib/shop/orders.cjs)"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "STD-base lint/typecheck/test",
+   "result": "pass",
+   "detail": "pnpm lint && pnpm typecheck && pnpm test exit 0 at d9c1407+ (Tasks 18 successful, 18 total). Re-ran shop-native typecheck and tests after 3f06381 and 878697d: 16 files, 99 tests passed. Log: /root/yuntera-work/s2app-P4-scratch/base.log"
+  },
+  {
+   "name": "STD-base dependencies",
+   "result": "pass",
+   "detail": "git diff --quiet $D0 -- pnpm-lock.yaml '**/package.json' printed 'no dependency change'"
+  },
+  {
+   "name": "STD-base database untouched",
+   "result": "pass",
+   "detail": "git diff --stat $BASE -- supabase packages/db printed nothing"
+  },
+  {
+   "name": "STD-base REL baseline",
+   "result": "pass",
+   "detail": "comm -13 rel.before rel.after printed no new lines, so the import filter printed nothing too (SCR=/root/yuntera-work/s2app-P4-scratch)"
+  },
+  {
+   "name": "STD-i18n",
+   "result": "pass",
+   "detail": "pnpm --filter @yuntera/i18n test: 11 files, 646 tests passed. same-as-web.test.ts walks every copied block and pins about 70 rows with arguments"
+  },
+  {
+   "name": "STD-ids",
+   "result": "pass",
+   "detail": "node tools/native-e2e/testids/check.mjs exit 0. It printed 'testids shop: all 114 listed ids are in the source; 6 new, not listed yet: cancel-confirm, cancel-dialog, cancel-keep, cancel-order, payer-kind-${value}, return-kind-${value}'. pnpm --filter @yuntera/native-e2e test: fail 0"
+  },
+  {
+   "name": "STD-ratchet",
+   "result": "pass",
+   "detail": "ratchet-of.mjs over app/pedidos, app/cuenta/casos.tsx, components/{gateway-payment,order-actions,case-answers}.tsx, components/orders, lib/orders, lib/{labels,returns,gateway-payment}(.test).ts and lib/checks/orders.test.ts gave 'files 32, total 0'. The first run found 4 'legacy theme' lines (theme.colors.x); 878697d fixed them by reading the colours once into a local name. pnpm --filter @yuntera/brand test: 216 passed"
+  },
+  {
+   "name": "STD-locale (lists only)",
+   "result": "pass",
+   "detail": "locale-wiring.mjs lists no formatDate/formatDateTime, myCase*, statusWordMap or legacy default-word line for P4's files. The lines left in my files are only <ErrorState>/<LoadingState> without locale (casos.tsx:34,36; [numero].tsx:69,90,92; index.tsx:112,114) and messageOf(error) without locale (gateway-payment.tsx:108,126; order-actions.tsx:35; orders/cancel-dialog.tsx:54; orders/return-forms.tsx:109,156; orders/review-form.tsx:99). The brief leaves these to K3/P5. Totals: 'uses 95, without locale 77'. The tool exits 1 before P5, as expected"
+  },
+  {
+   "name": "STD-bundle-shop",
+   "result": "pass",
+   "detail": "Run with the export prefix: expo config and expo install --check (offline) exit 0. expo export for ios and android exit 0. scan-bundles printed 'No cipher or hash implementation in 2 bundle file(s).' dist removed. Log: /root/yuntera-work/s2app-P4-scratch/bundle.log"
+  },
+  {
+   "name": "STD-shop (lane 12)",
+   "result": "pass",
+   "detail": "Run with the export prefix: tools/dev/stack.sh native 12 shop warehouse exit 0 (shop :4210, warehouse :4213, bundles clean). tools/dev/stack.sh native-e2e 12 with the 8 journeys printed 'All 8 native journeys passed', exit 0. Log: /root/yuntera-work/s2app-P4-shop.log. Then tools/dev/stack.sh down 12: 'lane 12: stopped'"
+  },
+  {
+   "name": "STD-journeys-unchanged",
+   "result": "pass",
+   "detail": "git diff --stat BASE -- tools/native-e2e/journeys tools/native-e2e/run.mjs tools/native-e2e/serve.mjs printed nothing"
+  },
+  {
+   "name": "No mention of the job book in code or messages",
+   "result": "pass",
+   "detail": "The added lines and the commit messages since BASE hold no 'ruling', 'brief', 'README section', R<n> or attribution line"
+  },
+  {
+   "name": "Separate commit removing unused labels",
+   "result": "pass",
+   "detail": "3f06381 removes ORDER_TONE, SHIPMENT_TONE and PAYMENT_LABEL after grep showed no importer in apps/shop-native or tools/native-e2e. orderLabel and shipmentLabels stay (lib/orders/history.ts uses them). The seller app is untouched"
+  },
+  {
+   "name": "STD-shop-en (English journeys)",
+   "result": "not run",
+   "detail": "The README requires it from J2 on, not for P4. Not run"
+  }
+ ],
+ "ratchet": "files 32, total 0 (ratchet-of.mjs over every app file P4 created or rebuilt, tests included)",
+ "testIds": [
+  "not listed yet: cancel-order (outline button that opens the cancel dialog)",
+  "not listed yet: cancel-dialog (the Dialog)",
+  "not listed yet: cancel-keep (keep the order)",
+  "not listed yet: cancel-confirm (confirm the cancellation)",
+  "not listed yet: payer-kind-${value} (national, resident, legal_entity: ChoiceRow radio options; the group keeps payer-kind)",
+  "not listed yet: return-kind-${value} (ChoiceRow radio options of the return form)",
+  "kept unchanged: order-<n>, order-title, order-stopping, order-cancel-reason, delivery-code, delivery-pin, payment-instructions, sinpe-reference, simulate-payment, gateway-payment, payer-kind, payer-number, payer-phone, start-sinpe, start-card, open-gateway, sinpe-number, money-in-review, refunds, refund-total, fee-kept, payment-loading, return-status, withdraw-return-<id>, order-complaint, case-answers, case-answer, case-no-answer, case-answer-body, orders-kept"
+ ],
+ "kitGaps": [
+  "CodeBlock (@yuntera/expo-kit/ui) sets a testID only on its outer View. It has no testID for the digits and no digit-by-digit spoken label. The journeys need delivery-pin on the digits, and screen readers should read 'Código 1 2 3 4'. So components/orders/delivery-code.tsx builds the band from CarretaText variant='code' (testID delivery-pin, aria-label words.order.codeSpoken) inside a band View. K3 could add digitsTestID and a spokenLabel prop to CodeBlock.",
+  "ErrorState, LoadingState and messageOf take no locale yet. They are left for K3/P5 as the brief says."
+ ],
+ "englishMissing": [],
+ "statusParagraph": "The shopper app's orders area is rebuilt in the Carreta design, in Spanish and English (branch s2app/P4). It covers the order list, the order page and \"Sus consultas\". The order page follows the website's order: status stamp and date, payment (gateway or SINPE steps), money coming back and refunds, the delivery code in its own band, the delivery route line, parcels, products with their review and return forms, help, cancelling and the history. Cancelling now asks for confirmation in a dialog. Every word comes from the shop's order words. Words shared with the website are copied from it, and a test keeps them equal. Dates, status words and the complaint helpers follow the shopper's language. Verified on lane 12: lint, typecheck, all unit tests, i18n (646), test ids, style ratchet 0, the offline bundle export, and the 8 shop journeys in Spanish. Not verified: the English journeys, a real phone, and the payment gateway's hosted page in English. Loading and error states and error messages still show Spanish on an English phone until the kit gets a language for them.",
+ "notVerified": [
+  "The English journeys (NATIVE_LOCALE=en) were not run; the README requires them only from J2 on",
+  "Nothing ran on a real phone (iOS or Android). The journeys ran on the react-native-web export only",
+  "The payment gateway's hosted page in English (needs the real gateway)",
+  "Loading/error states and messageOf texts are still Spanish on an English phone (left for K3/P5)",
+  "The page can show more than one Notice in rare combinations (e.g. a cancel reason plus a parcel coming back). The website behaves the same way; this was not reviewed visually on a phone"
+ ],
+ "needsRuling": [
+  "1. CodeBlock gap. The kit's CodeBlock cannot carry the delivery-pin testID or a digit-wise spoken label. I built the code band in components/orders/delivery-code.tsx from CarretaText variant='code' and a band View. Either accept this, or have K3 extend CodeBlock and P4's follow-up switch to it.",
+  "2. When the delivery code shows. The order page shows it by the website's rule: delivery_pin is present, the order is paid, nothing is coming back and it is not delivered. It does not wait for 'Preparando'. shop.cjs reads delivery-pin right after the sandbox payment, while the order is still 'confirmed', so waiting for 'Preparando' would break the shop journey. Confirm the website's rule.",
+  "3. Proper names in English words. shop.test.ts rejects accented or Spanish words in English leaves, and its kept list holds only 'Costa Rica'. So the copied website keys that name SINPE Móvil or Cédula/DIMEX are functions of the name: payment.transferTitle, transferSteps.sendMiddle, sinpeOpen, payerPhone, errors.phone and payerKinds.*. The names come from apps/shop-native/src/lib/orders/names.ts, and summary.methods.sinpe_movil was dropped (the summary passes SINPE). The alternative is to add these names to the kept list in shop.test.ts, which P4 does not own."
+ ],
+ "summary": "P4 is built, committed in 6 commits on s2app/P4 (head 878697d) and checked on lane 12. Lane 12 is down. Three split commits came first and changed no behaviour. Then the order list, the order page and \"Sus consultas\" were rebuilt in Carreta, with words in Spanish and English (packages/i18n/src/shop/orders) and a same-as-web test. Journey helpers for orders now read names from shopWords.orders, and lib/checks/orders.test.ts covers the area's components and helpers (no written Spanish, no isError, no earlier kit parts, every date given a locale). A separate commit removed ORDER_TONE, SHIPMENT_TONE and PAYMENT_LABEL. A last commit brought the style ratchet to 0. All required checks pass, including 'All 8 native journeys passed'. Status is 'stopped' only because three choices need a ruling: the CodeBlock gap, when the delivery code shows, and how proper names reach the English words. Six new test ids are not listed yet: cancel-order, cancel-dialog, cancel-keep, cancel-confirm, payer-kind-${value}, return-kind-${value}. Visible word changes copy the website's words, e.g. the cancel button reads 'Cancelar el pedido YT-…' and the refunds section is titled 'Dinero'."
+}

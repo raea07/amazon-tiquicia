@@ -1,0 +1,157 @@
+{
+ "id": "K1B",
+ "status": "done",
+ "stoppedWhy": "",
+ "branch": "s2app/K1B",
+ "head": "afcdc449d6c24f5624843bb4318aca8ee393e8e4",
+ "worktree": "/root/yuntera-work/s2app-K1B",
+ "base": "4ad0b6ae15e4cc350fcbe7491e6eec748b1afe60 (a56b28a with s2app/K1A fast-forwarded in)",
+ "resumedEarlierAttempt": "",
+ "commits": [
+  "8f6b76a Say the kit's rules in words instead of naming outside notes",
+  "233bb13 Add the danger link-button and the 40 pt icon to the phone kit",
+  "fa52823 Draw the product card's stamp, unit price and sold-out state",
+  "908e952 Add the arrival date and the delivery strip to the phone kit",
+  "218243a Show and announce a character count in the phone text field",
+  "318913c Add the error summary to the phone kit",
+  "6f21b10 Add the Carreta text and screen body to the phone kit",
+  "bba79e3 Add the dialog, the disclosure and the skeleton to the phone kit",
+  "0f82d71 Show the shop's new kit parts on the phone story screens",
+  "afcdc44 Give the story screen's second product card its own row"
+ ],
+ "filesChanged": [
+  "packages/expo-kit/src/carreta/button.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/components.test.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/delivery.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/dialog.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/dialog.test.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/error-summary.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/error-summary.test.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/field.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/field.test.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/icon.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/more.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/place.tsx (packages/expo-kit/src/carreta/**, comment only)",
+  "packages/expo-kit/src/carreta/screen.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/screen.test.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/search.test.tsx (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/carreta/text.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/text.test.tsx (packages/expo-kit/src/carreta/**, created)",
+  "packages/expo-kit/src/carreta/types.ts (packages/expo-kit/src/carreta/**)",
+  "packages/expo-kit/src/stories/gallery.tsx (packages/expo-kit/src/stories/**)",
+  "packages/expo-kit/src/stories/gallery.test.tsx (packages/expo-kit/src/stories/**)",
+  "packages/expo-kit/src/ui/index.ts (packages/expo-kit/src/ui/**)",
+  "packages/i18n/src/phone-stories/es.ts (packages/i18n/src/phone-stories/**)",
+  "packages/i18n/src/phone-stories/en.ts (packages/i18n/src/phone-stories/**)",
+  "tools/native-e2e/testids/expo-kit.json (tools/native-e2e/testids/expo-kit.json)"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "pnpm --filter @yuntera/expo-kit test",
+   "result": "pass",
+   "detail": "43 files, 697 tests pass (at HEAD afcdc44)"
+  },
+  {
+   "name": "pnpm --filter @yuntera/i18n test",
+   "result": "pass",
+   "detail": "5 files, 45 tests pass"
+  },
+  {
+   "name": "STD-base: pnpm lint && pnpm typecheck && pnpm test",
+   "result": "pass",
+   "detail": "exit 0 at HEAD (21/21 and 18/18 turbo tasks). Biome shows only 2 warnings, both from before this package: scan-bundles.mjs:124 noConsole and auth/second-step.test.ts:124 noTemplateCurlyInString"
+  },
+  {
+   "name": "STD-base: dependency diff vs D0",
+   "result": "pass",
+   "detail": "printed \"no dependency change\""
+  },
+  {
+   "name": "STD-base: git diff --stat BASE -- supabase packages/db",
+   "result": "pass",
+   "detail": "printed nothing"
+  },
+  {
+   "name": "STD-base: cross-package REL baseline",
+   "result": "pass",
+   "detail": "rel.before 19 lines, rel.after 19 lines, comm -13 prints nothing, so there are no new lines; the rg import check prints nothing. Files are in /root/yuntera-work/s2app-K1B-scratch"
+  },
+  {
+   "name": "STD-ids: node tools/native-e2e/testids/check.mjs",
+   "result": "pass",
+   "detail": "exit 0. Listed ids found in source: shop 117, seller 210, driver 51, warehouse 83, expo-kit 75. There are no 'not listed yet' lines. story-open-dialog and story-show-summary were added by hand in commit 0f82d71"
+  },
+  {
+   "name": "STD-ids: pnpm --filter @yuntera/native-e2e test",
+   "result": "pass",
+   "detail": "21 pass, 0 fail"
+  },
+  {
+   "name": "STD-bundle-all (offline, four apps)",
+   "result": "pass",
+   "detail": "expo config and install --check pass for all four apps ('Dependencies are up to date'), and the exports succeed. scan-bundles: 'No cipher or hash implementation in 8 bundle file(s)'. The dist folders were removed"
+  },
+  {
+   "name": "STD-kit 1: tools/dev/stack.sh native 6",
+   "result": "pass",
+   "detail": "all four web exports are served and scanned clean"
+  },
+  {
+   "name": "STD-kit 2: tools/dev/stack.sh native-e2e 6",
+   "result": "pass",
+   "detail": "'All 19 native journeys passed', ERRORS: none. Log: /root/yuntera-work/s2app-K1B-kit.log"
+  },
+  {
+   "name": "STD-kit 3-4: stories build plus run.cjs",
+   "result": "pass",
+   "detail": "64 runs, 0 failed: 4 apps x 390/320 px x light/dark x 100/200 % x es/en. axe found 0 violations, targets 48/56/64 hold, the Tab ring walk passes (shop reached 66 stops), and no word breaks. The first run failed 4 times at shop 320 px 200 %, because two product cards side by side broke '₡19 500' and 'opiniones' inside a word. Commit afcdc44 gives each story card its own row; the rerun shows 0 failed. Log: /root/yuntera-work/s2app-K1B-scratch/stories.log"
+  },
+  {
+   "name": "STD-kit 5-6: native 6 without stories, then off.cjs",
+   "result": "pass",
+   "detail": "all four apps: 'story screens 0, words on the page \"\"'"
+  },
+  {
+   "name": "STD-kit 7: tools/dev/stack.sh down 6",
+   "result": "pass",
+   "detail": "'lane 6: stopped'"
+  },
+  {
+   "name": "git diff --stat BASE -- apps tools/native-e2e/journeys tools/native-e2e/lib packages/i18n/src/index.ts",
+   "result": "pass",
+   "detail": "printed nothing"
+  },
+  {
+   "name": "STD-locale (listing only)",
+   "result": "pass",
+   "detail": "last line 'uses 102, without locale 102', the same as the baseline. This package touches no app file"
+  },
+  {
+   "name": "R39 mention check",
+   "result": "pass",
+   "detail": "No added line in BASE..HEAD names the rulings, the brief, the book or a README rule. git grep finds no 'ruling R' or '(ruling' under carreta, ui or stories"
+  }
+ ],
+ "ratchet": "Does not apply: no file under apps/shop-native/src was changed.",
+ "testIds": [
+  "story-open-dialog (new, listed in expo-kit.json in commit 0f82d71, packages/expo-kit/src/stories/gallery.tsx)",
+  "story-show-summary (new, listed in expo-kit.json in commit 0f82d71, packages/expo-kit/src/stories/gallery.tsx)"
+ ],
+ "kitGaps": [
+  "PhoneProductCard is too narrow at half of a 320 px screen with 200 % text: the price '₡19 500' and the rating '4,6 · 38 opiniones' break inside a word (the story run showed this). An area builder that lays out two cards per row must drop to one column at large text or narrow width. The kit card itself does not change its layout.",
+  "Dialog takes two actions only and draws children as the body; a reason field (SISTEMA 5.19 confirmar) must be passed as children, a ReactNode. The scrim and the back button do not close it while either action is loading.",
+  "ErrorSummary moves focus to itself when it mounts and whenever the title or the item keys change. A screen should render it only after a submit, never on first load.",
+  "The story run's browser checks do not open the Dialog or the ErrorSummary (both wait behind buttons). Their open state is covered by render tests only."
+ ],
+ "englishMissing": [],
+ "statusParagraph": "The phone kit gained the Carreta parts for the shop's screens, with stories in both languages. The new parts are:\n- a danger link-button and a 40 pt icon;\n- the product card's stamp, unit price and sold-out state;\n- the arrival date and the delivery strip;\n- a counted text field that announces its count;\n- the error summary;\n- CarretaText and CarretaScreen;\n- the dialog, the disclosure and the skeleton.\nEach part has render tests in light and dark. The story screens show them, with the select, the district and pin pickers and the search field, in Spanish and English. The story run passed at 390 and 320 px, light and dark, 100 and 200 %, with axe at 0. All 19 native journeys still pass. Not verified here:\n- the Android ripple and edge-to-edge in dark;\n- the fonts on a device;\n- the dialog's focus trap and the summary's focus move on a real phone screen reader.",
+ "notVerified": [
+  "The Android ripple and edge-to-edge in dark mode (needs a device).",
+  "Fonts on a device.",
+  "On native: the Dialog's focus trap and return, and the ErrorSummary's focus move through AccessibilityInfo.sendAccessibilityEvent with VoiceOver or TalkBack. Only the web/RNW path and render tests are verified.",
+  "The open Dialog and the shown ErrorSummary in the browser story run. They sit behind buttons the run does not press. Render tests cover them."
+ ],
+ "needsRuling": [],
+ "summary": "K1B is done on branch s2app/K1B at afcdc44: 10 commits on 4ad0b6a, every changed file inside ownership, and every required check passed.\n\nAll exports below are also re-exported from packages/expo-kit/src/ui/index.ts. Props of each part, for the area builders:\n\n1. **CarretaButton** (carreta/button.tsx)\n   - Adds kind=\"dangerLink\": a transparent link in c.danger, underlined, with 8 px side padding.\n   - Also exported: isLinkKind(kind), true for \"linkButton\" and \"dangerLink\". The other props are unchanged.\n\n2. **Icon** (carreta/icon.tsx)\n   - size is 14 | 20 | 24 | 40.\n   - StateBlock's empty check now uses 40.\n\n3. **PhoneProductCard** (carreta/more.tsx)\n   - Adds the optional props stamp?: string, unitPrice?: string and soldOut?: { label: string }.\n   - stamp is a plain Tag on the photo, 8 pt from the top left.\n   - unitPrice is a small muted line under the price.\n   - soldOut is an 'ended' Tag.\n   - With none of the three given, the output is byte-identical to before (tested).\n\n4. **ArrivalDate** (carreta/delivery.tsx)\n   - Props: label: string, date: string, size?: 'default' | 'large', testID?.\n   - Draws `${label} ${date}` in c.brand: h3 700, or fieldLg 700 when large.\n\n5. **DeliveryStrip** (carreta/delivery.tsx)\n   - Props: district: string, promise: string, action?: { label, onPress, testID? }, testID?.\n   - Brand band, Wheel 24, promise (small 700 onBrand) over district (small 500).\n   - The optional action is an underlined link, min 48x48, with an onBrand ring. It computes nothing.\n\n6. **CarretaTextField** (carreta/field.tsx)\n   - Adds countLabel?: (count: number, max: number) => string.\n   - It counts only when maxLength is also given.\n   - The count is shown under the input, small and muted, right-aligned, with aria-live polite. It is tied to the input by aria-describedby `${id}-count`.\n   - It counts from value, or from typed text when the field is uncontrolled.\n\n7. **ErrorSummary** (carreta/error-summary.tsx)\n   - Props: title: string, items: readonly { key, message, onPress, testID? }[], announce?: boolean (default true), testID?.\n   - Draws a 3 px danger border, an alert icon, an h2 title, and a list of 48 pt underlined links (each item's testID goes on its link).\n   - role=\"alert\" is present only when announce is true.\n   - It moves focus to itself on mount and when the title or the item keys change.\n   - Also exported: moveFocusTo(node). On web it calls focus(); on native it uses AccessibilityInfo.sendAccessibilityEvent(node, 'focus'). Item onPress handlers can use it to focus their fields.\n\n8. **CarretaText** (carreta/text.tsx)\n   - Props: variant?: StepName (default bodyApp), weight?: Weight, tint?: 'ink' | 'inkMuted' | 'link' | 'danger' | 'success' (default ink), level?: 1-6 | 'none', align?, style? (placement only), testID?, and any other TextProps except style and role.\n   - The heading steps are headings by default: display and title at level 1, section at 2, h3 at 3. level overrides this; 'none' makes them plain text.\n   - Also exported: HEADING_LEVEL and TEXT_TINTS. Colours always come from useTheme(), never brand.\n\n9. **CarretaScreen** (carreta/screen.tsx)\n   - Props: children, scroll?: boolean (default true), footer?: ReactNode, headerHeight?: number (keyboardVerticalOffset, default 0), refreshing?, onRefresh?, style?, testID?.\n   - Always uses the theme's page colour. The gutter is 16 + side insets and the gap is spacing.loose (24).\n   - The footer sits in flow under the body, with a 1 pt rule on top and tight padding plus the bottom inset. Without a footer, the body's end takes the bottom inset.\n   - KeyboardAvoidingView uses padding on iOS. The old ui Screen and Text are untouched.\n\n10. **Dialog** (carreta/dialog.tsx)\n    - Props: open, onClose, title, children? (a string is drawn as body text), confirm: { label, onPress, loading?, testID?, kind?: 'primary' | 'danger' }, cancel: { label, onPress, loading?, testID? }, testID?.\n    - Built on a transparent Modal with a 55 % noche scrim (tap to close; not while loading) and onRequestClose=onClose for Back and Escape.\n    - The box is role=\"dialog\", aria-modal, aria-label=title, accessibilityViewIsModal, radius 10, overlay elevation, padding 24.\n    - The h2 title comes first. The cancel action (outline) comes before the confirm action (primary, or danger for staff); both are block buttons.\n\n11. **Disclosure** (carreta/dialog.tsx)\n    - Props: label, children, initiallyOpen?, open? with onToggle?(open) for controlled use, testID? (on the button).\n    - A role=\"button\" with aria-expanded and aria-controls, min height target.app (48), underlined label in link colour, and an 'abajo' chevron that turns 180 degrees when open.\n\n12. **Skeleton** (carreta/dialog.tsx)\n    - Props: shape?: 'text' | 'block' | 'photo' (default text), lines?: number (default 3), style?, testID?.\n    - Draws still band-coloured blocks, aria-hidden, with no animation. Text lines are 14 high with the last at 60 %; the block is 96 high; the photo is a square. Radius is 2.\n\nStory words are new keys only, in packages/i18n/src/phone-stories/{es,en}.ts."
+}

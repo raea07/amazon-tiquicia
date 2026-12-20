@@ -1,0 +1,111 @@
+{
+ "id": "D0",
+ "status": "stopped",
+ "stoppedWhy": "D0's own work is complete. Both commits are made and every check in the D0 brief passed: lint, typecheck, test, the kit tests, STD-base, STD-bundle-all, all 19 native journeys in STD-kit, 64 of 64 story runs, and stories off. Lane 17 is down. I set the status to \"stopped\" because one point needs your ruling before K1A runs STD-bundle-all (K1A.md:322).\n\nAs written, `pnpm exec expo install --check` (D0 step 5 and README section 8, STD-bundle-shop and STD-bundle-all) is not offline. It fetches Expo's online version list, which breaks limit 5 (\"no request to ... Expo\"). I ran it once that way in step 5, before I noticed. That run reported packages from before D0 as outdated against Expo's current online list. These are the last 5 lines, which are all I captured:\n- react-native 0.88.1, expected 0.88.2\n- react-native-screens 4.30.1, expected ~4.31.0\n- react-native-worklets 0.13.0, expected 0.13.3\n- \"Found outdated dependencies\"\n\nThe local `bundledNativeModules.json` of Expo 58.0.26 still says react-native 0.88.1, react-native-worklets 0.13.0 and react-native-screens ~4.30.1. So the online check would probably fail in every later package for reasons R8 forbids fixing. The online exit code is not recorded: a pipe through `tail` hid it.\n\nAfter that I ran every Expo command with `EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1`. Offline, `install --check` prints \"Dependencies are up to date\" with exit 0, for the D0 tree and for S2_BASE's manifests alike.\n\nThe ruling needed: should every later STD-bundle block run `expo install --check` (and the other Expo commands) with `EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1`?",
+ "branch": "s2app/D0",
+ "head": "e9dca8c776c48cdfede5b365c354a86128dde214",
+ "worktree": "/root/yuntera-work/s2app-D0",
+ "base": "a56b28a124499b9ee10e0465e36e381ceeabdff3",
+ "resumedEarlierAttempt": "No earlier branch or worktree existed for s2app/D0, so I created both fresh with `git -C /home/user/amazon-tiquicia worktree add -b s2app/D0 /root/yuntera-work/s2app-D0 a56b28a…`.",
+ "commits": [
+  "c1f1900 Set the shopper app's version to 0.2.0 before its rebuild (apps/shop-native/app.config.ts, 1 line: `version: \"0.2.0\",` right after `slug: \"yuntera\",`)",
+  "e9dca8c Add expo-localization to the kit and the shop app, and i18n to the kit"
+ ],
+ "filesChanged": [
+  "apps/shop-native/app.config.ts (+1; commit 1 only) -> owned: apps/shop-native/app.config.ts",
+  "apps/shop-native/package.json (+1: expo-localization 58.0.5 after expo-linking) -> owned: apps/shop-native/package.json",
+  "packages/expo-kit/package.json (+9 -2: exports ./locale after ./scanner; dependencies @yuntera/i18n workspace:*; peer and dev expo-localization 58.0.5; peerDependenciesMeta expo-localization optional) -> owned: packages/expo-kit/package.json",
+  "packages/expo-kit/src/locale/index.ts (new, 8 lines: comment block and `export {};`) -> owned and created: packages/expo-kit/src/locale/index.ts",
+  "packages/expo-kit/src/no-native-cipher.test.ts (+1: \"@yuntera/i18n\" in the arrayContaining list) -> owned: packages/expo-kit/src/no-native-cipher.test.ts",
+  "pnpm-lock.yaml (+26, 0 removed: importers apps/shop-native expo-localization 58.0.5; importers packages/expo-kit @yuntera/i18n link:../i18n and dev expo-localization 58.0.5; packages and snapshots entries expo-localization@58.0.5 and its own dependency rtl-detect@1.1.2) -> owned: pnpm-lock.yaml"
+ ],
+ "outsideOwnership": [],
+ "checks": [
+  {
+   "name": "STD-start",
+   "result": "pass",
+   "detail": "The new worktree was clean at a56b28a. Per the brief, the frozen install was replaced by the single step-4 `pnpm install`. Afterwards apps/shop-native/node_modules/@yuntera lists brand core db expo-kit i18n, and packages/expo-kit/node_modules/@yuntera lists brand core db i18n."
+  },
+  {
+   "name": "Brief facts check",
+   "result": "pass",
+   "detail": "Every fact in D0.md matched the repository: the kit's exports, dependencies and expo-haptics 58.0.8 pattern; shop package.json line 25 (i18n); no version in app.config.ts; config.ts:284 and :389; the no-native-cipher list at 187-196; commit a7a55d0's message."
+  },
+  {
+   "name": "Step 1b: commit-1 checks",
+   "result": "pass",
+   "detail": "The brief puts the only install in step 4, so these could not run before it. After the install I stashed the step-3 changes and ran on the exact commit-1 tree (HEAD c1f1900). `expo config --type public` printed `0.2.0 {\"policy\":\"appVersion\"}`; `pnpm --filter @yuntera/expo-kit test` passed 33 files and 533 tests. Then I popped the stash; the stash list is empty."
+  },
+  {
+   "name": "Step 2: version",
+   "result": "pass",
+   "detail": "apps/shop-native/node_modules/expo/bundledNativeModules.json line 63 reads `\"expo-localization\": \"~58.0.5\"` (expo 58.0.26). `pnpm view expo-localization versions --json` lists for 58: six 58.0.0 canaries, then 58.0.0, 58.0.1, 58.0.2, 58.0.3, 58.0.4 and 58.0.5. The highest 58.0.x at or above 58.0.5 is 58.0.5, pinned exactly."
+  },
+  {
+   "name": "Step 4: lockfile scope",
+   "result": "pass",
+   "detail": "No existing package moved. The only additions are expo-localization@58.0.5 (2 importers, 1 packages entry, 1 snapshot), the @yuntera/i18n link of expo-kit, and rtl-detect@1.1.2, which is expo-localization's own dependency, new and not moved. I treated rtl-detect as part of expo-localization's entries; it is listed here for your review."
+  },
+  {
+   "name": "Step 5: expo install --check (shop)",
+   "result": "pass",
+   "detail": "With EXPO_OFFLINE=1: 'Dependencies are up to date', exit 0. The first run was online (see stoppedWhy): its output listed react-native, react-native-screens and react-native-worklets as outdated against Expo's online list, none of them changed by D0, and its exit code was not captured."
+  },
+  {
+   "name": "Step 5: kit tests, resolved-config.test.ts, config.test.ts",
+   "result": "pass",
+   "detail": "Only no-native-cipher.test.ts changed. resolved-config.test.ts and config.test.ts pass unchanged. I compared offline `expo config --type introspect` output with and without the change: seller, driver and warehouse are byte-identical; the shop differs only in `_internal.autolinkedModules`, which gains expo-localization. The Info.plist and Android manifest are unchanged, because expo-localization's plugin is not applied."
+  },
+  {
+   "name": "pnpm lint && pnpm typecheck && pnpm test",
+   "result": "pass",
+   "detail": "All exit 0. Typecheck: 21 of 21 tasks. Test: 18 of 18 tasks. Turbo replayed packages with unchanged inputs from its local content-hash cache; no remote cache is configured."
+  },
+  {
+   "name": "STD-base: dependency, db and cross-package checks",
+   "result": "pass",
+   "detail": "`git diff --stat S2_BASE -- supabase packages/db` printed nothing. The cross-package path check found 19 lines before and no new line. The dependency diff against S2_BASE shows exactly packages/expo-kit and apps/shop-native, as the brief requires (D0 is the dependency commit)."
+  },
+  {
+   "name": "D0 checks block",
+   "result": "pass",
+   "detail": "`git log --oneline S2_BASE..HEAD` shows exactly 2 commits, the version and then the dependencies. `git show --stat HEAD~1` shows only apps/shop-native/app.config.ts, 1 insertion."
+  },
+  {
+   "name": "STD-bundle-all",
+   "result": "pass",
+   "detail": "Run with EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1, a deviation from the block as written (see stoppedWhy). For each of the four apps, `expo config --type public` and `expo install --check` passed, and the iOS and Android export printed 'Exported: dist'. scan-bundles printed 'No cipher or hash implementation in 8 bundle file(s).', exit 0. I then removed apps/*-native/dist."
+  },
+  {
+   "name": "STD-kit (LANE=17)",
+   "result": "pass",
+   "detail": "native: exit 0. native-e2e: 'All 19 native journeys passed.', exit 0. Stories native export: exit 0. stories/run.cjs: '64 runs, 0 failed.'. native again: exit 0. stories/off.cjs: ok for all four apps (0 story screens). `stack.sh down 17`: exit 0, and no lane-17 process remains. Log: /root/yuntera-work/s2app-D0-scratch/std-kit.log. accounts-shop took the fallback '(through Auth: the lane's website is not running)'. That is expected: D0's brief prescribes STD-kit, not STD-kit-web, and R17 does not name D0."
+  },
+  {
+   "name": "STD-ids (check.mjs only)",
+   "result": "pass",
+   "detail": "`node tools/native-e2e/testids/check.mjs` exited 0 with no 'not listed yet' lines. The brief does not require STD-ids; the native-e2e package tests ran inside `pnpm test`."
+  },
+  {
+   "name": "STD-locale (listing only)",
+   "result": "pass",
+   "detail": "The last line is 'uses 102, without locale 102', unchanged from the book's figure."
+  }
+ ],
+ "ratchet": "Not applicable: D0 changed no file under apps/shop-native/src. `pnpm --filter @yuntera/brand test` ran inside `pnpm test`, which passed.",
+ "testIds": [],
+ "kitGaps": [],
+ "englishMissing": [],
+ "statusParagraph": "The shopper app's version is 0.2.0 (not built). The shopper app and the phone kit now carry expo-localization 58.0.5 (not called yet; it reaches phones only with build 0.2.0), and the kit reads words from packages/i18n. Verified locally: lint, typecheck and unit tests; Expo's offline dependency check for the four phone apps; their iOS and Android exports and the bundle scan; all 19 native journeys and the 64 story runs on the web export. The native configuration of the seller, driver and warehouse apps is unchanged. Not verifiable here: the module on a phone.",
+ "notVerified": [
+  "expo-localization on a real phone (README section 9). Nothing calls it yet, and the native module reaches phones only with build 0.2.0.",
+  "That store build 0.1.0 (4) keeps working on a phone. Nothing D0 changed is loaded by it, and the runtime version now follows 0.2.0.",
+  "The online `expo install --check` result: its exit code was not captured, and I did not repeat the outside request."
+ ],
+ "needsRuling": [
+  "1. Offline Expo checks. Should every STD-bundle-shop and STD-bundle-all block (and any other `expo` command) run with `EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1`? Without it, `expo install --check` fetches Expo's online version list, which breaks limit 5. That list now marks react-native 0.88.1 (0.88.2), react-native-screens 4.30.1 (~4.31.0) and react-native-worklets 0.13.0 (0.13.3) as outdated. These are pre-existing and R8 forbids changing them, so the online check would likely fail in K1A and every later package. The CI native job (.github/workflows/ci.yml) runs it online, with EXPO_NO_TELEMETRY only, so CI may fail the same way on main.",
+  "2. One outside request happened (limit 5). I ran `pnpm exec expo install --check` once online in step 5, as the brief's step 5 writes it, before switching to offline mode. Before that, two Expo commands ran without EXPO_NO_TELEMETRY: the step-1b `expo config --type public` and that same online check. Whether the Expo CLI sent telemetry from them is not verified. From then on every Expo command ran with EXPO_OFFLINE=1 and EXPO_NO_TELEMETRY=1. The other registry requests were the brief's own: `pnpm view expo-localization versions` and the one `pnpm install`.",
+  "3. For your review: the lockfile adds rtl-detect@1.1.2, expo-localization's own dependency, beside the expo-localization and i18n entries. No existing package moved, and I took this as within step 4's limit."
+ ],
+ "summary": "D0 is built and verified on branch s2app/D0 (worktree /root/yuntera-work/s2app-D0), base a56b28a, head e9dca8c. Status is \"stopped\" only because the offline Expo check needs a ruling before K1A starts.\n\nCommit 1 (c1f1900) adds only `version: \"0.2.0\"` to apps/shop-native/app.config.ts; on the commit-1 tree the config prints `0.2.0 {\"policy\":\"appVersion\"}` and the kit tests pass.\n\nCommit 2 (e9dca8c) is the one dependency change:\n- expo-localization 58.0.5, pinned exactly: SDK 58.0.26's bundledNativeModules.json line 63 says ~58.0.5, and 58.0.5 is the newest published 58.0 release.\n- It is an optional peer and a dev dependency of expo-kit, and a dependency of the shopper app only; the seller, driver and warehouse apps do not get it.\n- @yuntera/i18n is now a workspace dependency of expo-kit.\n- expo-kit gains the export \"./locale\" and a stub packages/expo-kit/src/locale/index.ts.\n- no-native-cipher.test.ts now expects @yuntera/i18n.\n- One `pnpm install`. The lockfile gains 26 lines (expo-localization, its own dependency rtl-detect 1.1.2, and the i18n link); no existing package moved.\n- resolved-config.test.ts and config.test.ts did not change. The introspected configuration of seller, driver and warehouse is byte-identical; the shop's differs only in its autolinked module list.\n\nChecks:\n- lint, typecheck and test pass, and STD-base passes (no supabase or packages/db change, no new cross-package path).\n- STD-bundle-all passes for the four apps, including the bundle scan; it ran offline.\n- STD-kit on lane 17: all 19 native journeys pass, 64 of 64 story runs pass, stories off is ok, and the lane is down.\n- check.mjs exits 0 and the locale listing is unchanged at 102 of 102.\n\nOne incident: a single online `expo install --check` in step 5 contacted Expo's API before I switched to `EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1`. That online check now marks 3 packages from before D0 as outdated. That is why I ask for a ruling before K1A runs STD-bundle-all.\n\nLater packages may import:\n- `expo-localization`, from the kit only, with a lazy require inside a try;\n- `@yuntera/i18n`, from the kit and the shop;\n- `@yuntera/expo-kit/locale`.\n\nScratch logs are in /root/yuntera-work/s2app-D0-scratch/ (std-kit.log, bundle.log, test.log, tc.log, lint.log, ids.log, and the introspect comparisons). Commit messages carry no attribution line (R36). Nothing was pushed."
+}
